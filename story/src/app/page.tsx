@@ -1,5 +1,50 @@
 import { Story } from "@/components/Story";
+import { SPHERES } from "@/content/journey";
+import { SITE } from "@/content/site";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: SITE.name,
+  url: SITE.url,
+  description: SITE.description,
+  inLanguage: "en",
+  author: { "@type": "Person", name: SITE.author, url: SITE.mainSite },
+};
 
 export default function Home() {
-  return <Story />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+      />
+      <Story />
+      {/*
+        Text version of the story. The chapter cards live inside the WebGL
+        scene and only render in the browser, so this keeps the content
+        available to screen readers and search engines.
+      */}
+      <section className="sr-only" aria-label="Story chapters">
+        <p>{SITE.description}</p>
+        {SPHERES.map((s) => (
+          <article key={s.id}>
+            <h2>
+              {s.numeral}. {s.title} — {s.deity} ({s.classical})
+            </h2>
+            <p>{s.years}</p>
+            <p>{s.body}</p>
+            {s.satellites.length > 0 && (
+              <ul>
+                {s.satellites.map((sat) => (
+                  <li key={sat.name}>{sat.name}</li>
+                ))}
+              </ul>
+            )}
+          </article>
+        ))}
+        <a href={SITE.mainSite}>Main site: platon.best</a>
+      </section>
+    </>
+  );
 }
