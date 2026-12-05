@@ -147,11 +147,12 @@ function buildKeyframes(): Keyframe[] {
   const aristotle = stop("aristotle", 1, 2.7); // bust on the right, caption on the left
   kf.push({ kind: "aristotle", ...aristotle, roll: -0.05, v: 0.4, w: 1.7, caption: 2 });
 
-  // Back to Plato, close and from slightly below.
+  // Back to Plato, eye to eye, far enough to see him to the shoulders. The
+  // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
-    pos: new Vector3(0.35, BUST_FOCUS.y - 0.35, 2.4),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0.25, 0)),
+    pos: new Vector3(0.3, BUST_FOCUS.y + 0.1, 3.5),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 0.45, 0)),
     roll: 0.03,
     v: 0.35,
     w: 1.7,
@@ -441,7 +442,7 @@ export function bridgeVisible(s: number) {
 /** How visible a chapter's text is at path position s (0..1). */
 export function chapterVisibility(g: number, s: number) {
   const { a, b } = CHAPTER_KEYS[g];
-  return Math.min(smooth(a - 0.5, a - 0.05, s), 1 - smooth(b + 0.05, b + 0.4, s));
+  return Math.min(smooth(a - 0.42, a - 0.1, s), 1 - smooth(b + 0.05, b + 0.4, s));
 }
 
 export function activeChapter(s: number) {
