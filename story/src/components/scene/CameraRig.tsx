@@ -9,6 +9,7 @@ import {
   activeChapter,
   bridgeVisible,
   darkness,
+  impact,
   introVisible,
   sFromProgress,
   tourCaption,
@@ -73,6 +74,13 @@ export function CameraRig() {
     pos.x += Math.sin(t * 0.31) * amp;
     pos.y += Math.sin(t * 0.23 + 1.3) * amp * 0.7;
     pos.z += Math.sin(t * 0.27 + 2.1) * amp;
+
+    // A short shake as the bust breaks.
+    const jolt = impact(sv);
+    if (jolt > 0) {
+      pos.x += (Math.sin(t * 61) + Math.sin(t * 37)) * 0.035 * jolt;
+      pos.y += (Math.sin(t * 53) + Math.sin(t * 29)) * 0.03 * jolt;
+    }
 
     // Mouse parallax in camera space.
     mouse.current.lerp(mouseTarget.current, 1 - Math.exp(-3 * dt));
