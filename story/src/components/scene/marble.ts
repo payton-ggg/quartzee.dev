@@ -108,3 +108,27 @@ export function statueMarble(seed = 3, scale = 0.35) {
   mat.customProgramCacheKey = () => `statue-marble-${seed}`;
   return mat;
 }
+
+/**
+ * Adds a warm rim light to a marble material: edges seen side-on glow gold.
+ * Returns the uniform that sets its strength (0 = off).
+ */
+export function withRim(mat: MeshStandardMaterial, key: string) {
+  const uRim = { value: 0 };
+  const base = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer) => {
+    base.call(mat, shader, renderer);
+    shader.uniforms.uRim = uRim;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uRim;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        float rimF = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 3.0);
+        totalEmissiveRadiance += vec3(0.78, 0.55, 0.22) * rimF * uRim;`,
+      );
+  };
+  const prev = mat.customProgramCacheKey.bind(mat);
+  mat.customProgramCacheKey = () => `${prev()}-rim-${key}`;
+  return uRim;
+}

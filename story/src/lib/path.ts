@@ -414,6 +414,7 @@ const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === ki
 export const S_PLATO = indexOf("plato");
 export const S_SHATTER = indexOf("shatter");
 export const S_LIFTOFF = indexOf("liftoff");
+export const S_TUNNEL = indexOf("tunnel");
 export const S_EXIT = indexOf("exit");
 export const S_SKY = indexOf("sky");
 
@@ -427,9 +428,27 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** 0 = white temple daylight, 1 = black space (at the mouth of the tunnel). */
+/**
+ * 0 = white temple daylight, 1 = black space. The switch happens behind the
+ * white flash at the mouth of the tunnel (see flash()).
+ */
 export function darkness(s: number) {
-  return smooth(S_EXIT - 0.25, S_SKY - 0.1, s);
+  return smooth(S_EXIT + 0.2, S_EXIT + 0.42, s);
+}
+
+/** The tunnel dims as it rises, so only the light at its end is bright (0..1). */
+export function tunnelDark(s: number) {
+  return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.15, S_EXIT + 0.35, s));
+}
+
+/**
+ * White-out over the whole screen: a short one as the bust breaks, and a
+ * full one as the camera flies into the light at the end of the tunnel.
+ */
+export function flash(s: number) {
+  const bust = smooth(S_PLATO + 0.28, S_PLATO + 0.34, s) * (1 - smooth(S_PLATO + 0.36, S_PLATO + 0.55, s));
+  const exit = smooth(S_EXIT - 0.05, S_EXIT + 0.3, s) * (1 - smooth(S_EXIT + 0.42, S_EXIT + 0.68, s));
+  return Math.max(bust * 0.55, exit);
 }
 
 /** Gold cracks spreading over the bust before it breaks (0..1). */

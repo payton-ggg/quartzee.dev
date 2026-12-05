@@ -11,6 +11,7 @@ import { Cosmos } from "./Environment";
 import { Warp } from "./Warp";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
+import { Flash } from "./Flash";
 
 export default function Experience() {
   const fx = typeof window === "undefined" || !new URLSearchParams(location.search).has("nofx");
@@ -31,6 +32,7 @@ export default function Experience() {
         <Tunnel />
         <FlyingPlato />
         <Warp />
+        <Flash />
       </Suspense>
       <CameraRig />
       <AdaptiveDpr pixelated={false} />
