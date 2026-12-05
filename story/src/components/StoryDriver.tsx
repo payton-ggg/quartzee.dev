@@ -12,6 +12,8 @@ import { useStory } from "@/lib/store";
  * - data-intro / data-bridge / data-overview   which overlay is shown
  * - --progress                0..1, for the progress bar
  * - .is-active on [data-chapter="n"]           the current chapter
+ * - .is-on on [data-world-title="n"]           the world title frame
+ * - data-ready                once the client runs, starts the text reveals
  *
  * Renders nothing.
  */
@@ -32,6 +34,11 @@ export function StoryDriver() {
       if (st.intro !== prev?.intro) root.toggleAttribute("data-intro", st.intro);
       if (st.bridge !== prev?.bridge) root.toggleAttribute("data-bridge", st.bridge);
       if (st.overview !== prev?.overview) root.toggleAttribute("data-overview", st.overview);
+      if (st.worldTitle !== prev?.worldTitle) {
+        root.querySelectorAll<HTMLElement>("[data-world-title]").forEach((el) => {
+          el.classList.toggle("is-on", Number(el.dataset.worldTitle) === st.worldTitle);
+        });
+      }
       if (st.active !== prev?.active) {
         root.querySelectorAll<HTMLElement>("[data-chapter]").forEach((el) => {
           el.classList.toggle("is-active", Number(el.dataset.chapter) === st.active);
@@ -39,6 +46,7 @@ export function StoryDriver() {
       }
     };
     sync(useStory.getState());
+    requestAnimationFrame(() => root.toggleAttribute("data-ready", true));
     const unsub = useStory.subscribe(sync);
     update();
 

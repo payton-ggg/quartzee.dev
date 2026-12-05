@@ -6,7 +6,17 @@ import type { Chapter } from "@/content";
  * warm placeholder print, so the "colour lives only in the photos" idea is
  * already visible.
  */
+const cache = new Map<string, Texture>();
+
 export function photoTexture(chapter: Chapter, index: number): Texture {
+  const hit = cache.get(chapter.id);
+  if (hit) return hit;
+  const t = makePhotoTexture(chapter, index);
+  cache.set(chapter.id, t);
+  return t;
+}
+
+function makePhotoTexture(chapter: Chapter, index: number): Texture {
   if (chapter.photo) {
     const t = new TextureLoader().load(chapter.photo);
     t.colorSpace = SRGBColorSpace;

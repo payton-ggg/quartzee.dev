@@ -1,7 +1,8 @@
 "use client";
 
 import { useStory } from "@/lib/store";
-import { blip, startPad, stopPad } from "@/lib/sound";
+import { darkness } from "@/lib/path";
+import { blip, setMood, startPad, stopPad } from "@/lib/sound";
 
 export function SoundToggle() {
   const sound = useStory((s) => s.sound);
@@ -10,6 +11,7 @@ export function SoundToggle() {
     useStory.setState({ sound: next });
     if (next) {
       startPad();
+      setMood(darkness(useStory.getState().s));
       setTimeout(blip, 50);
     } else stopPad();
   };

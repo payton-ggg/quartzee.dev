@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
+import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import { BUST_FOCUS, TEMPLE, columnPosition } from "./temple";
 import { SUN_DIR } from "./sun";
@@ -36,6 +36,26 @@ export function siteTangent(c: Chapter) {
   return t.normalize();
 }
 
+/** Direction a chapter photo faces (it is aimed at the side the camera arrives from). */
+export function photoFacing(w: World, c: Chapter) {
+  const R = w.radius;
+  const p = sitePosition(w, c);
+  return p
+    .clone()
+    .addScaledVector(siteNormal(c), R * 0.4)
+    .addScaledVector(siteTangent(c), -R * 0.36)
+    .sub(p)
+    .normalize();
+}
+
+/** Orientation of a planet ring (it is drawn with this rotation in Worlds). */
+export const RING_ROTATION = new Euler(Math.PI / 2.25, 0.25, 0);
+function ringFrame() {
+  const normal = new Vector3(0, 0, 1).applyEuler(RING_ROTATION);
+  const sunward = SUN_DIR.clone().addScaledVector(normal, -SUN_DIR.dot(normal)).normalize();
+  return { normal, sunward };
+}
+
 /** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
 function offsetLook(pos: Vector3, target: Vector3, amount: number) {
   const dir = target.clone().sub(pos).normalize();
@@ -55,6 +75,8 @@ export type KeyframeKind =
   | "summit"
   | "sky"
   | "approach"
+  | "ring"
+  | "dive"
   | "chapterA"
   | "chapterB"
   | "depart"
@@ -102,7 +124,7 @@ function buildKeyframes(): Keyframe[] {
   kf.push({
     kind: "column",
     // inner side of the column, so the path never crosses the colonnade
-    pos: col.clone().addScaledVector(out, -2.6).addScaledVector(side, -1.4).setY(1.4),
+    pos: col.clone().addScaledVector(out, -3.6).addScaledVector(side, -1.8).setY(1.4),
     look: col.clone().setY(H * 0.9),
     roll: 0.12,
     v: 0.6,
@@ -112,7 +134,7 @@ function buildKeyframes(): Keyframe[] {
   /* Act II: the ascent ----------------------------------------------- */
   kf.push({
     kind: "ascent",
-    pos: col.clone().addScaledVector(out, -1.9).addScaledVector(side, 1.1).setY(H * 0.72),
+    pos: col.clone().addScaledVector(out, -3.0).addScaledVector(side, 1.7).setY(H * 0.72),
     look: col.clone().setY(H * 2.2),
     roll: 0.45,
     v: 1.1,
@@ -151,9 +173,25 @@ function buildKeyframes(): Keyframe[] {
     const dirIn = prevPos.clone().sub(C).normalize().addScaledVector(SUN_DIR, 1.3).normalize();
 
     // Wide shot of the whole planet: a sudden change of scale.
-    const approach = C.clone()
+    let approach = C.clone()
       .addScaledVector(dirIn, R * 4.2)
       .addScaledVector(UP, R * (w % 2 === 0 ? 1.4 : -1.1));
+
+    if (world.ring) {
+      // Thread the needle: come in above the ring and dive through its band.
+      const { normal, sunward } = ringFrame();
+      const before = C.clone().addScaledVector(sunward, R * 1.9).addScaledVector(normal, R * 1.6);
+      approach = C.clone().addScaledVector(sunward, R * 2.6).addScaledVector(normal, -R * 2.0);
+      kf.push({
+        kind: "ring",
+        pos: before,
+        look: C.clone().addScaledVector(normal, -R * 0.6),
+        roll: 0.25,
+        v: 0.9,
+        w: 1.2,
+        world: w,
+      });
+    }
     kf.push({
       kind: "approach",
       pos: approach,
@@ -201,6 +239,28 @@ function buildKeyframes(): Keyframe[] {
       });
       prevPos = b;
     });
+
+    // Splice: square up to the last photo of this world and push in until it
+    // fills the frame. A veil of the same photo then covers the flight to
+    // the next world (see splice()).
+    if (w < WORLDS.length - 1) {
+      const last = world.chapters[world.chapters.length - 1];
+      const g = CHAPTERS.findIndex((x) => x.chapter.id === last.id);
+      const site = sitePosition(world, last);
+      const facing = photoFacing(world, last);
+      const photoH = (R * 0.2) / 0.8;
+      kf.push({
+        kind: "dive",
+        pos: site.clone().addScaledVector(facing, photoH * 0.95),
+        look: site.clone(),
+        roll: 0,
+        v: 0.5,
+        w: 1.3,
+        chapter: g,
+        world: w,
+      });
+      prevPos = site.clone().addScaledVector(facing, R * 3);
+    }
   });
 
   /* Finale ----------------------------------------------------------- */
@@ -235,6 +295,9 @@ export const POS_CURVE = new CatmullRomCurve3(
   "centripetal",
 );
 
+/** All scripted dutch angles are scaled by this: tilted, but never jarring. */
+const ROLL_SCALE = 0.5;
+
 /** View direction and roll at path position s, blended between keyframes. */
 const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
 export function viewAt(s: number, dir: Vector3) {
@@ -243,7 +306,7 @@ export function viewAt(s: number, dir: Vector3) {
   dir.lerpVectors(DIRS[k], DIRS[k + 1], t);
   if (dir.lengthSq() < 1e-6) dir.copy(DIRS[k + 1]);
   dir.normalize();
-  return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t);
+  return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;
 }
 
 /* ------------------------------------------------------------------ */
@@ -330,6 +393,13 @@ export function introVisible(s: number) {
   return s < 0.45;
 }
 
+/** The world whose big title frame is on screen as the camera arrives, or -1. */
+const APPROACHES = KEYFRAMES.flatMap((k, i) => (k.kind === "approach" ? [{ i, world: k.world! }] : []));
+export function worldTitle(s: number) {
+  for (const a of APPROACHES) if (s > a.i - 0.2 && s < a.i + 0.5) return a.world;
+  return -1;
+}
+
 export function bridgeVisible(s: number) {
   return s > S_TEMPLE - 0.35 && s < S_COLUMN - 0.2;
 }
@@ -353,3 +423,19 @@ export function chapterStationS(g: number) {
 }
 
 export const OVERVIEW_FROM = LAST_S - 0.25;
+
+/** The "dive" keyframes, where one world is spliced to the next through a photo. */
+const DIVES = KEYFRAMES.flatMap((k, i) => (k.kind === "dive" ? [{ i, chapter: k.chapter! }] : []));
+
+/**
+ * Photo veil over the whole screen: rises as the camera pushes into the
+ * last photo of a world, holds while it flies on, and dissolves into the
+ * next world. Returns the chapter whose photo is shown and how opaque.
+ */
+export function splice(s: number) {
+  for (const d of DIVES) {
+    const amount = smooth(d.i - 0.3, d.i - 0.02, s) * (1 - smooth(d.i + 0.45, d.i + 0.92, s));
+    if (amount > 0) return { chapter: d.chapter, amount, t: smooth(d.i - 0.3, d.i + 0.92, s) };
+  }
+  return { chapter: -1, amount: 0, t: 0 };
+}

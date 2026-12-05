@@ -14,6 +14,8 @@ interface StoryState {
   /** Past the ascent: UI switches to the dark theme */
   dark: boolean;
   overview: boolean;
+  /** World whose title frame is shown, -1 for none */
+  worldTitle: number;
   sound: boolean;
   lenis: Lenis | null;
 }
@@ -26,6 +28,7 @@ export const useStory = create<StoryState>(() => ({
   bridge: false,
   dark: false,
   overview: false,
+  worldTitle: -1,
   sound: false,
   lenis: null,
 }));

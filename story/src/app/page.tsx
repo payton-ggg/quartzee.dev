@@ -1,5 +1,6 @@
 import { Story } from "@/components/Story";
 import { COPY, SITE, WORLDS, hostOf } from "@/content";
+import { MODEL_CREDITS } from "@/content/credits";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -44,6 +45,14 @@ export default function Home() {
           </article>
         ))}
         <a href={SITE.mainSite}>Main site: {hostOf(SITE.mainSite)}</a>
+        <h2>3D model credits</h2>
+        <ul>
+          {MODEL_CREDITS.map((c) => (
+            <li key={c.url}>
+              <a href={c.url}>{c.title}</a> by {c.author}, {c.license}
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );
