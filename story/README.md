@@ -63,6 +63,7 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | File | Model | Author | Licence |
 |---|---|---|---|
 | plato.glb | [Plato / Platon](https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0) | rjordanb2026 | CC BY 4.0 |
+| plato_full.glb | [Sophocles](https://sketchfab.com/3d-models/sophocles-7b83896720aa403fbfbb902f138624f7) (Lateran type, flies as Plato; base cut off) | Silas Merlin | CC BY 4.0 |
 | socrates.glb | [Bust of the Ancient Greek Philosopher Socrates](https://sketchfab.com/3d-models/bust-of-the-ancient-greek-philosopher-socrates-34d7fd9ffa954e2e81a8f14a9bb51c91) | nikolettarok | CC BY 4.0 |
 | aristotle.glb | [Aristoteles2](https://sketchfab.com/3d-models/aristoteles2-f165888bc1e94b32aa7b6d62ebd0d210) | edioudi | CC BY 4.0 |
 | discobolus.glb | [Discobolus (The Discus Thrower)](https://sketchfab.com/3d-models/discobolus-the-discus-thrower-50f50abf45414ad8a658325df7a5fcb3) | SMK – National Gallery of Denmark | CC0 |

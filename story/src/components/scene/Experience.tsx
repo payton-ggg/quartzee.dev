@@ -9,6 +9,7 @@ import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
 import { Warp } from "./Warp";
+import { FlyingPlato } from "./FlyingPlato";
 
 export default function Experience() {
   const fx = typeof window === "undefined" || !new URLSearchParams(location.search).has("nofx");
@@ -26,6 +27,7 @@ export default function Experience() {
         <Temple />
         <Cosmos />
         <Worlds />
+        <FlyingPlato />
         <Warp />
       </Suspense>
       <CameraRig />

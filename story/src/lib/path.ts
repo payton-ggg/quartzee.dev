@@ -173,8 +173,8 @@ function buildKeyframes(): Keyframe[] {
   // He lifts off; the camera drops under him and looks up into the tunnel.
   kf.push({
     kind: "liftoff",
-    pos: new Vector3(1.3, 7.2, 3.4),
-    look: new Vector3(0, 22, 0.4),
+    pos: new Vector3(1.3, 6.8, 3.6),
+    look: new Vector3(0, 8, 0.4),
     roll: 0.2,
     v: 0.8,
     w: 1.3,

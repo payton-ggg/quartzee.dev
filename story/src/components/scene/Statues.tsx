@@ -1,7 +1,12 @@
 import { useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import { Box3, Group, type Material, Mesh, Vector3 } from "three";
+import { shatter } from "@/lib/path";
+import { useStory } from "@/lib/store";
 import { PLATO_HEIGHT, STATUES, TEMPLE, statuePlacement, type StatueSpot } from "@/lib/temple";
+import { statueMarble } from "./marble";
+import { shardGeometry, withShards } from "./shards";
 
 /*
  * Museum scans from Sketchfab, decimated and meshopt-compressed (credits in
@@ -35,6 +40,45 @@ function useScan(name: string, height: number, material: Material, turnDeg = 0) 
   }, [scene, material, height, turnDeg]);
 }
 
+/**
+ * A scan that can shatter: its own marble material, the mesh split into
+ * shards (see shards.ts). `cell` and `spread` are in world units.
+ */
+export function useShardScan(name: string, height: number, cell: number, spread: number) {
+  const { scene } = useGLTF(url(name));
+  return useMemo(() => {
+    const material = statueMarble(3, 0.35);
+    const uniforms = withShards(material, name);
+    const root = scene.clone(true) as Group;
+    const meshes: Mesh[] = [];
+    root.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh) meshes.push(m);
+    });
+    root.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(root);
+    const s = height / (box.max.y - box.min.y);
+    const c = box.getCenter(new Vector3());
+    const holder = new Group();
+    root.position.set(-c.x, -box.min.y, -c.z);
+    holder.add(root);
+    holder.scale.setScalar(s);
+    holder.updateMatrixWorld(true);
+    const ws = new Vector3();
+    for (const m of meshes) {
+      const k = m.getWorldScale(ws).x; // mesh units → world units
+      m.geometry = shardGeometry(m.geometry, cell / k);
+      m.material = material;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = false; // shards leave the original bounds
+      m.geometry.boundingBox!.getCenter(uniforms.uOrigin.value);
+      uniforms.uSpread.value = spread / k;
+    }
+    return { holder, uniforms, meshes };
+  }, [scene, name, height, cell, spread]);
+}
+
 function Plinth({ height, width, material }: { height: number; width: number; material: Material }) {
   return (
     <>
@@ -48,15 +92,22 @@ function Plinth({ height, width, material }: { height: number; width: number; ma
   );
 }
 
-/** Plato at the centre of the temple, on a tall pedestal. */
-export function Plato({ stone, plinth }: { stone: Material; plinth: Material }) {
-  const herm = useScan("plato", PLATO_HEIGHT, stone);
+/** Plato at the centre of the temple, on a tall pedestal; the bust shatters as he takes flight. */
+export function Plato({ plinth }: { plinth: Material }) {
+  const herm = useShardScan("plato", PLATO_HEIGHT, 0.2, 3.2);
+  useFrame(() => {
+    const t = shatter(useStory.getState().s);
+    herm.uniforms.uShatter.value = t;
+    herm.holder.visible = t < 0.999;
+    // The shadow pass draws the unshattered shape, so drop it once he breaks.
+    for (const m of herm.meshes) m.castShadow = t === 0;
+  });
   return (
     <group>
       <group position-y={-0.6}>
         <Plinth height={TEMPLE.pedestalHeight + 0.6} width={1.05} material={plinth} />
       </group>
-      <primitive object={herm} position-y={TEMPLE.pedestalHeight} />
+      <primitive object={herm.holder} position-y={TEMPLE.pedestalHeight} />
     </group>
   );
 }
@@ -75,7 +126,7 @@ function Statue({ spot, stone, plinth }: { spot: StatueSpot; stone: Material; pl
 export function Statues({ stone, plinth }: { stone: Material; plinth: Material }) {
   return (
     <>
-      <Plato stone={stone} plinth={plinth} />
+      <Plato plinth={plinth} />
       {STATUES.map((spot) => (
         <Statue key={spot.model} spot={spot} stone={stone} plinth={plinth} />
       ))}
@@ -84,4 +135,5 @@ export function Statues({ stone, plinth }: { stone: Material; plinth: Material }
 }
 
 useGLTF.preload(url("plato"));
+useGLTF.preload(url("plato_full"));
 STATUES.forEach((s) => useGLTF.preload(url(s.model)));
