@@ -519,7 +519,8 @@ button {
 :root[data-ready][data-intro] .intro .r,
 :root[data-ready][data-bridge] .bridge .r,
 :root[data-ready][data-overview] .outro .r,
-:root[data-ready] .world-title.is-on .r {
+:root[data-ready] .world-title.is-on .r,
+:root[data-ready] .caption.is-on .r {
   opacity: 1;
   filter: none;
   transform: none;
@@ -584,3 +585,54 @@ button {
 .chapter > :nth-child(2) { --k: 1; }
 .chapter > :nth-child(3) { --k: 2; }
 .chapter > :nth-child(4) { --k: 3; }
+
+/* Temple tour captions, beside the sculpture the camera stops at */
+.caption {
+  position: fixed;
+  top: 50%;
+  z-index: 20;
+  width: min(420px, 38vw);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  pointer-events: none;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.9s ease;
+}
+.caption[data-side="right"] {
+  right: 9vw;
+}
+.caption[data-side="left"] {
+  left: 6vw;
+}
+.caption.is-on {
+  opacity: 1;
+}
+.caption-title {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
+  line-height: 1.02;
+  letter-spacing: 0.04em;
+}
+.caption-title .r {
+  transition-delay: calc(150ms + var(--i) * 60ms);
+}
+.caption-quote {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1.2rem, 1.8vw, 1.6rem);
+  line-height: 1.35;
+}
+.caption-quote .r {
+  transition-delay: calc(700ms + var(--i) * 45ms);
+}
+.caption cite {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--gold);
+}

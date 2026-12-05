@@ -13,6 +13,7 @@ import { useStory } from "@/lib/store";
  * - --progress                0..1, for the progress bar
  * - .is-active on [data-chapter="n"]           the current chapter
  * - .is-on on [data-world-title="n"]           the world title frame
+ * - .is-on on [data-caption="n"]               the temple tour caption
  * - data-ready                once the client runs, starts the text reveals
  *
  * Renders nothing.
@@ -34,6 +35,11 @@ export function StoryDriver() {
       if (st.intro !== prev?.intro) root.toggleAttribute("data-intro", st.intro);
       if (st.bridge !== prev?.bridge) root.toggleAttribute("data-bridge", st.bridge);
       if (st.overview !== prev?.overview) root.toggleAttribute("data-overview", st.overview);
+      if (st.caption !== prev?.caption) {
+        root.querySelectorAll<HTMLElement>("[data-caption]").forEach((el) => {
+          el.classList.toggle("is-on", Number(el.dataset.caption) === st.caption);
+        });
+      }
       if (st.worldTitle !== prev?.worldTitle) {
         root.querySelectorAll<HTMLElement>("[data-world-title]").forEach((el) => {
           el.classList.toggle("is-on", Number(el.dataset.worldTitle) === st.worldTitle);

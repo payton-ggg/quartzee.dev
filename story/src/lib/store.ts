@@ -14,6 +14,8 @@ interface StoryState {
   /** Past the ascent: UI switches to the dark theme */
   dark: boolean;
   overview: boolean;
+  /** Temple tour caption on screen, -1 for none */
+  caption: number;
   /** World whose title frame is shown, -1 for none */
   worldTitle: number;
   sound: boolean;
@@ -29,6 +31,7 @@ export const useStory = create<StoryState>(() => ({
   dark: false,
   overview: false,
   worldTitle: -1,
+  caption: -1,
   sound: false,
   lenis: null,
 }));

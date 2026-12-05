@@ -48,6 +48,23 @@ export function Hud() {
         <p className="intro-hint">{COPY.intro.hint}</p>
       </section>
 
+      {COPY.tour.map((c, i) => (
+        <section key={c.at} className="caption" data-caption={i} data-side={c.side}>
+          <p className="kicker">
+            <Reveal text={c.kicker} />
+          </p>
+          <h2 className="caption-title">
+            <Reveal text={c.title} by={c.title.length < 14 ? "char" : "word"} />
+          </h2>
+          {c.quote && (
+            <blockquote className="caption-quote">
+              <Reveal text={`“${c.quote}”`} />
+            </blockquote>
+          )}
+          <cite>{c.cite}</cite>
+        </section>
+      ))}
+
       <section className="bridge">
         <blockquote>
           <Reveal text={COPY.bridge.text} />
