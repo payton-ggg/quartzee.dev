@@ -1,11 +1,13 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, DirectionalLight, Fog, HemisphereLight } from "three";
-import { darkness } from "@/lib/path";
+import { Color, DirectionalLight, Fog, HemisphereLight, MathUtils } from "three";
+import { darkness, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
 const PAPER = new Color("#eeebe4");
 const NIGHT = new Color("#020202");
+/** Deep warm shadow inside the tunnel */
+const TUNNEL_DARK = new Color("#0e0c0a");
 
 /**
  * Daylight in the temple that turns into black space during the ascent:
@@ -30,14 +32,17 @@ export function Atmosphere() {
   }, [scene, bg, fog]);
 
   useFrame(() => {
-    const d = darkness(useStory.getState().s);
-    bg.lerpColors(PAPER, NIGHT, d);
+    const s = useStory.getState().s;
+    const d = darkness(s);
+    const td = tunnelDark(s);
+    bg.lerpColors(PAPER, TUNNEL_DARK, td).lerp(NIGHT, d);
     fog.color.copy(bg);
-    // Haze opens up as we leave the temple, so space is crystal clear.
-    fog.near = 26 + d * 4000;
-    fog.far = 150 + d * 8000;
-    if (sun.current) sun.current.intensity = 2.6 * (1 - d);
-    if (hemi.current) hemi.current.intensity = 1.5 * (1 - d);
+    // In the tunnel the haze closes in, so the storeys above sink into the
+    // dark; in space it opens up so everything is crystal clear.
+    fog.near = MathUtils.lerp(26, 8, td) + d * 4000;
+    fog.far = MathUtils.lerp(150, 75, td) + d * 8000;
+    if (sun.current) sun.current.intensity = 2.6 * (1 - d) * (1 - td * 0.85);
+    if (hemi.current) hemi.current.intensity = 1.5 * (1 - d) * (1 - td * 0.8);
   });
 
   return (
