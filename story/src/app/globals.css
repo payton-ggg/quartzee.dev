@@ -313,10 +313,9 @@ button {
 /* The quote that ties the temple to the stars */
 .bridge {
   left: 50%;
-  top: 50%;
+  top: 13vh;
   width: min(760px, 86vw);
   margin-left: calc(min(760px, 86vw) / -2);
-  margin-top: -6rem;
   text-align: center;
   align-items: center;
   transition:
