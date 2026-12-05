@@ -1,187 +1,162 @@
 /**
- * The seven classical spheres — the "planets" of antiquity, ordered as in the
- * geocentric cosmos Plato described: Moon, Mercury, Venus, Sun, Mars, Jupiter,
- * Saturn. Each sphere is one chapter of the story; its moons are projects.
+ * Story content. The journey starts in a white marble temple and rises into
+ * the cosmos, where every planet is a theme of life and every stop on it is
+ * a chapter.
  *
- * All texts below are PLACEHOLDERS — replace them with real content.
+ * All chapter texts below are PLACEHOLDERS: replace them with real content
+ * and put photos in /public/photos (then set `photo` on the chapter).
  */
 
-export type SolidKind =
-  | "tetrahedron"
-  | "cube"
-  | "octahedron"
-  | "dodecahedron"
-  | "icosahedron";
-
-export interface Satellite {
-  name: string;
-  blurb: string;
-}
-
-export interface Sphere {
+export interface Chapter {
   id: string;
-  numeral: string;
-  /** Greek deity name shown as the sphere's name */
-  deity: string;
-  /** What the ancients called it */
-  classical: string;
-  /** Life chapter */
   title: string;
   years: string;
   body: string;
-  /** Planet body palette (top / bottom of the synthwave gradient) */
-  colorA: string;
-  colorB: string;
-  radius: number;
-  /** Platonic solid wrapped around the sphere */
-  solid: SolidKind;
-  /** Orbit around Earth (origin) */
-  orbitRadius: number;
-  /** Angle on the orbit, radians */
-  angle: number;
-  /** Orbit tilt, radians */
-  inclination: number;
-  /** Orbit tilt axis direction, radians */
-  node: number;
-  ring?: boolean;
-  satellites: Satellite[];
+  /** Path under /public, e.g. "/photos/sport-1.jpg". Placeholder art if empty. */
+  photo?: string;
+  /**
+   * Where the photo floats on the planet: latitude / longitude in degrees.
+   * Longitude 0 faces the sun, so keep it within about ±60° to stay in
+   * daylight. The camera finds its own way to it.
+   */
+  lat: number;
+  lon: number;
 }
 
-export const SPHERES: Sphere[] = [
+export interface World {
+  id: string;
+  numeral: string;
+  name: string;
+  tagline: string;
+  /** World-space centre of the planet */
+  position: [number, number, number];
+  radius: number;
+  /** Look of the monochrome surface */
+  surface: {
+    seed: number;
+    /** 0 = smooth, 1 = heavily cratered */
+    craters: number;
+    /** Gas-giant style latitude bands, 0..1 */
+    bands: number;
+    /** Overall brightness of the rock, 0..1 */
+    albedo: number;
+  };
+  ring?: boolean;
+  chapters: Chapter[];
+}
+
+export const BRIDGE_QUOTE = {
+  text: "…and having made it he divided the whole mixture into souls equal in number to the stars, and assigned each soul to a star.",
+  cite: "Plato · Timaeus 41d",
+};
+
+export const WORLDS: World[] = [
   {
-    id: "selene",
+    id: "sport",
     numeral: "I",
-    deity: "Selene",
-    classical: "The Moon",
-    title: "Origins",
-    years: "19XX — 20XX",
-    body: "Placeholder. Where it all started: childhood, the first curiosity, the first questions.",
-    colorA: "#9ff3ff",
-    colorB: "#5a4bff",
-    radius: 4,
-    solid: "icosahedron",
-    orbitRadius: 34,
-    angle: 0.5,
-    inclination: 0.12,
-    node: 0.3,
-    satellites: [],
+    name: "Sport",
+    tagline: "discipline, body, will",
+    position: [70, 190, -130],
+    radius: 26,
+    surface: { seed: 1.7, craters: 0.85, bands: 0, albedo: 0.62 },
+    chapters: [
+      {
+        id: "sport-1",
+        title: "First training",
+        years: "20XX",
+        body: "Placeholder. How sport entered life: the first coach, the first early mornings.",
+        lat: 18,
+        lon: -35,
+      },
+      {
+        id: "sport-2",
+        title: "Competition",
+        years: "20XX — 20XX",
+        body: "Placeholder. Tournaments, medals, losses, and what they taught.",
+        lat: -28,
+        lon: 35,
+      },
+    ],
   },
   {
-    id: "hermes",
+    id: "school",
     numeral: "II",
-    deity: "Hermes",
-    classical: "Mercury",
-    title: "School & first code",
-    years: "20XX — 20XX",
-    body: "Placeholder. The messenger sphere — learning to speak to machines.",
-    colorA: "#2affc0",
-    colorB: "#1a6bff",
-    radius: 4.5,
-    solid: "octahedron",
-    orbitRadius: 58,
-    angle: 1.35,
-    inclination: -0.1,
-    node: 1.2,
-    satellites: [{ name: "First project", blurb: "Placeholder" }],
+    name: "School",
+    tagline: "the academy",
+    position: [-120, 270, -70],
+    radius: 21,
+    surface: { seed: 4.2, craters: 0.35, bands: 0.15, albedo: 0.78 },
+    chapters: [
+      {
+        id: "school-1",
+        title: "Olympiads",
+        years: "20XX",
+        body: "Placeholder. School achievements, olympiads and the teachers who believed.",
+        lat: 25,
+        lon: -25,
+      },
+      {
+        id: "school-2",
+        title: "Graduation",
+        years: "20XX",
+        body: "Placeholder. Results, awards and the end of one academy.",
+        lat: -12,
+        lon: 40,
+      },
+    ],
   },
   {
-    id: "aphrodite",
+    id: "code",
     numeral: "III",
-    deity: "Aphrodite",
-    classical: "Venus",
-    title: "Passions",
-    years: "20XX — 20XX",
-    body: "Placeholder. Music, art, people — the things that made life beautiful.",
-    colorA: "#ff7ad9",
-    colorB: "#7a1bff",
-    radius: 5,
-    solid: "icosahedron",
-    orbitRadius: 82,
-    angle: 2.2,
-    inclination: 0.14,
-    node: 2.4,
-    satellites: [],
-  },
-  {
-    id: "helios",
-    numeral: "IV",
-    deity: "Helios",
-    classical: "The Sun",
-    title: "University",
-    years: "20XX — 20XX",
-    body: "Placeholder. The central sphere — the period that lit everything up.",
-    colorA: "#ffd23f",
-    colorB: "#ff2f7a",
-    radius: 7,
-    solid: "dodecahedron",
-    orbitRadius: 108,
-    angle: 3.05,
-    inclination: -0.08,
-    node: 0.8,
-    satellites: [
-      { name: "Project A", blurb: "Placeholder" },
-      { name: "Project B", blurb: "Placeholder" },
-    ],
-  },
-  {
-    id: "ares",
-    numeral: "V",
-    deity: "Ares",
-    classical: "Mars",
-    title: "First battles",
-    years: "20XX — 20XX",
-    body: "Placeholder. The first job, the first production fires, the first wins.",
-    colorA: "#ff5e3a",
-    colorB: "#b0127a",
-    radius: 5,
-    solid: "tetrahedron",
-    orbitRadius: 134,
-    angle: 3.9,
-    inclination: 0.1,
-    node: 3.1,
-    satellites: [{ name: "Project C", blurb: "Placeholder" }],
-  },
-  {
-    id: "zeus",
-    numeral: "VI",
-    deity: "Zeus",
-    classical: "Jupiter",
-    title: "Zernote",
-    years: "2025 — now",
-    body: "Placeholder. Frontend / full-stack engineering — building the platform.",
-    colorA: "#b18cff",
-    colorB: "#1fd2ff",
-    radius: 8,
-    solid: "cube",
-    orbitRadius: 160,
-    angle: 4.75,
-    inclination: -0.12,
-    node: 1.9,
-    satellites: [
-      { name: "Web platform", blurb: "Placeholder" },
-      { name: "Cloud infra", blurb: "Placeholder" },
-      { name: "Project D", blurb: "Placeholder" },
-    ],
-  },
-  {
-    id: "kronos",
-    numeral: "VII",
-    deity: "Kronos",
-    classical: "Saturn",
-    title: "What comes next",
-    years: "∞",
-    body: "Placeholder. The outermost sphere — time, ambitions and the road ahead.",
-    colorA: "#ffe08a",
-    colorB: "#ff3d9a",
-    radius: 6.5,
-    solid: "dodecahedron",
-    orbitRadius: 186,
-    angle: 5.6,
-    inclination: 0.09,
-    node: 0.2,
+    name: "Code",
+    tagline: "learning to speak to machines",
+    position: [-30, 380, 130],
+    radius: 34,
+    surface: { seed: 7.9, craters: 0.05, bands: 1, albedo: 0.7 },
     ring: true,
-    satellites: [{ name: "Future idea", blurb: "Placeholder" }],
+    chapters: [
+      {
+        id: "code-1",
+        title: "Hello, world",
+        years: "20XX",
+        body: "Placeholder. The first lines of code and the first thing that worked.",
+        lat: 12,
+        lon: -40,
+      },
+      {
+        id: "code-2",
+        title: "Engineer",
+        years: "2025 — now",
+        body: "Placeholder. Frontend and full-stack engineering, shipping real products.",
+        lat: 48,
+        lon: 15,
+      },
+    ],
+  },
+  {
+    id: "business",
+    numeral: "IV",
+    name: "Business",
+    tagline: "trade and risk",
+    position: [130, 470, 40],
+    radius: 22,
+    surface: { seed: 12.3, craters: 0.6, bands: 0, albedo: 0.5 },
+    chapters: [
+      {
+        id: "business-1",
+        title: "First trade",
+        years: "20XX",
+        body: "Placeholder. Starting a product-reselling business: suppliers, margins, first profit.",
+        lat: -18,
+        lon: 10,
+      },
+    ],
   },
 ];
+
+/** All chapters in reading order, with their world. */
+export const CHAPTERS = WORLDS.flatMap((world, w) =>
+  world.chapters.map((chapter, c) => ({ chapter, world, w, c })),
+);
 
 export const MAIN_SITE_URL = "https://platon.best";

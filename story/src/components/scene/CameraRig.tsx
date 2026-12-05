@@ -4,37 +4,35 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from "three";
 import {
-  INTRO_UNTIL,
   LAST_S,
-  LOOK_CURVE,
   OVERVIEW_FROM,
   POS_CURVE,
   UP,
-  activeSphere,
-  lookFocus,
+  activeChapter,
+  bridgeVisible,
+  darkness,
+  introVisible,
   sFromProgress,
+  viewAt,
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { whoosh } from "@/lib/sound";
 
-const BASE_FOV = 52;
+const BASE_FOV = 50;
 const pos = new Vector3();
+const dir = new Vector3();
 const look = new Vector3();
-const ahead = new Vector3();
-const tA = new Vector3();
-const tB = new Vector3();
 const right = new Vector3();
 const camUp = new Vector3();
 
 /**
- * Flies the camera along the story path. Scroll sets the target position on
- * the path; the rig damps towards it and layers on banking, idle sway, mouse
- * parallax and a speed-dependent FOV kick so the camera never feels static.
+ * Flies the camera along the story path. Scroll sets the target position;
+ * the rig damps towards it and layers on the scripted dutch angles, a
+ * little idle sway, mouse parallax and a speed-dependent FOV kick.
  */
 export function CameraRig() {
   const camera = useThree((st) => st.camera) as PerspectiveCamera;
   const s = useRef(sFromProgress(useStory.getState().progress));
-  const roll = useRef(0);
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
 
@@ -61,67 +59,47 @@ export function CameraRig() {
     const sv = s.current;
     const speed = Math.abs(sv - prev) / Math.max(dt, 1e-4);
 
-    const u = sv / LAST_S;
-    POS_CURVE.getPoint(u, pos);
-    LOOK_CURVE.getPoint(u, look);
-    // Mid-flight, look where we are going; at stations, at the subject.
-    const focus = lookFocus(sv);
-    if (focus < 1) {
-      // Blend view directions (not points) so a target passing close to the
-      // camera can never whip the view around.
-      POS_CURVE.getPoint(Math.min(u + 0.6 / LAST_S, 1), ahead).sub(pos);
-      ahead.y *= 0.4;
-      ahead.normalize();
-      look.sub(pos).normalize();
-      look.lerpVectors(ahead, look, focus * focus * (3 - 2 * focus)).normalize();
-      look.multiplyScalar(60).add(pos);
-    }
+    POS_CURVE.getPoint(sv / LAST_S, pos);
+    const roll = viewAt(sv, dir);
 
-    // Idle sway — always a little alive, calmer in the overview.
+    // Idle sway, larger out in space than inside the temple.
     const t = state.clock.elapsedTime;
-    const swayAmp = MathUtils.lerp(0.45, 3, MathUtils.smoothstep(sv, LAST_S - 1, LAST_S));
-    pos.x += Math.sin(t * 0.31) * swayAmp;
-    pos.y += Math.sin(t * 0.23 + 1.3) * swayAmp * 0.7;
-    pos.z += Math.sin(t * 0.27 + 2.1) * swayAmp;
+    const amp = MathUtils.lerp(0.06, 0.5, darkness(sv));
+    pos.x += Math.sin(t * 0.31) * amp;
+    pos.y += Math.sin(t * 0.23 + 1.3) * amp * 0.7;
+    pos.z += Math.sin(t * 0.27 + 2.1) * amp;
 
     // Mouse parallax in camera space.
     mouse.current.lerp(mouseTarget.current, 1 - Math.exp(-3 * dt));
-    right.subVectors(look, pos).normalize().cross(UP).normalize();
-    camUp.crossVectors(right, look.clone().sub(pos).normalize());
-    pos.addScaledVector(right, mouse.current.x * 1.4);
-    pos.addScaledVector(camUp, mouse.current.y * 0.9);
+    right.crossVectors(dir, UP).normalize();
+    camUp.crossVectors(right, dir);
+    const par = MathUtils.lerp(0.35, 1.2, darkness(sv));
+    pos.addScaledVector(right, mouse.current.x * par);
+    pos.addScaledVector(camUp, mouse.current.y * par * 0.6);
 
     camera.position.copy(pos);
     camera.up.copy(UP);
+    look.copy(pos).addScaledVector(dir, 50);
     camera.lookAt(look);
+    camera.rotateZ(roll + Math.sin(t * 0.37) * 0.008 - mouse.current.x * 0.015);
 
-    // Bank into turns: compare path heading slightly ahead vs. behind.
-    const du = 0.004;
-    POS_CURVE.getTangent(MathUtils.clamp(u - du, 0, 1), tA);
-    POS_CURVE.getTangent(MathUtils.clamp(u + du, 0, 1), tB);
-    let yaw = Math.atan2(tB.x, tB.z) - Math.atan2(tA.x, tA.z);
-    if (yaw > Math.PI) yaw -= Math.PI * 2;
-    if (yaw < -Math.PI) yaw += Math.PI * 2;
-    const bank = MathUtils.clamp(yaw * 4 * Math.min(speed, 1.5), -0.32, 0.32);
-    roll.current = MathUtils.damp(roll.current, bank, 2.5, dt);
-    camera.rotateZ(roll.current + Math.sin(t * 0.37) * 0.012 + mouse.current.x * -0.02);
-
-    // Warp-ish FOV kick when travelling fast.
-    const fov = BASE_FOV + MathUtils.clamp(speed * 7, 0, 14);
+    const fov = BASE_FOV + MathUtils.clamp(speed * 6, 0, 12);
     camera.fov = MathUtils.damp(camera.fov, fov, 4, dt);
     camera.updateProjectionMatrix();
 
     // Publish derived state; only touch the store when something changes.
     const st = useStory.getState();
-    const active = activeSphere(sv);
-    const overview = sv > OVERVIEW_FROM;
-    const intro = sv < INTRO_UNTIL;
-    if (active !== st.active && active >= 0 && st.sound) whoosh();
-    if (active !== st.active || overview !== st.overview || intro !== st.intro) {
-      useStory.setState({ active, overview, intro, s: sv });
-    } else {
-      st.s = sv; // hot value, read imperatively — no re-render
-    }
+    const next = {
+      active: activeChapter(sv),
+      intro: introVisible(sv),
+      bridge: bridgeVisible(sv),
+      dark: darkness(sv) > 0.5,
+      overview: sv > OVERVIEW_FROM,
+    };
+    const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
+    if (next.active !== st.active && next.active >= 0 && st.sound) whoosh();
+    if (changed) useStory.setState({ ...next, s: sv });
+    else st.s = sv; // hot value, read imperatively — no re-render
   });
 
   return null;

@@ -1,33 +1,18 @@
-import type { Sphere } from "@/content/journey";
+import type { Chapter, World } from "@/content/journey";
 
-/** Hologram card shown in 3D space next to a sphere. */
-export function ChapterCard({ sphere }: { sphere: Sphere }) {
+/** Restrained, museum-label style text that sits next to a chapter photo. */
+export function ChapterCard({ chapter, world, index }: { chapter: Chapter; world: World; index: number }) {
   return (
-    <article
-      className="holo"
-      style={{ "--c": sphere.colorA, "--c2": sphere.colorB } as React.CSSProperties}
-    >
-      <header className="holo-head">
-        <span className="holo-numeral">{sphere.numeral}</span>
-        <div>
-          <p className="holo-kicker">
-            {sphere.deity} · {sphere.classical}
-          </p>
-          <h2 className="holo-title">{sphere.title}</h2>
-        </div>
-      </header>
-      <div className="holo-photo">
-        <span>photo · coming soon</span>
-      </div>
-      <p className="holo-years">{sphere.years}</p>
-      <p className="holo-body">{sphere.body}</p>
-      {sphere.satellites.length > 0 && (
-        <ul className="holo-sats">
-          {sphere.satellites.map((s) => (
-            <li key={s.name}>◦ {s.name}</li>
-          ))}
-        </ul>
-      )}
+    <article className="chapter">
+      <p className="chapter-meta">
+        <span className="numeral">{String(index + 1).padStart(2, "0")}</span>
+        <span>
+          {world.numeral} · {world.name}
+        </span>
+      </p>
+      <h2 className="chapter-title">{chapter.title}</h2>
+      <p className="chapter-years">{chapter.years}</p>
+      <p className="chapter-body">{chapter.body}</p>
     </article>
   );
 }

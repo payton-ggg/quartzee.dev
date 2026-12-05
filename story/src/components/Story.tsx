@@ -25,7 +25,12 @@ export function Story() {
     const update = () => useStory.setState({ progress: lenis.progress || 0 });
     lenis.on("scroll", update);
     update();
+    // The UI follows the story from white marble to black space.
+    const unsub = useStory.subscribe((st, prev) => {
+      if (st.dark !== prev.dark) document.documentElement.dataset.theme = st.dark ? "dark" : "light";
+    });
     return () => {
+      unsub();
       lenis.destroy();
       useStory.setState({ lenis: null });
     };

@@ -1,5 +1,5 @@
 import { Story } from "@/components/Story";
-import { SPHERES } from "@/content/journey";
+import { BRIDGE_QUOTE, WORLDS } from "@/content/journey";
 import { SITE } from "@/content/site";
 
 const jsonLd = {
@@ -27,20 +27,21 @@ export default function Home() {
       */}
       <section className="sr-only" aria-label="Story chapters">
         <p>{SITE.description}</p>
-        {SPHERES.map((s) => (
-          <article key={s.id}>
+        <blockquote>
+          {BRIDGE_QUOTE.text} — {BRIDGE_QUOTE.cite}
+        </blockquote>
+        {WORLDS.map((w) => (
+          <article key={w.id}>
             <h2>
-              {s.numeral}. {s.title} — {s.deity} ({s.classical})
+              {w.numeral}. {w.name} — {w.tagline}
             </h2>
-            <p>{s.years}</p>
-            <p>{s.body}</p>
-            {s.satellites.length > 0 && (
-              <ul>
-                {s.satellites.map((sat) => (
-                  <li key={sat.name}>{sat.name}</li>
-                ))}
-              </ul>
-            )}
+            {w.chapters.map((c) => (
+              <section key={c.id}>
+                <h3>{c.title}</h3>
+                <p>{c.years}</p>
+                <p>{c.body}</p>
+              </section>
+            ))}
           </article>
         ))}
         <a href={SITE.mainSite}>Main site: platon.best</a>

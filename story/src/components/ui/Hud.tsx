@@ -1,21 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MAIN_SITE_URL, SPHERES } from "@/content/journey";
-import { flyToOverview, flyToSphere, flyToStart, useStory } from "@/lib/store";
+import { BRIDGE_QUOTE, CHAPTERS, MAIN_SITE_URL } from "@/content/journey";
+import { flyToChapter, flyToOverview, flyToStart, useStory } from "@/lib/store";
 import { blip, startPad, stopPad } from "@/lib/sound";
 
 export function Hud() {
   const active = useStory((s) => s.active);
   const overview = useStory((s) => s.overview);
   const intro = useStory((s) => s.intro);
+  const bridge = useStory((s) => s.bridge);
   const sound = useStory((s) => s.sound);
   const [progress, setProgress] = useState(0);
 
-  useEffect(
-    () => useStory.subscribe((s) => setProgress(s.progress)),
-    [],
-  );
+  useEffect(() => useStory.subscribe((s) => setProgress(s.progress)), []);
 
   const toggleSound = () => {
     const next = !sound;
@@ -28,51 +26,53 @@ export function Hud() {
 
   return (
     <>
-      {/* Top bar */}
       <header className="hud-top">
         <button className="brand" onClick={flyToStart}>
-          PLATON<span>·story</span>
+          PLATON<span>story</span>
         </button>
         <nav className="hud-links">
-          <button onClick={flyToOverview}>map</button>
+          <button onClick={flyToOverview}>Map</button>
           <a href={MAIN_SITE_URL}>platon.best ↗</a>
         </nav>
       </header>
 
-      {/* Sphere index */}
       <nav className="hud-index" aria-label="Chapters">
-        {SPHERES.map((s, i) => (
+        {CHAPTERS.map(({ chapter, world }, g) => (
           <button
-            key={s.id}
-            className={i === active ? "is-active" : ""}
-            style={{ "--c": s.colorA } as React.CSSProperties}
-            onClick={() => flyToSphere(i)}
+            key={chapter.id}
+            className={g === active ? "is-active" : ""}
+            onClick={() => flyToChapter(g)}
           >
-            <span className="label">{s.deity}</span>
-            <span className="num">{s.numeral}</span>
+            <span className="label">
+              {world.name} — {chapter.title}
+            </span>
+            <span className="tick" />
+            <span className="num">{String(g + 1).padStart(2, "0")}</span>
           </button>
         ))}
       </nav>
 
-      {/* Intro */}
       <section className={`intro ${intro ? "is-on" : ""}`}>
-        <p className="intro-kicker">a journey through the seven spheres</p>
+        <p className="kicker">A life, told from the temple to the stars</p>
         <h1 className="intro-title">PLATON</h1>
-        <p className="intro-sub">life, told as a cosmos</p>
-        <p className="intro-hint">scroll to launch ↓</p>
+        <p className="intro-sub">named after the philosopher</p>
+        <p className="intro-hint">Scroll</p>
       </section>
 
-      {/* Outro / map */}
+      <section className={`bridge ${bridge ? "is-on" : ""}`}>
+        <blockquote>{BRIDGE_QUOTE.text}</blockquote>
+        <cite>{BRIDGE_QUOTE.cite}</cite>
+      </section>
+
       <section className={`outro ${overview ? "is-on" : ""}`}>
-        <p className="intro-kicker">the cosmos of a life</p>
-        <h2 className="outro-title">The Seven Spheres</h2>
-        <p className="intro-sub">click a sphere to revisit its chapter</p>
+        <p className="kicker">Every soul has its star</p>
+        <h2 className="outro-title">The map of a life</h2>
+        <p className="intro-sub">choose a chapter to return to it</p>
         <a className="outro-cta" href={MAIN_SITE_URL}>
-          descend to Terra → platon.best
+          Return to Earth — platon.best
         </a>
       </section>
 
-      {/* Bottom bar */}
       <footer className="hud-bottom">
         <button className="sound" onClick={toggleSound} aria-pressed={sound}>
           <span className={`eq ${sound ? "is-on" : ""}`}>
@@ -80,12 +80,12 @@ export function Hud() {
             <i />
             <i />
           </span>
-          sound {sound ? "on" : "off"}
+          Sound {sound ? "on" : "off"}
         </button>
         <div className="progress">
           <div style={{ transform: `scaleX(${progress})` }} />
         </div>
-        <span className="coords">{String(Math.round(progress * 100)).padStart(3, "0")}%</span>
+        <span className="coords">{String(Math.round(progress * 100)).padStart(3, "0")}</span>
       </footer>
     </>
   );

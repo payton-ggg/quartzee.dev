@@ -1,11 +1,11 @@
-import { SPHERES } from "./journey";
+import { WORLDS } from "./journey";
 
 export const SITE = {
   url: "https://story.platon.best",
   name: "Platon — Story",
-  title: "Platon — a journey through the seven spheres",
+  title: "Platon — from the temple to the stars",
   description:
-    "The life of Platon told as an interactive 3D cosmos: fly through seven spheres, each one a chapter of life, with projects orbiting as moons.",
+    "The life of Platon as an interactive 3D journey: from a white marble temple up into the cosmos, where every planet is a part of life — sport, school, code and business.",
   author: "Platon",
   mainSite: "https://platon.best",
   keywords: [
@@ -18,6 +18,7 @@ export const SITE = {
     "three.js",
     "WebGL",
     "interactive storytelling",
-    ...SPHERES.map((s) => s.deity),
+    "Plato",
+    ...WORLDS.map((w) => w.name),
   ],
 };
