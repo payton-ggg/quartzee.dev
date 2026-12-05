@@ -36,6 +36,22 @@ export const STORY: StoryContent = {
     ],
   },
 
+  /** Photos on the walls of the tunnel, bottom to top. Add `src` to each. */
+  tunnel: [
+    { alt: "Placeholder memory 1" },
+    { alt: "Placeholder memory 2" },
+    { alt: "Placeholder memory 3" },
+    { alt: "Placeholder memory 4" },
+    { alt: "Placeholder memory 5" },
+    { alt: "Placeholder memory 6" },
+    { alt: "Placeholder memory 7" },
+    { alt: "Placeholder memory 8" },
+    { alt: "Placeholder memory 9" },
+    { alt: "Placeholder memory 10" },
+    { alt: "Placeholder memory 11" },
+    { alt: "Placeholder memory 12" },
+  ],
+
   copy: {
     intro: {
       kicker: "A life, told from the temple to the stars",

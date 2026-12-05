@@ -40,6 +40,14 @@ export interface World {
   chapters: Chapter[];
 }
 
+/** A photo on the walls of the tunnel Plato flies through. */
+export interface TunnelPhoto {
+  /** Path under /public, e.g. "/photos/tunnel-1.jpg" (portrait, 4:5). Placeholder art if empty. */
+  src?: string;
+  /** What is in it, for the text version of the page */
+  alt: string;
+}
+
 export interface StoryContent {
   /** Who the site is about, and where it lives */
   person: {
@@ -57,6 +65,8 @@ export interface StoryContent {
     description: string;
     keywords: string[];
   };
+  /** Photos that flash past on the walls of the tunnel (any number, 12 or so works well) */
+  tunnel: TunnelPhoto[];
   /** Words shown over the scene, act by act */
   copy: {
     intro: { kicker: string; subtitle: string; hint: string };

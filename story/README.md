@@ -6,7 +6,10 @@ A 3D, scroll-driven story of Platon's life in three acts (see
 1. **The Temple.** A white marble tholos. The camera tours the philosophers
    (Socrates, the statues of the Academy, Aristotle), each with a caption,
    then comes back to the bust of Plato.
-2. **The Ascent.** The camera rises straight up over Plato's head into the sky. The columns burst
+2. **The Wormhole.** The bust shatters and Plato forms whole from the shards.
+   He lifts off and floats weightless up an endless marble colonnade, with
+   photos flashing past on its walls. At the top the tunnel bursts apart into
+   black space. The columns burst
    apart and the white fades to night.
 3. **The Cosmos.** Four monochrome planets, one per theme of life: Sport,
    School, Code and Business. Each stop on a planet is a chapter with a photo
@@ -50,6 +53,8 @@ name, links, SEO, every text on screen, and the planets and chapters.
   (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
   faces the sun, so keep it within about ±60°. The camera finds its own way
   there.
+- **Tunnel photos:** the `tunnel` list in the same file, bottom to top. Set
+  `src: "/photos/<file>.jpg"` on each (portrait, 4:5).
 - **Sculptures:** the layout (which statue stands where, how tall) is
   `STATUES` in `src/lib/temple.ts`. The models live in `public/models/`.
 
@@ -103,8 +108,14 @@ to these through plain CSS.
   mouse parallax and an FOV kick at speed.
 - **`Temple.tsx`, `Statues.tsx`, `marble.ts`**:
   - the scanned columns and sculptures;
-  - the procedural marble, projected triplanar onto the scans;
-  - the column burst at the top of the ascent.
+  - the procedural marble, projected triplanar onto the scans.
+- **`shards.ts`, `FlyingPlato.tsx`, `Tunnel.tsx`**: the wormhole.
+  - The bust is split into shards that a vertex shader flies apart; the full
+    Plato runs the same effect backwards to form.
+  - He then floats ahead of the camera, facing it.
+  - The tunnel is instanced storeys of columns, each turned a little (a
+    spiral), with the photos. It builds up from the temple and bursts at the top.
+- **`Warp.tsx`**: star streaks for the flight between worlds.
 - **`Worlds.tsx`, `materials.ts`**:
   - the planet shader: real surface maps, relief, hard terminator;
   - Saturn's rings, with the planet's shadow across them;

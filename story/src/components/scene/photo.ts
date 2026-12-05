@@ -9,16 +9,21 @@ import type { Chapter } from "@/content";
 const cache = new Map<string, Texture>();
 
 export function photoTexture(chapter: Chapter, index: number): Texture {
-  const hit = cache.get(chapter.id);
+  return printTexture(chapter.id, index, chapter.photo);
+}
+
+/** A photo by path, or a numbered placeholder print; cached by key. */
+export function printTexture(key: string, index: number, src?: string, label = "P H O T O"): Texture {
+  const hit = cache.get(key);
   if (hit) return hit;
-  const t = makePhotoTexture(chapter, index);
-  cache.set(chapter.id, t);
+  const t = makePrint(index, src, label);
+  cache.set(key, t);
   return t;
 }
 
-function makePhotoTexture(chapter: Chapter, index: number): Texture {
-  if (chapter.photo) {
-    const t = new TextureLoader().load(chapter.photo);
+function makePrint(index: number, src: string | undefined, label: string): Texture {
+  if (src) {
+    const t = new TextureLoader().load(src);
     t.colorSpace = SRGBColorSpace;
     return t;
   }
@@ -57,7 +62,7 @@ function makePhotoTexture(chapter: Chapter, index: number): Texture {
   ctx.fillText(String(index + 1).padStart(2, "0"), w / 2, h * 0.62);
   ctx.font = "500 26px system-ui, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.6)";
-  ctx.fillText("P H O T O", w / 2, h * 0.7);
+  ctx.fillText(label, w / 2, h * 0.7);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   return tex;
