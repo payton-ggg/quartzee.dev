@@ -11,11 +11,12 @@ import {
   darkness,
   introVisible,
   sFromProgress,
+  splice,
   viewAt,
   worldTitle,
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
-import { whoosh } from "@/lib/sound";
+import { chime, setMood, whoosh } from "@/lib/sound";
 
 const BASE_FOV = 50;
 const pos = new Vector3();
@@ -37,6 +38,7 @@ export function CameraRig() {
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
   const started = useRef(false);
+  const audio = useRef({ mood: -1, splicing: false });
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera });
@@ -106,7 +108,17 @@ export function CameraRig() {
       worldTitle: worldTitle(sv),
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
-    if (next.active !== st.active && next.active >= 0 && st.sound) whoosh();
+    if (st.sound) {
+      // A bell for each new chapter, a swell of air into each splice, and the
+      // ambient darkens as the story leaves the temple.
+      if (next.active !== st.active && next.active >= 0) chime(next.active);
+      const splicing = splice(sv).amount > 0.3;
+      if (splicing && !audio.current.splicing) whoosh();
+      audio.current.splicing = splicing;
+      const mood = Math.round(darkness(sv) * 20) / 20;
+      if (mood !== audio.current.mood) setMood(mood);
+      audio.current.mood = mood;
+    }
     if (changed) useStory.setState({ ...next, s: sv });
     else st.s = sv; // hot value, read imperatively — no re-render
   });
