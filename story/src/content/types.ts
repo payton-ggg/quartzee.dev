@@ -26,8 +26,10 @@ export interface World {
   radius: number;
   /** Look of the monochrome surface */
   surface: {
+    /** Surface map in public/planets (an equirectangular photo map, grey) */
+    map: string;
     seed: number;
-    /** 0 = smooth, 1 = heavily cratered */
+    /** Fine procedural relief added for close-ups: 0 = smooth, 1 = rough */
     craters: number;
     /** Gas-giant style latitude bands, 0..1 */
     bands: number;

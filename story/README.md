@@ -70,6 +70,14 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
 | column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
 
+## Planet maps
+
+`public/planets/` holds surface maps from
+[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0),
+converted to grey and WebP: the Moon (Sport), Mercury (School), Saturn and
+its ring (Code), Mars (Business). A world's map is `surface.map` in
+`src/content/story.ts`.
+
 ## How it works
 
 Rendering: the page, the HUD and all texts are **server components**,
@@ -97,7 +105,8 @@ to these through plain CSS.
   - the procedural marble, projected triplanar onto the scans;
   - the column burst at the top of the ascent.
 - **`Worlds.tsx`, `materials.ts`**:
-  - the planet shader: noise relief, craters, bands, hard terminator;
+  - the planet shader: real surface maps, relief, hard terminator;
+  - Saturn's rings, with the planet's shadow across them;
   - the photo prints with their 3D cards;
   - the projection of the map labels.
 - **`Atmosphere.tsx`**: fades the sky, fog and light from day to night.
