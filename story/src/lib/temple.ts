@@ -11,8 +11,6 @@ export const TEMPLE = {
   columnRadius: 0.62,
   /** Top of the bust's pedestal */
   pedestalHeight: 1.9,
-  /** Index of the column the camera rises along */
-  ascentColumn: 2,
 };
 
 export function columnPosition(i: number, target = new Vector3()) {
@@ -49,9 +47,23 @@ const gap = (k: number) => ((k / TEMPLE.columnCount) * 360 + 90) % 360; // betwe
 export const STATUES: StatueSpot[] = [
   // Two more philosophers flank Plato: the Academy.
   { model: "socrates", angle: 215, radius: 4.6, height: 1.7, plinth: 1.5, face: "entrance" },
-  { model: "aristotle", angle: 325, radius: 4.6, height: 1.7, plinth: 1.5, turn: -90, face: "entrance" },
+  { model: "aristotle", angle: 325, radius: 4.6, height: 1.9, plinth: 1.35, turn: -20, face: "entrance" },
   // Full figures stand in the gaps of the colonnade at the back.
   { model: "thalia", angle: gap(4), radius: TEMPLE.ringRadius, height: 3.2, plinth: 1.1, face: "centre" },
   { model: "discobolus", angle: gap(5), radius: TEMPLE.ringRadius, height: 3.8, plinth: 1.1, face: "centre" },
   { model: "caryatid", angle: gap(6), radius: TEMPLE.ringRadius, height: 4.4, plinth: 1.1, face: "centre" },
 ];
+
+/** Where a statue stands and which way it faces (shared by the scene and the camera). */
+export function statuePlacement(spot: StatueSpot) {
+  const a = (spot.angle * Math.PI) / 180;
+  const x = Math.cos(a) * spot.radius;
+  const z = Math.sin(a) * spot.radius;
+  const yaw = spot.face === "centre" ? Math.atan2(-x, -z) : Math.atan2(-x, 14 - z);
+  const facing = new Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  /** Roughly the face of a bust, or the chest of a full figure */
+  const focus = new Vector3(x, spot.plinth + spot.height * (spot.height < 2.5 ? 0.72 : 0.62), z);
+  return { x, z, yaw, facing, focus };
+}
+
+export const statue = (model: string) => statuePlacement(STATUES.find((s) => s.model === model)!);
