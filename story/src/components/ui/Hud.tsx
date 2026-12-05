@@ -1,7 +1,8 @@
-import { CHAPTERS, COPY, PERSON, hostOf } from "@/content";
+import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
 import { FlyTo } from "./FlyTo";
 import { MapLabels } from "./MapLabels";
 import { ProgressCount } from "./ProgressCount";
+import { Reveal } from "./Reveal";
 import { SoundToggle } from "./SoundToggle";
 
 /**
@@ -35,21 +36,43 @@ export function Hud() {
       </nav>
 
       <section className="intro">
-        <p className="kicker">{COPY.intro.kicker}</p>
-        <h1 className="intro-title">{PERSON.displayName}</h1>
-        <p className="intro-sub">{COPY.intro.subtitle}</p>
+        <p className="kicker">
+          <Reveal text={COPY.intro.kicker} />
+        </p>
+        <h1 className="intro-title">
+          <Reveal text={PERSON.displayName} by="char" />
+        </h1>
+        <p className="intro-sub">
+          <Reveal text={COPY.intro.subtitle} />
+        </p>
         <p className="intro-hint">{COPY.intro.hint}</p>
       </section>
 
       <section className="bridge">
-        <blockquote>{COPY.bridge.text}</blockquote>
+        <blockquote>
+          <Reveal text={COPY.bridge.text} />
+        </blockquote>
         <cite>{COPY.bridge.cite}</cite>
       </section>
+
+      {WORLDS.map((world, w) => (
+        <section key={world.id} className="world-title" data-world-title={w} aria-hidden>
+          <span className="numeral">{world.numeral}</span>
+          <span className="name">
+            <Reveal text={world.name.toUpperCase()} by="char" />
+          </span>
+          <span className="tagline">
+            <Reveal text={world.tagline} />
+          </span>
+        </section>
+      ))}
 
       <MapLabels />
       <section className="outro">
         <p className="kicker">{COPY.outro.kicker}</p>
-        <h2 className="outro-title">{COPY.outro.title}</h2>
+        <h2 className="outro-title">
+          <Reveal text={COPY.outro.title} by="char" />
+        </h2>
         <p className="intro-sub">{COPY.outro.subtitle}</p>
         <a className="outro-cta" href={PERSON.mainSite}>
           {COPY.outro.cta}

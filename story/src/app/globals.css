@@ -492,3 +492,95 @@ button {
     gap: 1rem;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Living text: staggered reveals                                      */
+/* ------------------------------------------------------------------ */
+
+.reveal .r {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(0.35em);
+  transition:
+    opacity 0.7s ease,
+    filter 0.9s ease,
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i) * 18ms);
+}
+.intro-title .r,
+.outro-title .r,
+.world-title .name .r {
+  transition-delay: calc(var(--i) * 90ms);
+}
+.bridge .r {
+  transition-delay: calc(var(--i) * 45ms);
+}
+:root[data-ready][data-intro] .intro .r,
+:root[data-ready][data-bridge] .bridge .r,
+:root[data-ready][data-overview] .outro .r,
+:root[data-ready] .world-title.is-on .r {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+/* The intro starts after the page has loaded; the rest follow the scroll. */
+:root[data-ready] .intro .intro-title .r {
+  transition-delay: calc(300ms + var(--i) * 110ms);
+}
+:root[data-ready] .intro .intro-sub .r {
+  transition-delay: calc(1100ms + var(--i) * 60ms);
+}
+
+/* Big world title frame, as the camera arrives at a planet */
+.world-title {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  pointer-events: none;
+  color: #ecebe6;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.world-title.is-on {
+  opacity: 1;
+}
+.world-title .numeral {
+  font-family: var(--serif);
+  font-size: 20px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+.world-title .name {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(4rem, 14vw, 13rem);
+  line-height: 0.9;
+  letter-spacing: 0.22em;
+  margin-left: 0.22em;
+  mix-blend-mode: difference;
+}
+.world-title .tagline {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: clamp(1rem, 1.8vw, 1.4rem);
+  color: rgba(236, 235, 230, 0.7);
+}
+.world-title .tagline .r {
+  transition-delay: calc(500ms + var(--i) * 70ms);
+}
+
+/* Chapter card lines follow its visibility one after another */
+.chapter > * {
+  opacity: clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.14) * 2.6), 1);
+  transform: translateY(calc((1 - clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.14) * 2.6), 1)) * 14px));
+}
+.chapter > :nth-child(1) { --k: 0; }
+.chapter > :nth-child(2) { --k: 1; }
+.chapter > :nth-child(3) { --k: 2; }
+.chapter > :nth-child(4) { --k: 3; }

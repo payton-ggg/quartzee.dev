@@ -393,6 +393,13 @@ export function introVisible(s: number) {
   return s < 0.45;
 }
 
+/** The world whose big title frame is on screen as the camera arrives, or -1. */
+const APPROACHES = KEYFRAMES.flatMap((k, i) => (k.kind === "approach" ? [{ i, world: k.world! }] : []));
+export function worldTitle(s: number) {
+  for (const a of APPROACHES) if (s > a.i - 0.2 && s < a.i + 0.5) return a.world;
+  return -1;
+}
+
 export function bridgeVisible(s: number) {
   return s > S_TEMPLE - 0.35 && s < S_COLUMN - 0.2;
 }

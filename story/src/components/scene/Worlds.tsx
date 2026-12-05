@@ -1,6 +1,6 @@
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Group, MathUtils, Mesh, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import {
@@ -20,7 +20,17 @@ import { photoTexture } from "./photo";
 const PHOTO_ASPECT = 0.8; // 4:5 portrait prints
 
 /** A chapter photo floating above the surface, with its text beside it. */
-function ChapterSite({ world, chapter, index }: { world: World; chapter: Chapter; index: number }) {
+function ChapterSite({
+  world,
+  chapter,
+  index,
+  withCard,
+}: {
+  world: World;
+  chapter: Chapter;
+  index: number;
+  withCard: boolean;
+}) {
   const R = world.radius;
   const card = useRef<HTMLDivElement>(null);
   const group = useRef<Group>(null);
@@ -44,7 +54,7 @@ function ChapterSite({ world, chapter, index }: { world: World; chapter: Chapter
     if (group.current) group.current.visible = darkness(s) > 0.6;
     const v = chapterVisibility(index, s);
     if (card.current) {
-      card.current.style.opacity = String(v);
+      card.current.style.opacity = v > 0.001 ? "1" : "0"; // the card lines fade themselves, one after another
       card.current.style.setProperty("--vis", String(v));
     }
   });
@@ -61,13 +71,23 @@ function ChapterSite({ world, chapter, index }: { world: World; chapter: Chapter
         <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
       <group position={[width * 0.6, 0, 0]} scale={R * 0.022}>
-        <Html transform distanceFactor={10} zIndexRange={[10, 0]} pointerEvents="none">
-          <div ref={card} style={{ opacity: 0, transformOrigin: "left center" }}>
-            <div style={{ transform: "translateX(50%)" }}>
-              <ChapterCard chapter={chapter} world={world} index={index} />
+        {withCard && (
+          <Html
+            transform
+            distanceFactor={10}
+            zIndexRange={[10, 0]}
+            pointerEvents="none"
+          >
+            <div
+              ref={card}
+              style={{ opacity: 0, transformOrigin: "left center" }}
+            >
+              <div style={{ transform: "translateX(50%)" }}>
+                <ChapterCard chapter={chapter} world={world} index={index} />
+              </div>
             </div>
-          </div>
-        </Html>
+          </Html>
+        )}
       </group>
     </group>
   );
@@ -87,7 +107,11 @@ function Planet({ world }: { world: World }) {
 
   useFrame((state, dt) => {
     // Worlds only exist once the sky has turned black.
-    const reveal = MathUtils.smoothstep(darkness(useStory.getState().s), 0.55, 1);
+    const reveal = MathUtils.smoothstep(
+      darkness(useStory.getState().s),
+      0.55,
+      1,
+    );
     mat.uniforms.uReveal.value = reveal;
     halo.uniforms.uReveal.value = reveal;
     ring.uniforms.uReveal.value = reveal;
@@ -145,7 +169,12 @@ function MapProjector() {
     camera.getWorldDirection(fwd);
     for (const world of WORLDS) {
       if (!els.get(world.id)?.isConnected) {
-        els.set(world.id, document.querySelector<HTMLElement>(`.map-label[data-world="${world.id}"]`));
+        els.set(
+          world.id,
+          document.querySelector<HTMLElement>(
+            `.map-label[data-world="${world.id}"]`,
+          ),
+        );
       }
       const el = els.get(world.id);
       if (!el) continue;
@@ -161,6 +190,13 @@ function MapProjector() {
 }
 
 export function Worlds() {
+  // drei's <Html> leaves its first instance empty when it mounts before the
+  // canvas is attached to the page, so the cards mount one frame later.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
   return (
     <>
       <MapProjector />
@@ -168,7 +204,13 @@ export function Worlds() {
         <Planet key={w.id} world={w} />
       ))}
       {CHAPTERS.map(({ world, chapter }, g) => (
-        <ChapterSite key={chapter.id} world={world} chapter={chapter} index={g} />
+        <ChapterSite
+          key={chapter.id}
+          world={world}
+          chapter={chapter}
+          index={g}
+          withCard={ready}
+        />
       ))}
     </>
   );

@@ -12,6 +12,7 @@ import {
   introVisible,
   sFromProgress,
   viewAt,
+  worldTitle,
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { whoosh } from "@/lib/sound";
@@ -102,6 +103,7 @@ export function CameraRig() {
       bridge: bridgeVisible(sv),
       dark: darkness(sv) > 0.5,
       overview: sv > OVERVIEW_FROM,
+      worldTitle: worldTitle(sv),
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
     if (next.active !== st.active && next.active >= 0 && st.sound) whoosh();
