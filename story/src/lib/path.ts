@@ -432,14 +432,19 @@ export function darkness(s: number) {
   return smooth(S_EXIT - 0.25, S_SKY - 0.1, s);
 }
 
+/** Gold cracks spreading over the bust before it breaks (0..1). */
+export function crack(s: number) {
+  return smooth(S_PLATO + 0.02, S_PLATO + 0.28, s);
+}
+
 /** 0 = the bust is whole, 1 = its shards are gone. */
 export function shatter(s: number) {
-  return smooth(S_PLATO + 0.2, S_SHATTER + 0.35, s);
+  return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
 }
 
 /** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
 export function assemble(s: number) {
-  return smooth(S_PLATO + 0.35, S_SHATTER + 0.15, s);
+  return smooth(S_PLATO + 0.45, S_SHATTER + 0.2, s);
 }
 
 /** 0 = Plato stands where the bust was, 1 = he floats ahead of the camera. */
