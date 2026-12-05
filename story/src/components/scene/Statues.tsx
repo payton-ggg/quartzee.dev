@@ -2,7 +2,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import { Box3, Group, type Material, Mesh, Vector3 } from "three";
-import { shatter } from "@/lib/path";
+import { crack, shatter } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { PLATO_HEIGHT, STATUES, TEMPLE, statuePlacement, type StatueSpot } from "@/lib/temple";
 import { statueMarble } from "./marble";
@@ -41,10 +41,11 @@ function useScan(name: string, height: number, material: Material, turnDeg = 0) 
 }
 
 /**
- * A scan that can shatter: its own marble material, the mesh split into
- * shards (see shards.ts). `cell` and `spread` are in world units.
+ * A scan that can shatter (kintsugi): its own marble material, the mesh
+ * split into shards with gold cracks between them (see shards.ts).
+ * `crackWidth` and `spread` are in world units.
  */
-export function useShardScan(name: string, height: number, cell: number, spread: number) {
+export function useShardScan(name: string, height: number, crackWidth: number, spread: number) {
   const { scene } = useGLTF(url(name));
   return useMemo(() => {
     const material = statueMarble(3, 0.35);
@@ -65,18 +66,22 @@ export function useShardScan(name: string, height: number, cell: number, spread:
     holder.scale.setScalar(s);
     holder.updateMatrixWorld(true);
     const ws = new Vector3();
-    for (const m of meshes) {
+    meshes.forEach((m, i) => {
       const k = m.getWorldScale(ws).x; // mesh units → world units
-      m.geometry = shardGeometry(m.geometry, cell / k);
+      const { geometry, seeds } = shardGeometry(m.geometry, i + 1);
+      m.geometry = geometry;
       m.material = material;
       m.castShadow = true;
       m.receiveShadow = true;
       m.frustumCulled = false; // shards leave the original bounds
-      m.geometry.boundingBox!.getCenter(uniforms.uOrigin.value);
+      // (the scans are one mesh each, so one set of seeds per material is enough)
+      uniforms.uSeeds.value = seeds;
+      geometry.boundingBox!.getCenter(uniforms.uOrigin.value);
       uniforms.uSpread.value = spread / k;
-    }
+      uniforms.uCrackWidth.value = crackWidth / k;
+    });
     return { holder, uniforms, meshes };
-  }, [scene, name, height, cell, spread]);
+  }, [scene, name, height, crackWidth, spread]);
 }
 
 function Plinth({ height, width, material }: { height: number; width: number; material: Material }) {
@@ -94,9 +99,14 @@ function Plinth({ height, width, material }: { height: number; width: number; ma
 
 /** Plato at the centre of the temple, on a tall pedestal; the bust shatters as he takes flight. */
 export function Plato({ plinth }: { plinth: Material }) {
-  const herm = useShardScan("plato", PLATO_HEIGHT, 0.2, 3.2);
+  const herm = useShardScan("plato", PLATO_HEIGHT, 0.02, 3.2);
   useFrame(() => {
-    const t = shatter(useStory.getState().s);
+    const s = useStory.getState().s;
+    const t = shatter(s);
+    // Gold cracks run over him, glowing hotter just before he breaks.
+    const c = crack(s);
+    herm.uniforms.uCrack.value = c;
+    herm.uniforms.uGlow.value = 0.5 + c * 0.9;
     herm.uniforms.uShatter.value = t;
     herm.holder.visible = t < 0.999;
     // The shadow pass draws the unshattered shape, so drop it once he breaks.
