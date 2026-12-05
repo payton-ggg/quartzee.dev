@@ -36,6 +36,13 @@ export function siteTangent(c: Chapter) {
   return t.normalize();
 }
 
+/** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
+function offsetLook(pos: Vector3, target: Vector3, amount: number) {
+  const dir = target.clone().sub(pos).normalize();
+  const right = dir.clone().cross(UP).normalize();
+  return target.clone().addScaledVector(right, amount);
+}
+
 /* ------------------------------------------------------------------ */
 /* Keyframes                                                           */
 /* ------------------------------------------------------------------ */
@@ -140,7 +147,8 @@ function buildKeyframes(): Keyframe[] {
   WORLDS.forEach((world, w) => {
     const C = worldCenter(world);
     const R = world.radius;
-    const dirIn = prevPos.clone().sub(C).normalize();
+    // Arrive from the sunlit side so the wide shot shows a lit planet.
+    const dirIn = prevPos.clone().sub(C).normalize().addScaledVector(SUN_DIR, 1.3).normalize();
 
     // Wide shot of the whole planet: a sudden change of scale.
     const approach = C.clone()
@@ -171,11 +179,20 @@ function buildKeyframes(): Keyframe[] {
         .clone()
         .addScaledVector(n, R * 0.38)
         .addScaledVector(t, -R * 0.18);
-      kf.push({ kind: "chapterA", pos: a, look: site, roll, v: 0.45, w: 1.9, chapter: g, world: w });
+      kf.push({
+        kind: "chapterA",
+        pos: a,
+        look: offsetLook(a, site, R * 0.17),
+        roll,
+        v: 0.45,
+        w: 1.9,
+        chapter: g,
+        world: w,
+      });
       kf.push({
         kind: "chapterB",
         pos: b,
-        look: site,
+        look: offsetLook(b, site, R * 0.15),
         roll: roll * 0.6,
         v: 0.45,
         w: 1.35,
@@ -200,8 +217,8 @@ function buildKeyframes(): Keyframe[] {
   });
   kf.push({
     kind: "overview",
-    pos: centre.clone().add(new Vector3(40, 260, 560)),
-    look: centre.clone().add(new Vector3(0, -10, 0)),
+    pos: centre.clone().add(new Vector3(70, 30, 640)),
+    look: centre.clone().add(new Vector3(-75, 20, 0)),
     roll: 0,
     v: 0,
     w: 0,

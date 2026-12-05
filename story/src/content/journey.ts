@@ -120,7 +120,7 @@ export const WORLDS: World[] = [
         title: "Hello, world",
         years: "20XX",
         body: "Placeholder. The first lines of code and the first thing that worked.",
-        lat: 12,
+        lat: 38,
         lon: -40,
       },
       {
@@ -128,7 +128,7 @@ export const WORLDS: World[] = [
         title: "Engineer",
         years: "2025 — now",
         body: "Placeholder. Frontend and full-stack engineering, shipping real products.",
-        lat: 48,
+        lat: 58,
         lon: 15,
       },
     ],

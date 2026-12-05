@@ -372,25 +372,30 @@ button {
 /* Map labels (finale)                                                 */
 /* ------------------------------------------------------------------ */
 
+.map-labels {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: hidden;
+  pointer-events: none;
+}
 .map-label {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding-bottom: 92px;
   white-space: nowrap;
   color: #ecebe6;
   opacity: 0;
   pointer-events: none;
-  transform: translateY(8px);
-  transition:
-    opacity 0.8s ease,
-    transform 0.25s;
+  transition: opacity 0.8s ease;
 }
 .map-label.is-on {
   opacity: 1;
   pointer-events: auto;
-  transform: none;
 }
 .map-label .numeral {
   font-family: var(--serif);

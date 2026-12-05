@@ -1,7 +1,7 @@
 "use client";
 
 import { Html } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import { Group, MathUtils, Mesh, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content/journey";
@@ -13,6 +13,7 @@ import {
   siteTangent,
   worldCenter,
 } from "@/lib/path";
+import { mapLabelEls } from "@/lib/mapLabels";
 import { flyToChapter, useStory } from "@/lib/store";
 import { blip } from "@/lib/sound";
 import { ChapterCard } from "../ui/ChapterCard";
@@ -81,17 +82,14 @@ function ChapterSite({ world, chapter, index }: { world: World; chapter: Chapter
 function Planet({ world }: { world: World }) {
   const R = world.radius;
   const center = useMemo(() => worldCenter(world), [world]);
-  const camera = useThree((s) => s.camera);
   const overview = useStory((s) => s.overview);
   const [hovered, setHovered] = useState(false);
   const body = useRef<Mesh>(null);
   const group = useRef<Group>(null);
-  const label = useRef<HTMLDivElement>(null);
   const mat = useMemo(() => planetMaterial(world), [world]);
   const halo = useMemo(() => haloMaterial(), []);
   const ring = useMemo(() => ringMaterial(), []);
   const firstChapter = CHAPTERS.findIndex((c) => c.world.id === world.id);
-  const tmp = useMemo(() => new Vector3(), []);
 
   useFrame((state, dt) => {
     // Worlds only exist once the sky has turned black.
@@ -103,11 +101,6 @@ function Planet({ world }: { world: World }) {
     const hv = mat.uniforms.uHover;
     hv.value = MathUtils.damp(hv.value, hovered && overview ? 1 : 0, 6, dt);
     if (body.current) body.current.rotation.y = state.clock.elapsedTime * 0.004;
-    // keep map labels legible: hide ones behind the camera
-    if (label.current) {
-      tmp.copy(center).sub(camera.position);
-      label.current.style.visibility = tmp.dot(camera.getWorldDirection(new Vector3())) > 0 ? "visible" : "hidden";
-    }
   });
 
   return (
@@ -144,29 +137,34 @@ function Planet({ world }: { world: World }) {
           <ringGeometry args={[R * 1.45, R * 2.35, 160, 1]} />
         </mesh>
       )}
-      <Html center zIndexRange={[20, 0]}>
-        <div ref={label} className={`map-label ${overview ? "is-on" : ""}`} style={{ paddingBottom: R * 4.2 }}>
-          <span className="numeral">{world.numeral}</span>
-          <span className="name">{world.name}</span>
-          <span className="chapters">
-            {world.chapters.map((c) => {
-              const g = CHAPTERS.findIndex((x) => x.chapter.id === c.id);
-              return (
-                <button key={c.id} tabIndex={overview ? 0 : -1} onClick={() => flyToChapter(g)}>
-                  {String(g + 1).padStart(2, "0")} {c.title}
-                </button>
-              );
-            })}
-          </span>
-        </div>
-      </Html>
     </group>
   );
+}
+
+/** Moves the DOM map labels (see MapLabels) to sit above each planet. */
+function MapProjector() {
+  const v = useMemo(() => new Vector3(), []);
+  const fwd = useMemo(() => new Vector3(), []);
+  useFrame(({ camera, size }) => {
+    camera.getWorldDirection(fwd);
+    for (const world of WORLDS) {
+      const el = mapLabelEls.get(world.id);
+      if (!el) continue;
+      v.fromArray(world.position);
+      v.y += world.radius * 1.5;
+      const ahead = v.clone().sub(camera.position).dot(fwd) > 0;
+      v.project(camera);
+      el.style.visibility = ahead ? "" : "hidden";
+      el.style.transform = `translate3d(${((v.x + 1) / 2) * size.width}px, ${((1 - v.y) / 2) * size.height}px, 0) translate(-50%, -100%)`;
+    }
+  });
+  return null;
 }
 
 export function Worlds() {
   return (
     <>
+      <MapProjector />
       {WORLDS.map((w) => (
         <Planet key={w.id} world={w} />
       ))}

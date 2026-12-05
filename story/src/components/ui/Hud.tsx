@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BRIDGE_QUOTE, CHAPTERS, MAIN_SITE_URL } from "@/content/journey";
 import { flyToChapter, flyToOverview, flyToStart, useStory } from "@/lib/store";
 import { blip, startPad, stopPad } from "@/lib/sound";
+import { MapLabels } from "./MapLabels";
 
 export function Hud() {
   const active = useStory((s) => s.active);
@@ -64,6 +65,7 @@ export function Hud() {
         <cite>{BRIDGE_QUOTE.cite}</cite>
       </section>
 
+      <MapLabels />
       <section className={`outro ${overview ? "is-on" : ""}`}>
         <p className="kicker">Every soul has its star</p>
         <h2 className="outro-title">The map of a life</h2>
