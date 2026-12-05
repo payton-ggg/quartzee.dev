@@ -36,6 +36,22 @@ export const STORY: StoryContent = {
     ],
   },
 
+  /** Photos on the walls of the tunnel, bottom to top. Add `src` to each. */
+  tunnel: [
+    { alt: "Placeholder memory 1" },
+    { alt: "Placeholder memory 2" },
+    { alt: "Placeholder memory 3" },
+    { alt: "Placeholder memory 4" },
+    { alt: "Placeholder memory 5" },
+    { alt: "Placeholder memory 6" },
+    { alt: "Placeholder memory 7" },
+    { alt: "Placeholder memory 8" },
+    { alt: "Placeholder memory 9" },
+    { alt: "Placeholder memory 10" },
+    { alt: "Placeholder memory 11" },
+    { alt: "Placeholder memory 12" },
+  ],
+
   copy: {
     intro: {
       kicker: "A life, told from the temple to the stars",
@@ -94,7 +110,7 @@ export const STORY: StoryContent = {
       tagline: "discipline, body, will",
       position: [70, 190, -130],
       radius: 26,
-      surface: { seed: 1.7, craters: 0.85, bands: 0, albedo: 0.62 },
+      surface: { map: "/planets/moon.webp", seed: 1.7, craters: 0.85, bands: 0, albedo: 0.62 },
       chapters: [
         {
           id: "sport-1",
@@ -121,7 +137,7 @@ export const STORY: StoryContent = {
       tagline: "the academy",
       position: [-120, 270, -70],
       radius: 21,
-      surface: { seed: 4.2, craters: 0.35, bands: 0.15, albedo: 0.78 },
+      surface: { map: "/planets/mercury.webp", seed: 4.2, craters: 0.35, bands: 0.15, albedo: 0.78 },
       chapters: [
         {
           id: "school-1",
@@ -148,7 +164,7 @@ export const STORY: StoryContent = {
       tagline: "learning to speak to machines",
       position: [-30, 380, 130],
       radius: 34,
-      surface: { seed: 7.9, craters: 0.05, bands: 1, albedo: 0.7 },
+      surface: { map: "/planets/saturn.webp", seed: 7.9, craters: 0.05, bands: 1, albedo: 0.7 },
       ring: true,
       chapters: [
         {
@@ -176,7 +192,7 @@ export const STORY: StoryContent = {
       tagline: "trade and risk",
       position: [130, 470, 40],
       radius: 22,
-      surface: { seed: 12.3, craters: 0.6, bands: 0, albedo: 0.5 },
+      surface: { map: "/planets/mars.webp", seed: 12.3, craters: 0.6, bands: 0, albedo: 0.5 },
       chapters: [
         {
           id: "business-1",

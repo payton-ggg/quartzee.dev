@@ -1,4 +1,13 @@
-import { AdditiveBlending, BackSide, Color, DoubleSide, ShaderMaterial } from "three";
+import {
+  AdditiveBlending,
+  BackSide,
+  DoubleSide,
+  RepeatWrapping,
+  SRGBColorSpace,
+  ShaderMaterial,
+  Texture,
+  TextureLoader,
+} from "three";
 import type { World } from "@/content";
 import { SUN_DIR } from "@/lib/sun";
 
@@ -49,35 +58,30 @@ float snoise(vec3 v){
 }
 `;
 
-/* Worley-style craters: bowls with raised rims around random cell points. */
-const CRATERS = /* glsl */ `
-vec3 hash3(vec3 p){
-  p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));
-  return fract(sin(p)*43758.5453123);
-}
-float craters(vec3 p){
-  vec3 i=floor(p); vec3 f=fract(p);
-  float h=0.0;
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
-    vec3 o=vec3(float(x),float(y),float(z));
-    vec3 r=hash3(i+o);
-    float size=0.18+0.32*r.x;
-    float d=length(o+r-f)/size;
-    if(d<1.6){
-      float bowl=smoothstep(1.0,0.0,d); bowl*=bowl;
-      float rim=exp(-pow((d-1.0)*4.0,2.0));
-      h+=(rim*0.35-bowl*0.9)*step(0.35,r.y);
-    }
+const loader = new TextureLoader();
+const maps = new Map<string, Texture>();
+/** One texture per map file, shared and loaded once. */
+function surfaceMap(url: string) {
+  let t = maps.get(url);
+  if (!t) {
+    t = loader.load(url);
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = 8;
+    t.wrapS = RepeatWrapping;
+    maps.set(url, t);
   }
-  return h;
+  return t;
 }
-`;
 
-/** Realistic monochrome planet: relief, craters or bands, hard terminator, thin atmosphere. */
+/**
+ * Monochrome planet from a real surface map: relief from the map itself plus
+ * fine procedural detail for close-ups, a hard terminator and a thin rim.
+ */
 export function planetMaterial(world: World) {
-  const { seed, craters, bands, albedo } = world.surface;
+  const { map, seed, craters, bands, albedo } = world.surface;
   return new ShaderMaterial({
     uniforms: {
+      uMap: { value: surfaceMap(map) },
       uSun: { value: SUN_DIR },
       uSeed: { value: seed },
       uCraters: { value: craters },
@@ -88,10 +92,12 @@ export function planetMaterial(world: World) {
     },
     transparent: true,
     vertexShader: /* glsl */ `
+      varying vec2 vUv;
       varying vec3 vLocal;
       varying vec3 vN;
       varying vec3 vWorld;
       void main() {
+        vUv = uv;
         vLocal = normalize(position);
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorld = wp.xyz;
@@ -100,6 +106,7 @@ export function planetMaterial(world: World) {
       }
     `,
     fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
       uniform vec3 uSun;
       uniform float uSeed;
       uniform float uCraters;
@@ -107,47 +114,44 @@ export function planetMaterial(world: World) {
       uniform float uAlbedo;
       uniform float uHover;
       uniform float uReveal;
+      varying vec2 vUv;
       varying vec3 vLocal;
       varying vec3 vN;
       varying vec3 vWorld;
       ${SIMPLEX}
-      ${CRATERS}
       float fbm(vec3 p){
         float s=0.0, a=0.5;
-        for(int i=0;i<5;i++){ s+=a*snoise(p); p*=2.03; a*=0.5; }
+        for(int i=0;i<4;i++){ s+=a*snoise(p); p*=2.07; a*=0.5; }
         return s;
       }
       void main() {
-        vec3 p = vLocal * 2.2 + uSeed;
-        // Height field: rolling terrain + craters, flattened for gas giants.
-        float terrain = fbm(p);
-        float h = terrain * (1.0 - uBands * 0.85);
-        h += uCraters * (craters(p * 2.0) * 0.6 + craters(p * 5.0 + 3.0) * 0.25);
+        float tone = texture2D(uMap, vUv).r;
+        // Relief: the map's own light and dark, plus fine noise that only
+        // shows up close (the map runs out of detail there).
+        // Fade each octave out once it gets smaller than a pixel or so.
+        float px = length(fwidth(vLocal));
+        float near1 = 1.0 - smoothstep(0.004, 0.012, px);
+        float near2 = 1.0 - smoothstep(0.0012, 0.004, px);
+        float fine = fbm(vLocal * 40.0 + uSeed) * 0.5 * near1 + fbm(vLocal * 140.0 + uSeed) * 0.25 * near2;
+        float h = tone * (1.0 - uBands) * mix(0.3, 1.0, near1) + fine * uCraters * 0.08;
 
-        // Albedo: maria-like dark patches, or latitude bands for giants.
-        float maria = smoothstep(0.05, 0.4, fbm(p * 0.6 + 7.0));
-        float lat = vLocal.y;
-        float band = sin(lat * 22.0 + fbm(p * vec3(0.6, 3.0, 0.6)) * 3.0) * 0.5 + 0.5;
-        float tone = mix(1.0 - maria * 0.35, 0.6 + band * 0.45, uBands);
-        tone *= uAlbedo * (0.9 + terrain * 0.15);
-
-        // Bump mapping from screen-space derivatives of the height.
         vec3 N = normalize(vN);
         vec3 dpdx = dFdx(vWorld), dpdy = dFdy(vWorld);
         float dhx = dFdx(h), dhy = dFdy(h);
         vec3 r1 = cross(dpdy, N), r2 = cross(N, dpdx);
         float det = dot(dpdx, r1);
-        float bump = 0.35 * (1.0 - uBands * 0.8);
+        float bump = 0.38 * (1.0 - uBands * 0.9);
         vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
         vec3 Nb = normalize(abs(det) * N - bump * grad);
 
-        // Hard terminator like a moon photograph, with a faint fill.
+        // Hard terminator like a moon photograph, a faint fill and a lit rim.
         float diff = max(dot(Nb, uSun), 0.0);
-        float lit = pow(diff, 0.85);
+        float lit = pow(diff, 0.8);
         vec3 V = normalize(cameraPosition - vWorld);
         float rim = pow(1.0 - max(dot(N, V), 0.0), 3.0);
         float day = smoothstep(-0.15, 0.25, dot(N, uSun));
-        float c = tone * lit + 0.012 + rim * day * 0.35;
+        float albedo = mix(0.35, 1.25, tone) * uAlbedo * (1.0 + fine * uCraters * 0.12);
+        float c = albedo * lit + 0.01 + rim * day * 0.3;
         c *= 1.0 + uHover * 0.25;
         gl_FragColor = vec4(vec3(c), uReveal);
         #include <colorspace_fragment>
@@ -189,25 +193,56 @@ export function haloMaterial() {
   });
 }
 
-/** Fine grey ring bands, lit by the sun. */
-export function ringMaterial() {
+/** Ring radii as multiples of the planet radius (the span of the ring map). */
+export const RING_INNER = 1.24;
+export const RING_OUTER = 2.33;
+
+/**
+ * Rings from a real radial map (mipmapped, so no moiré at a distance), lit
+ * from the sun's side and crossed by the planet's shadow.
+ */
+export function ringMaterial(radius: number) {
+  const map = surfaceMap("/planets/saturn_ring.png");
   return new ShaderMaterial({
-    uniforms: { uColor: { value: new Color("#d8d4cb") }, uReveal: { value: 0 } },
+    uniforms: {
+      uMap: { value: map },
+      uSun: { value: SUN_DIR },
+      uRadius: { value: radius },
+      uReveal: { value: 0 },
+    },
     vertexShader: /* glsl */ `
       varying vec3 vPos;
-      void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      varying vec3 vWorld;
+      varying vec3 vCenter;
+      void main() {
+        vPos = position;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        vCenter = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
+      uniform sampler2D uMap;
+      uniform vec3 uSun;
+      uniform float uRadius;
       uniform float uReveal;
       varying vec3 vPos;
-      float h(float x){ return fract(sin(x * 91.3) * 43758.5); }
+      varying vec3 vWorld;
+      varying vec3 vCenter;
       void main() {
-        float r = length(vPos.xy);
-        float k = floor(r * 6.0);
-        float fine = 0.5 + 0.5 * sin(r * 40.0) * sin(r * 13.0);
-        float a = mix(h(k), 1.0, 0.25) * (0.35 + 0.65 * fine);
-        gl_FragColor = vec4(uColor * (0.5 + 0.5 * fine), a * 0.55 * uReveal);
+        float r = length(vPos.xy) / uRadius;
+        float t = (r - ${RING_INNER.toFixed(2)}) / ${(RING_OUTER - RING_INNER).toFixed(2)};
+        vec4 m = texture2D(uMap, vec2(t, 0.5));
+        // Planet shadow: is the way to the sun blocked by the sphere?
+        vec3 toC = vCenter - vWorld;
+        float along = dot(toC, uSun);
+        float miss = length(toC - uSun * along);
+        float shadow = along > 0.0 ? smoothstep(uRadius * 0.96, uRadius * 1.04, miss) : 1.0;
+        float light = 0.12 + 0.88 * shadow;
+        float a = m.a * 0.9 * uReveal;
+        gl_FragColor = vec4(vec3(m.r * 1.1 * light), a);
+        #include <colorspace_fragment>
       }
     `,
     side: DoubleSide,

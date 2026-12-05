@@ -2,7 +2,7 @@
  * Synthesized sound (Web Audio, no asset files):
  * - a calm ambient: soft sine/triangle voices drifting through slow chords,
  *   a breath of filtered air, all in a long generated reverb;
- * - a glass bell when a chapter arrives, an air swell on splices, a tiny
+ * - a glass bell when a chapter arrives, an air swell on each warp, a tiny
  *   click for UI.
  * setMood() follows the story: bright and dry in the temple, darker and
  * wider in space.
@@ -178,7 +178,7 @@ export function chime(index = 0) {
   mod.stop(t + 3.6);
 }
 
-/** A slow swell of air, for the splice between worlds. */
+/** A slow swell of air, for the warp between worlds. */
 export function whoosh(intensity = 1) {
   const a = running();
   if (!a) return;

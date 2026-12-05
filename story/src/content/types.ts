@@ -26,8 +26,10 @@ export interface World {
   radius: number;
   /** Look of the monochrome surface */
   surface: {
+    /** Surface map in public/planets (an equirectangular photo map, grey) */
+    map: string;
     seed: number;
-    /** 0 = smooth, 1 = heavily cratered */
+    /** Fine procedural relief added for close-ups: 0 = smooth, 1 = rough */
     craters: number;
     /** Gas-giant style latitude bands, 0..1 */
     bands: number;
@@ -36,6 +38,14 @@ export interface World {
   };
   ring?: boolean;
   chapters: Chapter[];
+}
+
+/** A photo on the walls of the tunnel Plato flies through. */
+export interface TunnelPhoto {
+  /** Path under /public, e.g. "/photos/tunnel-1.jpg" (portrait, 4:5). Placeholder art if empty. */
+  src?: string;
+  /** What is in it, for the text version of the page */
+  alt: string;
 }
 
 export interface StoryContent {
@@ -55,6 +65,8 @@ export interface StoryContent {
     description: string;
     keywords: string[];
   };
+  /** Photos that flash past on the walls of the tunnel (any number, 12 or so works well) */
+  tunnel: TunnelPhoto[];
   /** Words shown over the scene, act by act */
   copy: {
     intro: { kicker: string; subtitle: string; hint: string };

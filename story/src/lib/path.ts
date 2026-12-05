@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TEMPLE, statue } from "./temple";
+import { BUST_FOCUS, TUNNEL, statue } from "./temple";
 import { SUN_DIR } from "./sun";
 
 export const UP = new Vector3(0, 1, 0);
@@ -73,12 +73,14 @@ export type KeyframeKind =
   | "academy"
   | "aristotle"
   | "plato"
-  | "ascent"
-  | "summit"
+  | "shatter"
+  | "liftoff"
+  | "tunnel"
+  | "exit"
   | "sky"
   | "approach"
   | "ring"
-  | "dive"
+  | "leave"
   | "chapterA"
   | "chapterB"
   | "depart"
@@ -103,7 +105,6 @@ export interface Keyframe {
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
-  const H = TEMPLE.columnHeight;
 
   /* Act I: the temple ------------------------------------------------ */
   kf.push({
@@ -147,42 +148,59 @@ function buildKeyframes(): Keyframe[] {
   const aristotle = stop("aristotle", 1, 2.7); // bust on the right, caption on the left
   kf.push({ kind: "aristotle", ...aristotle, roll: -0.05, v: 0.4, w: 1.7, caption: 2 });
 
-  // Back to Plato, close and from slightly below.
+  // Back to Plato, eye to eye, far enough to see him to the shoulders. The
+  // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
-    pos: new Vector3(0.35, BUST_FOCUS.y - 0.35, 2.4),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0.25, 0)),
+    pos: new Vector3(0.3, BUST_FOCUS.y + 0.1, 3.5),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 0.45, 0)),
     roll: 0.03,
     v: 0.35,
     w: 1.7,
   });
 
-  /* Act II: the ascent ----------------------------------------------- */
-  // Straight up over his head, looking down at him as the floor falls away.
+  /* Act II: the wormhole -------------------------------------------- */
+  // The bust shatters; the camera steps back as Plato rises whole from the
+  // shards (see shatter()).
   kf.push({
-    kind: "ascent",
-    pos: new Vector3(0.25, H * 0.8, 0.9),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0, -0.3)),
-    roll: 0.5,
-    v: 1.0,
+    kind: "shatter",
+    pos: new Vector3(0.45, BUST_FOCUS.y - 0.4, 6.2),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 1.1, 0)),
+    roll: -0.04,
+    v: 0.45,
+    w: 1.5,
+  });
+  // He lifts off; the camera drops under him and looks up into the tunnel.
+  kf.push({
+    kind: "liftoff",
+    pos: new Vector3(1.3, 6.8, 3.6),
+    look: new Vector3(0, 8, 0.4),
+    roll: 0.2,
+    v: 0.8,
     w: 1.3,
+  });
+  // Up the colonnade, turning slowly, Plato drifting just ahead.
+  kf.push({
+    kind: "tunnel",
+    pos: new Vector3(0.25, 62, 0.35),
+    look: new Vector3(0, 130, 5),
+    roll: 0.9,
+    v: 1.25,
+    w: 2.3,
+  });
+  kf.push({
+    kind: "exit",
+    pos: new Vector3(0, TUNNEL.top - 6, 0.2),
+    look: new Vector3(0, TUNNEL.top + 60, 6),
+    roll: 1.6,
+    v: 1.0,
+    w: 1.1,
   });
   const firstWorld = worldCenter(WORLDS[0]);
-  // In the middle of the ring the camera turns to the sky and the columns
-  // burst up and outwards around it.
-  const towardWorld = firstWorld.clone().setY(0).normalize();
-  kf.push({
-    kind: "summit",
-    // Above the ring, facing the colonnade as it bursts outwards.
-    pos: new Vector3(0, H * 1.25, 0).addScaledVector(towardWorld, -2),
-    look: new Vector3(0, H * 1.25 + 8, 0).addScaledVector(towardWorld, 30),
-    roll: -0.3,
-    v: 0.55,
-    w: 1.3,
-  });
+  // Out of the tunnel into black space, the first world ahead.
   kf.push({
     kind: "sky",
-    pos: new Vector3(0, 75, 0),
+    pos: new Vector3(0, TUNNEL.top + 30, 0),
     look: firstWorld.clone(),
     roll: 0.1,
     v: 0.9,
@@ -206,16 +224,17 @@ function buildKeyframes(): Keyframe[] {
       .addScaledVector(UP, R * (w % 2 === 0 ? 1.4 : -1.1));
 
     if (world.ring) {
-      // Thread the needle: come in above the ring and dive through its band.
+      // Ringed world: a wide shot from above the ring plane (about 25°), so
+      // the rings read whole; the approach stays on the same side of them.
       const { normal, sunward } = ringFrame();
-      const before = C.clone().addScaledVector(sunward, R * 1.9).addScaledVector(normal, R * 1.6);
-      approach = C.clone().addScaledVector(sunward, R * 2.6).addScaledVector(normal, -R * 2.0);
+      const wide = C.clone().addScaledVector(sunward, R * 5.2).addScaledVector(normal, R * 2.4);
+      approach = C.clone().addScaledVector(sunward, R * 3.1).addScaledVector(normal, R * 1.25);
       kf.push({
         kind: "ring",
-        pos: before,
-        look: C.clone().addScaledVector(normal, -R * 0.6),
-        roll: 0.25,
-        v: 0.9,
+        pos: wide,
+        look: C.clone(),
+        roll: 0.12,
+        v: 0.8,
         w: 1.2,
         world: w,
       });
@@ -268,26 +287,23 @@ function buildKeyframes(): Keyframe[] {
       prevPos = b;
     });
 
-    // Splice: square up to the last photo of this world and push in until it
-    // fills the frame. A veil of the same photo then covers the flight to
-    // the next world (see splice()).
+    // Leave: pull up and away from the last photo, already turning towards
+    // the next world. The flight between worlds is a short warp (see warp()).
     if (w < WORLDS.length - 1) {
       const last = world.chapters[world.chapters.length - 1];
-      const g = CHAPTERS.findIndex((x) => x.chapter.id === last.id);
+      const next = worldCenter(WORLDS[w + 1]);
       const site = sitePosition(world, last);
-      const facing = photoFacing(world, last);
-      const photoH = (R * 0.2) / 0.8;
+      const out = site.clone().addScaledVector(siteNormal(last), R * 1.4).addScaledVector(UP, R * 0.4);
       kf.push({
-        kind: "dive",
-        pos: site.clone().addScaledVector(facing, photoH * 0.95),
-        look: site.clone(),
-        roll: 0,
-        v: 0.5,
-        w: 1.3,
-        chapter: g,
+        kind: "leave",
+        pos: out,
+        look: out.clone().lerp(next, 0.5),
+        roll: w % 2 === 0 ? 0.12 : -0.12,
+        v: 0.9,
+        w: 1.2,
         world: w,
       });
-      prevPos = site.clone().addScaledVector(facing, R * 3);
+      prevPos = out;
     }
   });
 
@@ -393,7 +409,9 @@ export function progressFromS(s: number) {
 
 const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
 export const S_PLATO = indexOf("plato");
-export const S_SUMMIT = indexOf("summit");
+export const S_SHATTER = indexOf("shatter");
+export const S_LIFTOFF = indexOf("liftoff");
+export const S_EXIT = indexOf("exit");
 export const S_SKY = indexOf("sky");
 
 export const CHAPTER_KEYS = CHAPTERS.map((_, g) => ({
@@ -406,14 +424,34 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** 0 = white temple daylight, 1 = black space. */
+/** 0 = white temple daylight, 1 = black space (at the mouth of the tunnel). */
 export function darkness(s: number) {
-  return smooth(S_SUMMIT - 0.2, S_SKY - 0.15, s);
+  return smooth(S_EXIT - 0.25, S_SKY - 0.1, s);
 }
 
-/** 0 = columns standing, 1 = columns blown apart. */
+/** 0 = the bust is whole, 1 = its shards are gone. */
+export function shatter(s: number) {
+  return smooth(S_PLATO + 0.2, S_SHATTER + 0.35, s);
+}
+
+/** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
+export function assemble(s: number) {
+  return smooth(S_PLATO + 0.35, S_SHATTER + 0.15, s);
+}
+
+/** 0 = Plato stands where the bust was, 1 = he floats ahead of the camera. */
+export function flight(s: number) {
+  return smooth(S_SHATTER + 0.1, S_LIFTOFF + 0.2, s);
+}
+
+/** How far the tunnel has built itself up from the temple (0..1). */
+export function tunnelBuild(s: number) {
+  return smooth(S_SHATTER - 0.2, S_LIFTOFF + 0.3, s);
+}
+
+/** 0 = tunnel standing, 1 = its storeys blown apart into space. */
 export function scatter(s: number) {
-  return smooth(S_SUMMIT - 0.3, S_SKY - 0.05, s);
+  return smooth(S_EXIT - 0.15, S_SKY + 0.1, s);
 }
 
 export function introVisible(s: number) {
@@ -441,7 +479,7 @@ export function bridgeVisible(s: number) {
 /** How visible a chapter's text is at path position s (0..1). */
 export function chapterVisibility(g: number, s: number) {
   const { a, b } = CHAPTER_KEYS[g];
-  return Math.min(smooth(a - 0.5, a - 0.05, s), 1 - smooth(b + 0.05, b + 0.4, s));
+  return Math.min(smooth(a - 0.42, a - 0.1, s), 1 - smooth(b + 0.05, b + 0.4, s));
 }
 
 export function activeChapter(s: number) {
@@ -458,18 +496,19 @@ export function chapterStationS(g: number) {
 
 export const OVERVIEW_FROM = LAST_S - 0.25;
 
-/** The "dive" keyframes, where one world is spliced to the next through a photo. */
-const DIVES = KEYFRAMES.flatMap((k, i) => (k.kind === "dive" ? [{ i, chapter: k.chapter! }] : []));
+/** Each "leave" keyframe and the approach that follows it: the warp between worlds. */
+const WARPS = KEYFRAMES.flatMap((k, i) =>
+  k.kind === "leave" ? [{ from: i, to: KEYFRAMES.findIndex((x, j) => j > i && (x.kind === "approach" || x.kind === "ring")) }] : [],
+);
 
 /**
- * Photo veil over the whole screen: rises as the camera pushes into the
- * last photo of a world, holds while it flies on, and dissolves into the
- * next world. Returns the chapter whose photo is shown and how opaque.
+ * 0..1: how strongly the stars streak past. Builds as the camera leaves a
+ * world, peaks halfway between worlds and settles before the next arrival.
  */
-export function splice(s: number) {
-  for (const d of DIVES) {
-    const amount = smooth(d.i - 0.3, d.i - 0.02, s) * (1 - smooth(d.i + 0.45, d.i + 0.92, s));
-    if (amount > 0) return { chapter: d.chapter, amount, t: smooth(d.i - 0.3, d.i + 0.92, s) };
+export function warp(s: number) {
+  for (const { from, to } of WARPS) {
+    if (s < from || s > to) continue;
+    return smooth(from, from + 0.45, s) * (1 - smooth(to - 0.55, to - 0.1, s));
   }
-  return { chapter: -1, amount: 0, t: 0 };
+  return 0;
 }

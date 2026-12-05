@@ -14,7 +14,7 @@ import {
 import { flyToChapter, useStory } from "@/lib/store";
 import { blip } from "@/lib/sound";
 import { ChapterCard } from "../ui/ChapterCard";
-import { haloMaterial, planetMaterial, ringMaterial } from "./materials";
+import { RING_INNER, RING_OUTER, haloMaterial, planetMaterial, ringMaterial } from "./materials";
 import { photoTexture } from "./photo";
 
 const PHOTO_ASPECT = 0.8; // 4:5 portrait prints
@@ -102,7 +102,7 @@ function Planet({ world }: { world: World }) {
   const group = useRef<Group>(null);
   const mat = useMemo(() => planetMaterial(world), [world]);
   const halo = useMemo(() => haloMaterial(), []);
-  const ring = useMemo(() => ringMaterial(), []);
+  const ring = useMemo(() => ringMaterial(R), [R]);
   const firstChapter = CHAPTERS.findIndex((c) => c.world.id === world.id);
 
   useFrame((state, dt) => {
@@ -152,7 +152,7 @@ function Planet({ world }: { world: World }) {
       </mesh>
       {world.ring && (
         <mesh material={ring} rotation={RING_ROTATION}>
-          <ringGeometry args={[R * 1.45, R * 2.35, 160, 1]} />
+          <ringGeometry args={[R * RING_INNER, R * RING_OUTER, 256, 1]} />
         </mesh>
       )}
     </group>

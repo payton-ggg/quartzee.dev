@@ -11,9 +11,9 @@ import {
   darkness,
   introVisible,
   sFromProgress,
-  splice,
   tourCaption,
   viewAt,
+  warp,
   worldTitle,
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
@@ -39,7 +39,7 @@ export function CameraRig() {
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
   const started = useRef(false);
-  const audio = useRef({ mood: -1, splicing: false });
+  const audio = useRef({ mood: -1, warping: false });
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera });
@@ -94,7 +94,8 @@ export function CameraRig() {
       started.current = true;
     } else camera.quaternion.slerp(aim.quaternion, 1 - Math.exp(-3.5 * dt));
 
-    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
+    // Wider at speed, and wider still in the warp between worlds.
+    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6) + warp(sv) * 14;
     camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
     camera.updateProjectionMatrix();
 
@@ -111,12 +112,12 @@ export function CameraRig() {
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
     if (st.sound) {
-      // A bell for each new chapter, a swell of air into each splice, and the
+      // A bell for each new chapter, a swell of air into each warp, and the
       // ambient darkens as the story leaves the temple.
       if (next.active !== st.active && next.active >= 0) chime(next.active);
-      const splicing = splice(sv).amount > 0.3;
-      if (splicing && !audio.current.splicing) whoosh();
-      audio.current.splicing = splicing;
+      const warping = warp(sv) > 0.3;
+      if (warping && !audio.current.warping) whoosh();
+      audio.current.warping = warping;
       const mood = Math.round(darkness(sv) * 20) / 20;
       if (mood !== audio.current.mood) setMood(mood);
       audio.current.mood = mood;

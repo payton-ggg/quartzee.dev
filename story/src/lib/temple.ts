@@ -19,6 +19,26 @@ export function columnPosition(i: number, target = new Vector3()) {
   return target.set(Math.cos(a) * TEMPLE.ringRadius, 0, Math.sin(a) * TEMPLE.ringRadius);
 }
 
+/**
+ * The wormhole: a colonnade that keeps on rising above the temple, storey
+ * after storey, each one turned a little further (a slow spiral).
+ */
+export const TUNNEL = {
+  radius: 4.6,
+  columnsPerStorey: 8,
+  storeyHeight: 6.5,
+  bottom: TEMPLE.columnHeight + 1.2,
+  storeys: 20,
+  /** Turn of each storey against the one below, radians */
+  twist: 0.11,
+  get top() {
+    return this.bottom + this.storeys * this.storeyHeight;
+  },
+};
+
+/** Height of the full-length Plato who flies through the tunnel. */
+export const PLATO_FULL_HEIGHT = 2.3;
+
 /** Height of the Plato herm itself (the scan), standing on the pedestal. */
 export const PLATO_HEIGHT = 2.2;
 

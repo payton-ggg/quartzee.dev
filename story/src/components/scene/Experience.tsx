@@ -8,7 +8,9 @@ import { Atmosphere } from "./Atmosphere";
 import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
-import { Splice } from "./Splice";
+import { Warp } from "./Warp";
+import { FlyingPlato } from "./FlyingPlato";
+import { Tunnel } from "./Tunnel";
 
 export default function Experience() {
   const fx = typeof window === "undefined" || !new URLSearchParams(location.search).has("nofx");
@@ -26,7 +28,9 @@ export default function Experience() {
         <Temple />
         <Cosmos />
         <Worlds />
-        <Splice />
+        <Tunnel />
+        <FlyingPlato />
+        <Warp />
       </Suspense>
       <CameraRig />
       <AdaptiveDpr pixelated={false} />

@@ -1,9 +1,6 @@
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
-import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
-import { scatter } from "@/lib/path";
-import { useStory } from "@/lib/store";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { TEMPLE, columnPosition } from "@/lib/temple";
 import { marbleTexture, statueMarble } from "./marble";
 import { Statues } from "./Statues";
@@ -42,16 +39,7 @@ function useColumnGeometry() {
 }
 useGLTF.preload("/models/column.glb");
 
-/** Pseudo-random but stable per index. */
-const rand = (i: number, k: number) => {
-  const x = Math.sin(i * 91.7 + k * 13.3) * 43758.5453;
-  return x - Math.floor(x);
-};
-
 export function Temple() {
-  const columns = useRef<Group[]>([]);
-  const lintels = useRef<Group[]>([]);
-
   const columnGeo = useColumnGeometry();
   const { marble, stone, floorMat, lintelGeo } = useMemo(() => {
     const map = marbleTexture(1);
@@ -71,31 +59,19 @@ export function Temple() {
     () => Array.from({ length: TEMPLE.columnCount }, (_, i) => columnPosition(i)),
     [],
   );
-
-  useFrame(() => {
-    const f = scatter(useStory.getState().s);
-    const e = f * f; // ease-in: they start slowly, then fly
-    colPos.forEach((p, i) => {
-      const g = columns.current[i];
-      if (!g) return;
-      const out = p.clone().normalize();
-      g.position.copy(p).addScaledVector(out, e * (35 + rand(i, 1) * 45));
-      g.position.y += e * (45 + rand(i, 2) * 70);
-      g.rotation.set(
-        e * (rand(i, 3) - 0.5) * 3,
-        e * (rand(i, 4) - 0.5) * 2,
-        e * (rand(i, 5) - 0.5) * 3,
-      );
-      const l = lintels.current[i];
-      if (!l) return;
-      const a = ((i + 1) / TEMPLE.columnCount) * Math.PI * 2 + Math.PI / 2;
-      const mid = new Vector3(Math.cos(a), 0, Math.sin(a));
-      const rr = TEMPLE.ringRadius * Math.cos(Math.PI / TEMPLE.columnCount);
-      l.position.copy(mid).multiplyScalar(rr + e * (40 + rand(i, 6) * 50));
-      l.position.y = H + 0.475 + e * (60 + rand(i, 7) * 80);
-      l.rotation.set(e * (rand(i, 8) - 0.5) * 4, -a + Math.PI / 2, e * (rand(i, 9) - 0.5) * 4);
-    });
-  });
+  // Each lintel sits between column i and i + 1, tangent to the ring.
+  const lintels = useMemo(
+    () =>
+      colPos.map((_, i) => {
+        const a = ((i + 1) / TEMPLE.columnCount) * Math.PI * 2 + Math.PI / 2;
+        const rr = TEMPLE.ringRadius * Math.cos(Math.PI / TEMPLE.columnCount);
+        return {
+          position: new Vector3(Math.cos(a) * rr, H + 0.475, Math.sin(a) * rr),
+          rotationY: -a + Math.PI / 2,
+        };
+      }),
+    [colPos],
+  );
 
   return (
     <group>
@@ -120,26 +96,19 @@ export function Temple() {
       ))}
 
       {colPos.map((p, i) => (
-        <group
-          key={i}
-          position={p}
-          ref={(el) => {
-            if (el) columns.current[i] = el;
-          }}
-        >
-          <mesh geometry={columnGeo} material={stone} castShadow receiveShadow />
-        </group>
+        <mesh key={i} position={p} geometry={columnGeo} material={stone} castShadow receiveShadow />
       ))}
 
-      {colPos.map((_, i) => (
-        <group
+      {lintels.map((l, i) => (
+        <mesh
           key={`l${i}`}
-          ref={(el) => {
-            if (el) lintels.current[i] = el;
-          }}
-        >
-          <mesh geometry={lintelGeo} material={stone} castShadow receiveShadow />
-        </group>
+          position={l.position}
+          rotation-y={l.rotationY}
+          geometry={lintelGeo}
+          material={stone}
+          castShadow
+          receiveShadow
+        />
       ))}
 
       <Statues stone={stone} plinth={stone} />

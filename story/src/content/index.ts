@@ -1,11 +1,12 @@
 import { STORY } from "./story";
 
-export type { Chapter, World } from "./types";
+export type { Chapter, TunnelPhoto, World } from "./types";
 export { STORY };
 
 export const PERSON = STORY.person;
 export const COPY = STORY.copy;
 export const WORLDS = STORY.worlds;
+export const TUNNEL_PHOTOS = STORY.tunnel;
 
 /** All chapters in reading order, with their world. */
 export const CHAPTERS = WORLDS.flatMap((world, w) =>

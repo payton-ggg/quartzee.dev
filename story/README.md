@@ -6,7 +6,10 @@ A 3D, scroll-driven story of Platon's life in three acts (see
 1. **The Temple.** A white marble tholos. The camera tours the philosophers
    (Socrates, the statues of the Academy, Aristotle), each with a caption,
    then comes back to the bust of Plato.
-2. **The Ascent.** The camera rises straight up over Plato's head into the sky. The columns burst
+2. **The Wormhole.** The bust shatters and Plato forms whole from the shards.
+   He lifts off and floats weightless up an endless marble colonnade, with
+   photos flashing past on its walls. At the top the tunnel bursts apart into
+   black space. The columns burst
    apart and the white fades to night.
 3. **The Cosmos.** Four monochrome planets, one per theme of life: Sport,
    School, Code and Business. Each stop on a planet is a chapter with a photo
@@ -50,6 +53,8 @@ name, links, SEO, every text on screen, and the planets and chapters.
   (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
   faces the sun, so keep it within about ±60°. The camera finds its own way
   there.
+- **Tunnel photos:** the `tunnel` list in the same file, bottom to top. Set
+  `src: "/photos/<file>.jpg"` on each (portrait, 4:5).
 - **Sculptures:** the layout (which statue stands where, how tall) is
   `STATUES` in `src/lib/temple.ts`. The models live in `public/models/`.
 
@@ -63,12 +68,21 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | File | Model | Author | Licence |
 |---|---|---|---|
 | plato.glb | [Plato / Platon](https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0) | rjordanb2026 | CC BY 4.0 |
+| plato_full.glb | [Sophocles](https://sketchfab.com/3d-models/sophocles-7b83896720aa403fbfbb902f138624f7) (Lateran type, flies as Plato; base cut off) | Silas Merlin | CC BY 4.0 |
 | socrates.glb | [Bust of the Ancient Greek Philosopher Socrates](https://sketchfab.com/3d-models/bust-of-the-ancient-greek-philosopher-socrates-34d7fd9ffa954e2e81a8f14a9bb51c91) | nikolettarok | CC BY 4.0 |
 | aristotle.glb | [Aristoteles2](https://sketchfab.com/3d-models/aristoteles2-f165888bc1e94b32aa7b6d62ebd0d210) | edioudi | CC BY 4.0 |
 | discobolus.glb | [Discobolus (The Discus Thrower)](https://sketchfab.com/3d-models/discobolus-the-discus-thrower-50f50abf45414ad8a658325df7a5fcb3) | SMK – National Gallery of Denmark | CC0 |
 | thalia.glb | [Statue of the Muse Thalia](https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606) | Oneironauticus | CC BY 4.0 |
 | caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
 | column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
+
+## Planet maps
+
+`public/planets/` holds surface maps from
+[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0),
+converted to grey and WebP: the Moon (Sport), Mercury (School), Saturn and
+its ring (Code), Mars (Business). A world's map is `surface.map` in
+`src/content/story.ts`.
 
 ## How it works
 
@@ -94,10 +108,17 @@ to these through plain CSS.
   mouse parallax and an FOV kick at speed.
 - **`Temple.tsx`, `Statues.tsx`, `marble.ts`**:
   - the scanned columns and sculptures;
-  - the procedural marble, projected triplanar onto the scans;
-  - the column burst at the top of the ascent.
+  - the procedural marble, projected triplanar onto the scans.
+- **`shards.ts`, `FlyingPlato.tsx`, `Tunnel.tsx`**: the wormhole.
+  - The bust is split into shards that a vertex shader flies apart; the full
+    Plato runs the same effect backwards to form.
+  - He then floats ahead of the camera, facing it.
+  - The tunnel is instanced storeys of columns, each turned a little (a
+    spiral), with the photos. It builds up from the temple and bursts at the top.
+- **`Warp.tsx`**: star streaks for the flight between worlds.
 - **`Worlds.tsx`, `materials.ts`**:
-  - the planet shader: noise relief, craters, bands, hard terminator;
+  - the planet shader: real surface maps, relief, hard terminator;
+  - Saturn's rings, with the planet's shadow across them;
   - the photo prints with their 3D cards;
   - the projection of the map labels.
 - **`Atmosphere.tsx`**: fades the sky, fog and light from day to night.
