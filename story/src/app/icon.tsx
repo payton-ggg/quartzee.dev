@@ -1,10 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
-/** Favicon: a neon Greek Π (for Platon) on the night sky. */
-export default function Icon() {
+/** Favicon: a serif Π (for Platon) in marble white on black, gold hairline. */
+export default async function Icon() {
+  const serif = await readFile(join(process.cwd(), "assets/cormorant-garamond-300.ttf"));
   return new ImageResponse(
     (
       <div
@@ -14,17 +17,18 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#05010d",
+          background: "#050505",
           borderRadius: 14,
-          border: "3px solid #ff2fd6",
-          color: "#ffd23f",
-          fontSize: 44,
-          fontWeight: 900,
+          border: "2px solid #c9a45c",
+          color: "#f4f1ea",
+          fontSize: 50,
+          fontFamily: "Cormorant",
+          paddingBottom: 4,
         }}
       >
         Π
       </div>
     ),
-    size,
+    { ...size, fonts: [{ name: "Cormorant", data: serif, weight: 300, style: "normal" }] },
   );
 }
