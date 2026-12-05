@@ -3,8 +3,10 @@
 A 3D, scroll-driven story of Platon's life in three acts (see
 [CONCEPT.md](./CONCEPT.md)):
 
-1. **The Temple.** A white marble tholos with a bust of Plato.
-2. **The Ascent.** The camera climbs a column into the sky. The columns burst
+1. **The Temple.** A white marble tholos. The camera tours the philosophers
+   (Socrates, the statues of the Academy, Aristotle), each with a caption,
+   then comes back to the bust of Plato.
+2. **The Ascent.** The camera rises straight up over Plato's head into the sky. The columns burst
    apart and the white fades to night.
 3. **The Cosmos.** Four monochrome planets, one per theme of life: Sport,
    School, Code and Business. Each stop on a planet is a chapter with a photo
@@ -41,6 +43,8 @@ Add `?nofx` to the URL to turn off post-processing while debugging.
 Everything about you is in **one file: `src/content/story.ts`**. It holds the
 name, links, SEO, every text on screen, and the planets and chapters.
 
+- **Tour captions:** `copy.tour` in the same file (quote, source, and which
+  side of the screen).
 - **Texts and photos:** edit the `worlds` list there. Put photos in
   `public/photos/` and set `photo: "/photos/<file>.jpg"` on a chapter
   (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
@@ -79,7 +83,7 @@ prerendered as static HTML. The client parts are small:
 `data-intro`, `data-bridge`, `data-overview` and `--progress`. The HUD reacts
 to these through plain CSS.
 
-- **`src/lib/path.ts`**: builds the camera keyframes for the temple, column,
+- **`src/lib/path.ts`**: builds the camera keyframes for the temple tour,
   ascent and sky, then for each planet: approach, two passes per chapter,
   and departure, ending on the overview. Positions follow a Catmull-Rom
   spline. Scroll maps onto it with a Hermite ease, so the camera slows at
