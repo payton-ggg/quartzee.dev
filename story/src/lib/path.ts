@@ -1,4 +1,4 @@
-import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
+import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import { BUST_FOCUS, TEMPLE, columnPosition } from "./temple";
 import { SUN_DIR } from "./sun";
@@ -36,6 +36,26 @@ export function siteTangent(c: Chapter) {
   return t.normalize();
 }
 
+/** Direction a chapter photo faces (it is aimed at the side the camera arrives from). */
+export function photoFacing(w: World, c: Chapter) {
+  const R = w.radius;
+  const p = sitePosition(w, c);
+  return p
+    .clone()
+    .addScaledVector(siteNormal(c), R * 0.4)
+    .addScaledVector(siteTangent(c), -R * 0.36)
+    .sub(p)
+    .normalize();
+}
+
+/** Orientation of a planet ring (it is drawn with this rotation in Worlds). */
+export const RING_ROTATION = new Euler(Math.PI / 2.25, 0.25, 0);
+function ringFrame() {
+  const normal = new Vector3(0, 0, 1).applyEuler(RING_ROTATION);
+  const sunward = SUN_DIR.clone().addScaledVector(normal, -SUN_DIR.dot(normal)).normalize();
+  return { normal, sunward };
+}
+
 /** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
 function offsetLook(pos: Vector3, target: Vector3, amount: number) {
   const dir = target.clone().sub(pos).normalize();
@@ -55,6 +75,8 @@ export type KeyframeKind =
   | "summit"
   | "sky"
   | "approach"
+  | "ring"
+  | "dive"
   | "chapterA"
   | "chapterB"
   | "depart"
@@ -151,9 +173,25 @@ function buildKeyframes(): Keyframe[] {
     const dirIn = prevPos.clone().sub(C).normalize().addScaledVector(SUN_DIR, 1.3).normalize();
 
     // Wide shot of the whole planet: a sudden change of scale.
-    const approach = C.clone()
+    let approach = C.clone()
       .addScaledVector(dirIn, R * 4.2)
       .addScaledVector(UP, R * (w % 2 === 0 ? 1.4 : -1.1));
+
+    if (world.ring) {
+      // Thread the needle: come in above the ring and dive through its band.
+      const { normal, sunward } = ringFrame();
+      const before = C.clone().addScaledVector(sunward, R * 1.9).addScaledVector(normal, R * 1.6);
+      approach = C.clone().addScaledVector(sunward, R * 2.6).addScaledVector(normal, -R * 2.0);
+      kf.push({
+        kind: "ring",
+        pos: before,
+        look: C.clone().addScaledVector(normal, -R * 0.6),
+        roll: 0.25,
+        v: 0.9,
+        w: 1.2,
+        world: w,
+      });
+    }
     kf.push({
       kind: "approach",
       pos: approach,
@@ -201,6 +239,28 @@ function buildKeyframes(): Keyframe[] {
       });
       prevPos = b;
     });
+
+    // Splice: square up to the last photo of this world and push in until it
+    // fills the frame. A veil of the same photo then covers the flight to
+    // the next world (see splice()).
+    if (w < WORLDS.length - 1) {
+      const last = world.chapters[world.chapters.length - 1];
+      const g = CHAPTERS.findIndex((x) => x.chapter.id === last.id);
+      const site = sitePosition(world, last);
+      const facing = photoFacing(world, last);
+      const photoH = (R * 0.2) / 0.8;
+      kf.push({
+        kind: "dive",
+        pos: site.clone().addScaledVector(facing, photoH * 0.95),
+        look: site.clone(),
+        roll: 0,
+        v: 0.5,
+        w: 1.3,
+        chapter: g,
+        world: w,
+      });
+      prevPos = site.clone().addScaledVector(facing, R * 3);
+    }
   });
 
   /* Finale ----------------------------------------------------------- */
@@ -356,3 +416,19 @@ export function chapterStationS(g: number) {
 }
 
 export const OVERVIEW_FROM = LAST_S - 0.25;
+
+/** The "dive" keyframes, where one world is spliced to the next through a photo. */
+const DIVES = KEYFRAMES.flatMap((k, i) => (k.kind === "dive" ? [{ i, chapter: k.chapter! }] : []));
+
+/**
+ * Photo veil over the whole screen: rises as the camera pushes into the
+ * last photo of a world, holds while it flies on, and dissolves into the
+ * next world. Returns the chapter whose photo is shown and how opaque.
+ */
+export function splice(s: number) {
+  for (const d of DIVES) {
+    const amount = smooth(d.i - 0.3, d.i - 0.02, s) * (1 - smooth(d.i + 0.45, d.i + 0.92, s));
+    if (amount > 0) return { chapter: d.chapter, amount, t: smooth(d.i - 0.3, d.i + 0.92, s) };
+  }
+  return { chapter: -1, amount: 0, t: 0 };
+}

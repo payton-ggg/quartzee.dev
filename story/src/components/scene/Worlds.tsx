@@ -6,9 +6,9 @@ import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import {
   chapterVisibility,
   darkness,
+  RING_ROTATION,
+  photoFacing,
   sitePosition,
-  siteNormal,
-  siteTangent,
   worldCenter,
 } from "@/lib/path";
 import { flyToChapter, useStory } from "@/lib/store";
@@ -31,12 +31,9 @@ function ChapterSite({ world, chapter, index }: { world: World; chapter: Chapter
   // Face the side the camera arrives from (see the chapter keyframes).
   const { position, target } = useMemo(() => {
     const position = sitePosition(world, chapter);
-    const target = position
-      .clone()
-      .addScaledVector(siteNormal(chapter), R * 0.4)
-      .addScaledVector(siteTangent(chapter), -R * 0.36);
+    const target = position.clone().add(photoFacing(world, chapter));
     return { position, target };
-  }, [world, chapter, R]);
+  }, [world, chapter]);
 
   useFrame(() => {
     if (group.current && !group.current.userData.aimed) {
@@ -130,7 +127,7 @@ function Planet({ world }: { world: World }) {
         <sphereGeometry args={[R * 1.06, 64, 48]} />
       </mesh>
       {world.ring && (
-        <mesh material={ring} rotation={[Math.PI / 2.25, 0.25, 0]}>
+        <mesh material={ring} rotation={RING_ROTATION}>
           <ringGeometry args={[R * 1.45, R * 2.35, 160, 1]} />
         </mesh>
       )}
