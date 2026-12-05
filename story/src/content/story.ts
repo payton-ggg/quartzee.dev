@@ -46,6 +46,32 @@ export const STORY: StoryContent = {
       text: "…and having made it he divided the whole mixture into souls equal in number to the stars, and assigned each soul to a star.",
       cite: "Plato · Timaeus 41d",
     },
+    tour: [
+      {
+        at: "socrates",
+        kicker: "The teacher",
+        title: "Socrates",
+        quote: "The unexamined life is not worth living.",
+        cite: "Plato · Apology 38a",
+        side: "right",
+      },
+      {
+        at: "academy",
+        kicker: "The Academy",
+        title: "Let no one ignorant of geometry enter",
+        quote: "",
+        cite: "Over the door of Plato's Academy, by tradition",
+        side: "left",
+      },
+      {
+        at: "aristotle",
+        kicker: "The student",
+        title: "Aristotle",
+        quote: "All men by nature desire to know.",
+        cite: "Aristotle · Metaphysics I, 980a",
+        side: "left",
+      },
+    ],
     outro: {
       kicker: "Every soul has its star",
       title: "The map of a life",

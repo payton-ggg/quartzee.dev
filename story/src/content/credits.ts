@@ -2,7 +2,7 @@
 export const MODEL_CREDITS = [
   { title: "Plato / Platon", author: "rjordanb2026", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0" },
   { title: "Bust of the Ancient Greek Philosopher Socrates", author: "nikolettarok", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/bust-of-the-ancient-greek-philosopher-socrates-34d7fd9ffa954e2e81a8f14a9bb51c91" },
-  { title: "Aristotele bust", author: "nicola_scaramella", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/aristotele-bust-8717fddd94c44498a5f91d652f866930" },
+  { title: "Aristoteles2", author: "edioudi", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/aristoteles2-f165888bc1e94b32aa7b6d62ebd0d210" },
   { title: "Discobolus (The Discus Thrower)", author: "SMK – National Gallery of Denmark", license: "CC0", url: "https://sketchfab.com/3d-models/discobolus-the-discus-thrower-50f50abf45414ad8a658325df7a5fcb3" },
   { title: "Statue of the Muse Thalia", author: "Oneironauticus", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606" },
   { title: "Caryatid – Ancient Greece Collection", author: "3Dystopia", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e" },

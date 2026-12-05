@@ -59,6 +59,18 @@ export interface StoryContent {
   copy: {
     intro: { kicker: string; subtitle: string; hint: string };
     bridge: { text: string; cite: string };
+    /**
+     * Captions for the tour of the temple, in camera order. `at` is the
+     * sculpture the camera stops at; `side` is where the text sits on screen.
+     */
+    tour: {
+      at: "socrates" | "academy" | "aristotle";
+      kicker: string;
+      title: string;
+      quote: string;
+      cite: string;
+      side: "left" | "right";
+    }[];
     outro: { kicker: string; title: string; subtitle: string; cta: string };
     /** Gold kicker on the social preview image */
     ogTagline: string;

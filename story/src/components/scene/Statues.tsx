@@ -1,7 +1,7 @@
 import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import { Box3, Group, type Material, Mesh, Vector3 } from "three";
-import { PLATO_HEIGHT, STATUES, TEMPLE, type StatueSpot } from "@/lib/temple";
+import { PLATO_HEIGHT, STATUES, TEMPLE, statuePlacement, type StatueSpot } from "@/lib/temple";
 
 /*
  * Museum scans from Sketchfab, decimated and meshopt-compressed (credits in
@@ -63,10 +63,7 @@ export function Plato({ stone, plinth }: { stone: Material; plinth: Material }) 
 
 function Statue({ spot, stone, plinth }: { spot: StatueSpot; stone: Material; plinth: Material }) {
   const model = useScan(spot.model, spot.height, stone, spot.turn);
-  const a = (spot.angle * Math.PI) / 180;
-  const x = Math.cos(a) * spot.radius;
-  const z = Math.sin(a) * spot.radius;
-  const yaw = spot.face === "centre" ? Math.atan2(-x, -z) : Math.atan2(-x, 14 - z);
+  const { x, z, yaw } = statuePlacement(spot);
   return (
     <group position={[x, -0.6, z]} rotation-y={yaw}>
       <Plinth height={spot.plinth + 0.6} width={spot.height * 0.42} material={plinth} />
