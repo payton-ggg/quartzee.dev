@@ -1,6 +1,5 @@
 import { Story } from "@/components/Story";
-import { BRIDGE_QUOTE, WORLDS } from "@/content/journey";
-import { SITE } from "@/content/site";
+import { COPY, SITE, WORLDS, hostOf } from "@/content";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -28,7 +27,7 @@ export default function Home() {
       <section className="sr-only" aria-label="Story chapters">
         <p>{SITE.description}</p>
         <blockquote>
-          {BRIDGE_QUOTE.text} — {BRIDGE_QUOTE.cite}
+          {COPY.bridge.text} — {COPY.bridge.cite}
         </blockquote>
         {WORLDS.map((w) => (
           <article key={w.id}>
@@ -44,7 +43,7 @@ export default function Home() {
             ))}
           </article>
         ))}
-        <a href={SITE.mainSite}>Main site: platon.best</a>
+        <a href={SITE.mainSite}>Main site: {hostOf(SITE.mainSite)}</a>
       </section>
     </>
   );

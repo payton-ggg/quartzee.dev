@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
-import { SITE } from "@/content/site";
+import { SITE } from "@/content";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -59,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="light"
+      data-intro=""
       className={`${serif.variable} ${sans.variable} antialiased`}
     >
       <body>{children}</body>

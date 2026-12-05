@@ -1,5 +1,5 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
-import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content/journey";
+import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import { BUST_FOCUS, TEMPLE, columnPosition } from "./temple";
 import { SUN_DIR } from "./sun";
 

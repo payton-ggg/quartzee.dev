@@ -1,5 +1,5 @@
 import { CanvasTexture, SRGBColorSpace, TextureLoader, type Texture } from "three";
-import type { Chapter } from "@/content/journey";
+import type { Chapter } from "@/content";
 
 /**
  * Texture for a chapter photo. Until real photos are added this draws a

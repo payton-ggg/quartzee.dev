@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { SITE } from "@/content/site";
+import { COPY, PERSON, SITE, hostOf } from "@/content";
 
 export const alt = SITE.title;
 export const size = { width: 1200, height: 630 };
@@ -48,10 +48,10 @@ export default async function OpengraphImage() {
           }}
         >
           <div style={{ display: "flex", fontSize: 26, letterSpacing: 12, color: "#c9a45c" }}>
-            FROM THE TEMPLE TO THE STARS
+            {COPY.ogTagline.toUpperCase()}
           </div>
           <div style={{ display: "flex", fontSize: 170, letterSpacing: 30, lineHeight: 1, marginTop: 24 }}>
-            PLATON
+            {PERSON.displayName}
           </div>
           <div style={{ display: "flex", width: 120, height: 1, background: "#c9a45c", marginTop: 36 }} />
           <div
@@ -63,7 +63,7 @@ export default async function OpengraphImage() {
               marginTop: 30,
             }}
           >
-            story.platon.best
+            {hostOf(SITE.url)}
           </div>
         </div>
       </div>

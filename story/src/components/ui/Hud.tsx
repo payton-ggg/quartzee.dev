@@ -1,93 +1,67 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { BRIDGE_QUOTE, CHAPTERS, MAIN_SITE_URL } from "@/content/journey";
-import { flyToChapter, flyToOverview, flyToStart, useStory } from "@/lib/store";
-import { blip, startPad, stopPad } from "@/lib/sound";
+import { CHAPTERS, COPY, PERSON, hostOf } from "@/content";
+import { FlyTo } from "./FlyTo";
 import { MapLabels } from "./MapLabels";
+import { ProgressCount } from "./ProgressCount";
+import { SoundToggle } from "./SoundToggle";
 
+/**
+ * Server component: every text over the scene. Which overlay is visible is
+ * decided in CSS from the attributes StoryDriver puts on <html>.
+ */
 export function Hud() {
-  const active = useStory((s) => s.active);
-  const overview = useStory((s) => s.overview);
-  const intro = useStory((s) => s.intro);
-  const bridge = useStory((s) => s.bridge);
-  const sound = useStory((s) => s.sound);
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => useStory.subscribe((s) => setProgress(s.progress)), []);
-
-  const toggleSound = () => {
-    const next = !sound;
-    useStory.setState({ sound: next });
-    if (next) {
-      startPad();
-      setTimeout(blip, 50);
-    } else stopPad();
-  };
-
   return (
     <>
       <header className="hud-top">
-        <button className="brand" onClick={flyToStart}>
-          PLATON<span>story</span>
-        </button>
+        <FlyTo to="start" className="brand">
+          {PERSON.displayName}
+          <span>story</span>
+        </FlyTo>
         <nav className="hud-links">
-          <button onClick={flyToOverview}>Map</button>
-          <a href={MAIN_SITE_URL}>platon.best ↗</a>
+          <FlyTo to="overview">Map</FlyTo>
+          <a href={PERSON.mainSite}>{hostOf(PERSON.mainSite)} ↗</a>
         </nav>
       </header>
 
       <nav className="hud-index" aria-label="Chapters">
         {CHAPTERS.map(({ chapter, world }, g) => (
-          <button
-            key={chapter.id}
-            className={g === active ? "is-active" : ""}
-            onClick={() => flyToChapter(g)}
-          >
+          <FlyTo key={chapter.id} to={g} data-chapter={g}>
             <span className="label">
               {world.name} — {chapter.title}
             </span>
             <span className="tick" />
             <span className="num">{String(g + 1).padStart(2, "0")}</span>
-          </button>
+          </FlyTo>
         ))}
       </nav>
 
-      <section className={`intro ${intro ? "is-on" : ""}`}>
-        <p className="kicker">A life, told from the temple to the stars</p>
-        <h1 className="intro-title">PLATON</h1>
-        <p className="intro-sub">named after the philosopher</p>
-        <p className="intro-hint">Scroll</p>
+      <section className="intro">
+        <p className="kicker">{COPY.intro.kicker}</p>
+        <h1 className="intro-title">{PERSON.displayName}</h1>
+        <p className="intro-sub">{COPY.intro.subtitle}</p>
+        <p className="intro-hint">{COPY.intro.hint}</p>
       </section>
 
-      <section className={`bridge ${bridge ? "is-on" : ""}`}>
-        <blockquote>{BRIDGE_QUOTE.text}</blockquote>
-        <cite>{BRIDGE_QUOTE.cite}</cite>
+      <section className="bridge">
+        <blockquote>{COPY.bridge.text}</blockquote>
+        <cite>{COPY.bridge.cite}</cite>
       </section>
 
       <MapLabels />
-      <section className={`outro ${overview ? "is-on" : ""}`}>
-        <p className="kicker">Every soul has its star</p>
-        <h2 className="outro-title">The map of a life</h2>
-        <p className="intro-sub">choose a chapter to return to it</p>
-        <a className="outro-cta" href={MAIN_SITE_URL}>
-          Return to Earth — platon.best
+      <section className="outro">
+        <p className="kicker">{COPY.outro.kicker}</p>
+        <h2 className="outro-title">{COPY.outro.title}</h2>
+        <p className="intro-sub">{COPY.outro.subtitle}</p>
+        <a className="outro-cta" href={PERSON.mainSite}>
+          {COPY.outro.cta}
         </a>
       </section>
 
       <footer className="hud-bottom">
-        <button className="sound" onClick={toggleSound} aria-pressed={sound}>
-          <span className={`eq ${sound ? "is-on" : ""}`}>
-            <i />
-            <i />
-            <i />
-          </span>
-          Sound {sound ? "on" : "off"}
-        </button>
+        <SoundToggle />
         <div className="progress">
-          <div style={{ transform: `scaleX(${progress})` }} />
+          <div />
         </div>
-        <span className="coords">{String(Math.round(progress * 100)).padStart(3, "0")}</span>
+        <ProgressCount />
       </footer>
     </>
   );

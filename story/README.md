@@ -39,7 +39,10 @@ Add `?nofx` to the URL to turn off post-processing while debugging.
 
 ## Adding real content
 
-- **Texts and photos:** edit `src/content/journey.ts`. Put photos in
+Everything about you is in **one file: `src/content/story.ts`**. It holds the
+name, links, SEO, every text on screen, and the planets and chapters.
+
+- **Texts and photos:** edit the `worlds` list there. Put photos in
   `public/photos/` and set `photo: "/photos/<file>.jpg"` on a chapter
   (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
   faces the sun, so keep it within about ±60°. The camera finds its own way
@@ -50,6 +53,17 @@ Add `?nofx` to the URL to turn off post-processing while debugging.
   Perry-Smith head scan (CC BY 3.0, Infinite-Realities).
 
 ## How it works
+
+Rendering: the page, the HUD and all texts are **server components**,
+prerendered as static HTML. The client parts are small:
+
+- `Scene`: the WebGL scene;
+- `StoryDriver`: Lenis scroll;
+- `FlyTo`, `SoundToggle`, `ProgressCount`: buttons and the progress counter.
+
+`StoryDriver` mirrors the story state onto `<html>`: `data-theme`,
+`data-intro`, `data-bridge`, `data-overview` and `--progress`. The HUD reacts
+to these through plain CSS.
 
 - **`src/lib/path.ts`**: builds the camera keyframes for the temple, column,
   ascent and sky, then for each planet: approach, two passes per chapter,

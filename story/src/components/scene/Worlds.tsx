@@ -1,10 +1,8 @@
-"use client";
-
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import { Group, MathUtils, Mesh, Vector3 } from "three";
-import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content/journey";
+import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import {
   chapterVisibility,
   darkness,
@@ -13,7 +11,6 @@ import {
   siteTangent,
   worldCenter,
 } from "@/lib/path";
-import { mapLabelEls } from "@/lib/mapLabels";
 import { flyToChapter, useStory } from "@/lib/store";
 import { blip } from "@/lib/sound";
 import { ChapterCard } from "../ui/ChapterCard";
@@ -141,14 +138,19 @@ function Planet({ world }: { world: World }) {
   );
 }
 
-/** Moves the DOM map labels (see MapLabels) to sit above each planet. */
+/** Moves the server-rendered map labels (see ui/MapLabels) to sit above each planet. */
 function MapProjector() {
   const v = useMemo(() => new Vector3(), []);
   const fwd = useMemo(() => new Vector3(), []);
+  const els = useMemo(() => new Map<string, HTMLElement | null>(), []);
   useFrame(({ camera, size }) => {
+    if (!useStory.getState().overview) return;
     camera.getWorldDirection(fwd);
     for (const world of WORLDS) {
-      const el = mapLabelEls.get(world.id);
+      if (!els.get(world.id)?.isConnected) {
+        els.set(world.id, document.querySelector<HTMLElement>(`.map-label[data-world="${world.id}"]`));
+      }
+      const el = els.get(world.id);
       if (!el) continue;
       v.fromArray(world.position);
       v.y += world.radius * 1.5;

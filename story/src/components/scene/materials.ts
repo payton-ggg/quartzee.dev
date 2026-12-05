@@ -1,5 +1,5 @@
 import { AdditiveBlending, BackSide, Color, DoubleSide, ShaderMaterial } from "three";
-import type { World } from "@/content/journey";
+import type { World } from "@/content";
 import { SUN_DIR } from "@/lib/sun";
 
 /* 3D simplex noise, Ashima Arts / Stefan Gustavson (MIT). */

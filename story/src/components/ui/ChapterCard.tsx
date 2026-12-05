@@ -1,4 +1,4 @@
-import type { Chapter, World } from "@/content/journey";
+import type { Chapter, World } from "@/content";
 
 /** Restrained, museum-label style text that sits next to a chapter photo. */
 export function ChapterCard({ chapter, world, index }: { chapter: Chapter; world: World; index: number }) {

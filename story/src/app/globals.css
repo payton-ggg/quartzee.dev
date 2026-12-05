@@ -222,6 +222,7 @@ button {
 }
 .progress div {
   height: 100%;
+  transform: scaleX(var(--progress, 0));
   transform-origin: left;
   background: var(--gold);
 }
@@ -246,9 +247,9 @@ button {
   transform: translateY(14px);
   color: var(--ink);
 }
-.intro.is-on,
-.outro.is-on,
-.bridge.is-on {
+:root[data-intro] .intro,
+:root[data-overview] .outro,
+:root[data-bridge] .bridge {
   opacity: 1;
   transform: none;
 }
@@ -343,7 +344,7 @@ button {
   bottom: 5rem;
   align-items: flex-start;
 }
-.outro.is-on .outro-cta {
+:root[data-overview] .outro-cta {
   pointer-events: auto;
 }
 .outro-title {
@@ -390,11 +391,15 @@ button {
   white-space: nowrap;
   color: #ecebe6;
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.8s ease;
+  transition:
+    opacity 0.8s ease,
+    visibility 0.8s;
 }
-.map-label.is-on {
+:root[data-overview] .map-label {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 .map-label .numeral {
