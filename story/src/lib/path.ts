@@ -152,9 +152,11 @@ function buildKeyframes(): Keyframe[] {
   // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
-    pos: new Vector3(0.3, BUST_FOCUS.y + 0.1, 3.5),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0.45, 0)),
-    roll: 0.03,
+    // Level and square on: the camera settles here with no tilt or roll,
+    // so the columns stand straight. The quote sits above his head.
+    pos: new Vector3(0, BUST_FOCUS.y + 0.3, 3.6),
+    look: new Vector3(0, BUST_FOCUS.y + 0.3, 0),
+    roll: 0,
     v: 0.35,
     w: 1.7,
   });
@@ -164,9 +166,10 @@ function buildKeyframes(): Keyframe[] {
   // shards (see shatter()).
   kf.push({
     kind: "shatter",
-    pos: new Vector3(0.45, BUST_FOCUS.y - 0.4, 6.2),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 1.1, 0)),
-    roll: -0.04,
+    // Level too: a straight-on wide shot of the shards and of him forming.
+    pos: new Vector3(0, BUST_FOCUS.y + 0.4, 6.4),
+    look: new Vector3(0, BUST_FOCUS.y + 0.4, 0),
+    roll: 0,
     v: 0.45,
     w: 1.5,
   });
@@ -411,6 +414,7 @@ const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === ki
 export const S_PLATO = indexOf("plato");
 export const S_SHATTER = indexOf("shatter");
 export const S_LIFTOFF = indexOf("liftoff");
+export const S_TUNNEL = indexOf("tunnel");
 export const S_EXIT = indexOf("exit");
 export const S_SKY = indexOf("sky");
 
@@ -424,19 +428,52 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** 0 = white temple daylight, 1 = black space (at the mouth of the tunnel). */
+/**
+ * 0 = white temple daylight, 1 = black space. The switch happens behind the
+ * white flash at the mouth of the tunnel (see flash()).
+ */
 export function darkness(s: number) {
-  return smooth(S_EXIT - 0.25, S_SKY - 0.1, s);
+  return smooth(S_EXIT + 0.2, S_EXIT + 0.42, s);
+}
+
+/** The tunnel dims as it rises, so only the light at its end is bright (0..1). */
+export function tunnelDark(s: number) {
+  return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.15, S_EXIT + 0.35, s));
+}
+
+/**
+ * White-out over the whole screen: a short one as the bust breaks, and a
+ * full one as the camera flies into the light at the end of the tunnel.
+ */
+export function flash(s: number) {
+  const bust = smooth(S_PLATO + 0.28, S_PLATO + 0.34, s) * (1 - smooth(S_PLATO + 0.36, S_PLATO + 0.55, s));
+  const exit = smooth(S_EXIT - 0.05, S_EXIT + 0.3, s) * (1 - smooth(S_EXIT + 0.42, S_EXIT + 0.68, s));
+  return Math.max(bust * 0.55, exit);
+}
+
+/** Gold cracks spreading over the bust before it breaks (0..1). */
+export function crack(s: number) {
+  return smooth(S_PLATO + 0.02, S_PLATO + 0.28, s);
 }
 
 /** 0 = the bust is whole, 1 = its shards are gone. */
 export function shatter(s: number) {
-  return smooth(S_PLATO + 0.2, S_SHATTER + 0.35, s);
+  return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
+}
+
+/** The burst of dust and sparks as the bust breaks (0..1, 0 and 1 = gone). */
+export function burst(s: number) {
+  return smooth(S_PLATO + 0.29, S_SHATTER + 0.6, s);
+}
+
+/** A jolt the moment the bust breaks (0..1), for the camera shake. */
+export function impact(s: number) {
+  return smooth(S_PLATO + 0.26, S_PLATO + 0.31, s) * (1 - smooth(S_PLATO + 0.33, S_PLATO + 0.6, s));
 }
 
 /** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
 export function assemble(s: number) {
-  return smooth(S_PLATO + 0.35, S_SHATTER + 0.15, s);
+  return smooth(S_PLATO + 0.45, S_SHATTER + 0.2, s);
 }
 
 /** 0 = Plato stands where the bust was, 1 = he floats ahead of the camera. */
