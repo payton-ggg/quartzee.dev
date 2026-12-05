@@ -1,16 +1,19 @@
 import { create } from "zustand";
 import type Lenis from "lenis";
-import { planetStationS, progressFromS, LAST_S } from "./path";
+import { LAST_S, chapterStationS, progressFromS } from "./path";
 
 interface StoryState {
   /** Raw scroll progress, 0..1 (written by the scroll driver) */
   progress: number;
   /** Damped camera position on the path, in keyframes (written by the camera rig) */
   s: number;
-  /** Sphere whose chapter is on screen, -1 for none */
+  /** Global index of the chapter on screen, -1 for none */
   active: number;
-  overview: boolean;
   intro: boolean;
+  bridge: boolean;
+  /** Past the ascent: UI switches to the dark theme */
+  dark: boolean;
+  overview: boolean;
   sound: boolean;
   lenis: Lenis | null;
 }
@@ -19,20 +22,22 @@ export const useStory = create<StoryState>(() => ({
   progress: 0,
   s: 0,
   active: -1,
-  overview: false,
   intro: true,
+  bridge: false,
+  dark: false,
+  overview: false,
   sound: false,
   lenis: null,
 }));
 
-function scrollToProgress(p: number, duration = 2.6) {
+function scrollToProgress(p: number, duration = 2.8) {
   const { lenis } = useStory.getState();
   if (lenis) lenis.scrollTo(p * lenis.limit, { duration });
   else window.scrollTo({ top: p * (document.documentElement.scrollHeight - innerHeight) });
 }
 
-export function flyToSphere(i: number) {
-  scrollToProgress(progressFromS(planetStationS(i)));
+export function flyToChapter(g: number) {
+  scrollToProgress(progressFromS(chapterStationS(g)));
 }
 
 export function flyToOverview() {

@@ -1,34 +1,62 @@
-import { CatmullRomCurve3, Quaternion, Vector3 } from "three";
-import { SPHERES, type Sphere } from "@/content/journey";
+import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
+import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
+import { BUST_FOCUS, TEMPLE, columnPosition } from "./temple";
+import { SUN_DIR } from "./sun";
 
 export const UP = new Vector3(0, 1, 0);
 
 /* ------------------------------------------------------------------ */
-/* Orbits                                                              */
+/* Geometry helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Rotation of a sphere's orbit plane (tilted circle around Earth). */
-export function orbitQuaternion(s: Sphere): Quaternion {
-  const axis = new Vector3(Math.cos(s.node), 0, Math.sin(s.node));
-  return new Quaternion().setFromAxisAngle(axis, s.inclination);
+export function worldCenter(w: World) {
+  return new Vector3(...w.position);
 }
 
-export function orbitPoint(s: Sphere, angle: number, target = new Vector3()) {
-  target.set(Math.cos(angle) * s.orbitRadius, 0, Math.sin(angle) * s.orbitRadius);
-  return target.applyQuaternion(orbitQuaternion(s));
+/** Longitude 0 faces the sun, so chapter sites are easy to keep in daylight. */
+const SUN_LON = Math.atan2(SUN_DIR.z, SUN_DIR.x);
+
+/** Unit vector from a planet's centre towards a chapter's site. */
+export function siteNormal(c: Chapter) {
+  const lat = MathUtils.degToRad(c.lat);
+  const lon = MathUtils.degToRad(c.lon) + SUN_LON;
+  return new Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), Math.cos(lat) * Math.sin(lon));
 }
 
-export const PLANET_POSITIONS = SPHERES.map((s) => orbitPoint(s, s.angle));
+/** Where a chapter's photo floats: just above the planet's surface. */
+export function sitePosition(w: World, c: Chapter) {
+  return worldCenter(w).addScaledVector(siteNormal(c), w.radius * 1.32);
+}
+
+/** A tangent "east" vector at a site, used to place the camera beside it. */
+export function siteTangent(c: Chapter) {
+  const n = siteNormal(c);
+  const t = new Vector3().crossVectors(UP, n);
+  if (t.lengthSq() < 1e-4) t.set(1, 0, 0);
+  return t.normalize();
+}
+
+/** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
+function offsetLook(pos: Vector3, target: Vector3, amount: number) {
+  const dir = target.clone().sub(pos).normalize();
+  const right = dir.clone().cross(UP).normalize();
+  return target.clone().addScaledVector(right, amount);
+}
 
 /* ------------------------------------------------------------------ */
-/* Camera keyframes                                                    */
+/* Keyframes                                                           */
 /* ------------------------------------------------------------------ */
 
 export type KeyframeKind =
   | "intro"
+  | "temple"
+  | "column"
+  | "ascent"
+  | "summit"
+  | "sky"
   | "approach"
-  | "orbitA"
-  | "orbitB"
+  | "chapterA"
+  | "chapterB"
   | "depart"
   | "overview";
 
@@ -36,96 +64,165 @@ export interface Keyframe {
   kind: KeyframeKind;
   pos: Vector3;
   look: Vector3;
-  /** Camera speed at this keyframe, in keyframes per scroll unit */
+  /** Camera roll (dutch angle), radians */
+  roll: number;
+  /** Speed at this keyframe, in keyframes per scroll unit */
   v: number;
-  /** Scroll length of the segment that starts at this keyframe */
+  /** Scroll length of the segment that starts here */
   w: number;
-  planet?: number;
-}
-
-/** Point the camera at `target`, shifted sideways so the subject sits left of centre. */
-function offsetLook(pos: Vector3, target: Vector3, amount: number) {
-  const dir = target.clone().sub(pos).normalize();
-  const right = dir.clone().cross(UP).normalize();
-  return target.clone().addScaledVector(right, amount);
+  /** Global chapter index (chapter keyframes only) */
+  chapter?: number;
+  world?: number;
 }
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
+  const col = columnPosition(TEMPLE.ascentColumn);
+  const out = col.clone().normalize();
+  const side = new Vector3().crossVectors(UP, out).normalize();
+  const H = TEMPLE.columnHeight;
 
+  /* Act I: the temple ------------------------------------------------ */
   kf.push({
     kind: "intro",
-    pos: new Vector3(-9, 3.5, 14),
-    look: new Vector3(0, 0.5, 0),
-    v: 0.25,
-    w: 1.4,
+    pos: new Vector3(0, 3.1, 15),
+    look: BUST_FOCUS.clone().setY(BUST_FOCUS.y + 0.6),
+    roll: 0,
+    v: 0.3,
+    w: 1.5,
+  });
+  kf.push({
+    kind: "temple",
+    pos: new Vector3(1.4, 3.7, 6.0),
+    look: BUST_FOCUS.clone(),
+    roll: -0.04,
+    v: 0.5,
+    w: 1.6,
+  });
+  kf.push({
+    kind: "column",
+    // inner side of the column, so the path never crosses the colonnade
+    pos: col.clone().addScaledVector(out, -2.6).addScaledVector(side, -1.4).setY(1.4),
+    look: col.clone().setY(H * 0.9),
+    roll: 0.12,
+    v: 0.6,
+    w: 1.1,
   });
 
-  let prev = kf[0].pos.clone();
-  SPHERES.forEach((s, i) => {
-    const P = PLANET_POSITIONS[i];
-    const R = s.radius;
-    const next =
-      i < SPHERES.length - 1 ? PLANET_POSITIONS[i + 1] : P.clone().multiplyScalar(1.4).setY(90);
-
-    // Arrive from the previous station; orbit on the side facing the next
-    // sphere so leaving flows straight into the next flight.
-    const dirIn = prev.clone().sub(P).setY(0);
-    const gap = dirIn.length();
-    dirIn.normalize();
-    const side = dirIn.clone().cross(UP).normalize();
-    if (side.dot(next.clone().sub(P)) < 0) side.negate();
-    const lift = i % 3 === 0 ? 1 : i % 3 === 1 ? -0.7 : 0.35;
-
-    const approach = P.clone()
-      .addScaledVector(dirIn, Math.min(R * 7, gap * 0.5))
-      .addScaledVector(side, R * 1.2)
-      .addScaledVector(UP, R * 1.4 * lift);
-    const orbitA = P.clone()
-      .addScaledVector(dirIn, R * 2.2)
-      .addScaledVector(side, R * 4.3)
-      .addScaledVector(UP, R * 0.8 * lift);
-    const orbitB = P.clone()
-      .addScaledVector(dirIn, -R * 1.6)
-      .addScaledVector(side, R * 4.4)
-      .addScaledVector(UP, -R * 0.5 * lift);
-
-    kf.push({ kind: "approach", pos: approach, look: P.clone(), v: 1.1, w: 1.1, planet: i });
-    kf.push({
-      kind: "orbitA",
-      pos: orbitA,
-      look: offsetLook(orbitA, P, R * 1.35),
-      v: 0.5,
-      w: 1.9,
-      planet: i,
-    });
-    kf.push({
-      kind: "orbitB",
-      pos: orbitB,
-      look: offsetLook(orbitB, P, R * 1.35),
-      v: 0.5,
-      w: 1.4,
-      planet: i,
-    });
-    prev = orbitB;
+  /* Act II: the ascent ----------------------------------------------- */
+  kf.push({
+    kind: "ascent",
+    pos: col.clone().addScaledVector(out, -1.9).addScaledVector(side, 1.1).setY(H * 0.72),
+    look: col.clone().setY(H * 2.2),
+    roll: 0.45,
+    v: 1.1,
+    w: 1.3,
+  });
+  const firstWorld = worldCenter(WORLDS[0]);
+  // In the middle of the ring the camera turns to the sky and the columns
+  // burst up and outwards around it.
+  const towardWorld = firstWorld.clone().setY(0).normalize();
+  kf.push({
+    kind: "summit",
+    pos: new Vector3(0, H * 0.6, 0).addScaledVector(towardWorld, -2),
+    look: new Vector3(0, H * 0.6 + 40, 0).addScaledVector(towardWorld, 55),
+    roll: -0.3,
+    v: 0.55,
+    w: 1.3,
+  });
+  kf.push({
+    kind: "sky",
+    pos: new Vector3(0, 75, 0),
+    look: firstWorld.clone(),
+    roll: 0.1,
+    v: 0.9,
+    w: 1.2,
   });
 
-  const last = PLANET_POSITIONS[PLANET_POSITIONS.length - 1];
+  /* Act III: the worlds ---------------------------------------------- */
+  // A palette of dutch angles so every chapter is framed differently.
+  const rolls = [0.22, -0.3, 0.12, -0.18, 0.35, -0.08, 0.28];
+  let prevPos = kf[kf.length - 1].pos.clone();
+
+  WORLDS.forEach((world, w) => {
+    const C = worldCenter(world);
+    const R = world.radius;
+    // Arrive from the sunlit side so the wide shot shows a lit planet.
+    const dirIn = prevPos.clone().sub(C).normalize().addScaledVector(SUN_DIR, 1.3).normalize();
+
+    // Wide shot of the whole planet: a sudden change of scale.
+    const approach = C.clone()
+      .addScaledVector(dirIn, R * 4.2)
+      .addScaledVector(UP, R * (w % 2 === 0 ? 1.4 : -1.1));
+    kf.push({
+      kind: "approach",
+      pos: approach,
+      look: C.clone(),
+      roll: w % 2 === 0 ? -0.15 : 0.2,
+      v: 1.0,
+      w: 1.1,
+      world: w,
+    });
+
+    world.chapters.forEach((chapter) => {
+      const g = CHAPTERS.findIndex((x) => x.chapter.id === chapter.id);
+      const n = siteNormal(chapter);
+      const t = siteTangent(chapter);
+      const site = sitePosition(world, chapter);
+      const roll = rolls[g % rolls.length];
+      // Skim low over the surface towards the photo, then drift past it.
+      const a = site
+        .clone()
+        .addScaledVector(n, R * 0.42)
+        .addScaledVector(t, -R * 0.55);
+      const b = site
+        .clone()
+        .addScaledVector(n, R * 0.38)
+        .addScaledVector(t, -R * 0.18);
+      kf.push({
+        kind: "chapterA",
+        pos: a,
+        look: offsetLook(a, site, R * 0.17),
+        roll,
+        v: 0.45,
+        w: 1.9,
+        chapter: g,
+        world: w,
+      });
+      kf.push({
+        kind: "chapterB",
+        pos: b,
+        look: offsetLook(b, site, R * 0.15),
+        roll: roll * 0.6,
+        v: 0.45,
+        w: 1.35,
+        chapter: g,
+        world: w,
+      });
+      prevPos = b;
+    });
+  });
+
+  /* Finale ----------------------------------------------------------- */
+  const centre = WORLDS.reduce((acc, w) => acc.add(worldCenter(w)), new Vector3()).divideScalar(
+    WORLDS.length,
+  );
   kf.push({
     kind: "depart",
-    pos: last.clone().multiplyScalar(1.6).setY(70),
-    look: new Vector3(0, 0, 0),
+    pos: prevPos.clone().add(new Vector3(90, 60, 120)),
+    look: centre.clone(),
+    roll: -0.12,
     v: 0.9,
     w: 1.4,
   });
   kf.push({
     kind: "overview",
-    pos: new Vector3(40, 330, 250),
-    look: new Vector3(0, -20, 0),
+    pos: centre.clone().add(new Vector3(70, 30, 640)),
+    look: centre.clone().add(new Vector3(-75, 20, 0)),
+    roll: 0,
     v: 0,
     w: 0,
   });
-
   return kf;
 }
 
@@ -137,11 +234,17 @@ export const POS_CURVE = new CatmullRomCurve3(
   false,
   "centripetal",
 );
-export const LOOK_CURVE = new CatmullRomCurve3(
-  KEYFRAMES.map((k) => k.look),
-  false,
-  "centripetal",
-);
+
+/** View direction and roll at path position s, blended between keyframes. */
+const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
+export function viewAt(s: number, dir: Vector3) {
+  const k = Math.min(Math.floor(s), LAST_S - 1);
+  const t = smooth(0, 1, s - k);
+  dir.lerpVectors(DIRS[k], DIRS[k + 1], t);
+  if (dir.lengthSq() < 1e-6) dir.copy(DIRS[k + 1]);
+  dir.normalize();
+  return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t);
+}
 
 /* ------------------------------------------------------------------ */
 /* Scroll ↔ path mapping                                               */
@@ -193,49 +296,60 @@ export function progressFromS(s: number) {
   return (CUM[k] + lo * KEYFRAMES[k].w) / TOTAL_WEIGHT;
 }
 
-export const PLANET_KEYS = SPHERES.map((_, i) => ({
-  approach: KEYFRAMES.findIndex((k) => k.planet === i && k.kind === "approach"),
-  orbitA: KEYFRAMES.findIndex((k) => k.planet === i && k.kind === "orbitA"),
-  orbitB: KEYFRAMES.findIndex((k) => k.planet === i && k.kind === "orbitB"),
+/* ------------------------------------------------------------------ */
+/* Story phases derived from the path position                         */
+/* ------------------------------------------------------------------ */
+
+const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
+export const S_TEMPLE = indexOf("temple");
+export const S_COLUMN = indexOf("column");
+export const S_SUMMIT = indexOf("summit");
+export const S_SKY = indexOf("sky");
+
+export const CHAPTER_KEYS = CHAPTERS.map((_, g) => ({
+  a: KEYFRAMES.findIndex((k) => k.chapter === g && k.kind === "chapterA"),
+  b: KEYFRAMES.findIndex((k) => k.chapter === g && k.kind === "chapterB"),
 }));
-
-/** Path position where a sphere's chapter is read. */
-export function planetStationS(i: number) {
-  return PLANET_KEYS[i].orbitA + 0.3;
-}
-
-/** How visible a sphere's chapter card is at path position s (0..1). */
-export function chapterVisibility(i: number, s: number) {
-  const { orbitA, orbitB } = PLANET_KEYS[i];
-  const fadeIn = smooth(orbitA - 0.55, orbitA - 0.1, s);
-  const fadeOut = 1 - smooth(orbitB + 0.05, orbitB + 0.45, s);
-  return Math.min(fadeIn, fadeOut);
-}
-
-/**
- * How much the camera should look at its scripted target (sphere, Earth, map)
- * rather than straight ahead along the flight path. 1 at stations, 0 mid-flight.
- */
-export function lookFocus(s: number) {
-  let f = 1 - smooth(0.4, 1.0, s); // intro: looking at Earth
-  f = Math.max(f, smooth(LAST_S - 1.1, LAST_S - 0.35, s)); // pulling back to the map
-  for (const { approach, orbitB } of PLANET_KEYS) {
-    f = Math.max(f, smooth(approach - 0.75, approach + 0.15, s) * (1 - smooth(orbitB + 0.05, orbitB + 0.4, s)));
-  }
-  return f;
-}
-
-export function activeSphere(s: number) {
-  for (let i = 0; i < SPHERES.length; i++) {
-    if (chapterVisibility(i, s) > 0.5) return i;
-  }
-  return -1;
-}
-
-export const OVERVIEW_FROM = LAST_S - 0.25;
-export const INTRO_UNTIL = 0.35;
 
 export function smooth(a: number, b: number, x: number) {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
   return t * t * (3 - 2 * t);
 }
+
+/** 0 = white temple daylight, 1 = black space. */
+export function darkness(s: number) {
+  return smooth(S_SUMMIT - 0.2, S_SKY - 0.15, s);
+}
+
+/** 0 = columns standing, 1 = columns blown apart. */
+export function scatter(s: number) {
+  return smooth(S_SUMMIT - 0.3, S_SKY - 0.05, s);
+}
+
+export function introVisible(s: number) {
+  return s < 0.45;
+}
+
+export function bridgeVisible(s: number) {
+  return s > S_TEMPLE - 0.35 && s < S_COLUMN - 0.2;
+}
+
+/** How visible a chapter's text is at path position s (0..1). */
+export function chapterVisibility(g: number, s: number) {
+  const { a, b } = CHAPTER_KEYS[g];
+  return Math.min(smooth(a - 0.5, a - 0.05, s), 1 - smooth(b + 0.05, b + 0.4, s));
+}
+
+export function activeChapter(s: number) {
+  for (let g = 0; g < CHAPTERS.length; g++) {
+    if (chapterVisibility(g, s) > 0.5) return g;
+  }
+  return -1;
+}
+
+/** Path position where a chapter is read. */
+export function chapterStationS(g: number) {
+  return CHAPTER_KEYS[g].a + 0.35;
+}
+
+export const OVERVIEW_FROM = LAST_S - 0.25;

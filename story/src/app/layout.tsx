@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Space_Mono } from "next/font/google";
-import { SITE } from "@/content/site";
+import { Cormorant_Garamond, Inter } from "next/font/google";
+import { SITE } from "@/content";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
-const cinzel = Cinzel({
-  variable: "--font-cinzel",
+const serif = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
-  weight: ["400", "700", "900"],
+  weight: ["300", "400", "500"],
+  style: ["normal", "italic"],
 });
 
-const mono = Space_Mono({
-  variable: "--font-mono",
+const sans = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-  weight: ["400", "700"],
 });
 
 export const metadata: Metadata = {
@@ -50,13 +50,18 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05010d",
+  themeColor: "#050505",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${mono.variable} antialiased`}>
+    <html
+      lang="en"
+      data-theme="light"
+      data-intro=""
+      className={`${serif.variable} ${sans.variable} antialiased`}
+    >
       <body>{children}</body>
     </html>
   );
