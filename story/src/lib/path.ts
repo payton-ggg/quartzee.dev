@@ -152,9 +152,11 @@ function buildKeyframes(): Keyframe[] {
   // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
-    pos: new Vector3(0.3, BUST_FOCUS.y + 0.1, 3.5),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0.45, 0)),
-    roll: 0.03,
+    // Level and square on: the camera settles here with no tilt or roll,
+    // so the columns stand straight. The quote sits above his head.
+    pos: new Vector3(0, BUST_FOCUS.y + 0.3, 3.6),
+    look: new Vector3(0, BUST_FOCUS.y + 0.3, 0),
+    roll: 0,
     v: 0.35,
     w: 1.7,
   });
@@ -164,9 +166,10 @@ function buildKeyframes(): Keyframe[] {
   // shards (see shatter()).
   kf.push({
     kind: "shatter",
-    pos: new Vector3(0.45, BUST_FOCUS.y - 0.4, 6.2),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 1.1, 0)),
-    roll: -0.04,
+    // Level too: a straight-on wide shot of the shards and of him forming.
+    pos: new Vector3(0, BUST_FOCUS.y + 0.4, 6.4),
+    look: new Vector3(0, BUST_FOCUS.y + 0.4, 0),
+    roll: 0,
     v: 0.45,
     w: 1.5,
   });
