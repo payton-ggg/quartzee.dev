@@ -1,4 +1,4 @@
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
+import { CanvasTexture, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from "three";
 
 /* Small, dependency-free value noise for generating the marble texture. */
 function hash(x: number, y: number, seed: number) {
@@ -72,4 +72,39 @@ export function marbleTexture(seed = 1, size = 512) {
   tex.anisotropy = 8;
   cache.set(seed, tex);
   return tex;
+}
+
+/**
+ * Marble for scanned statues: they come without UVs, so the vein texture is
+ * projected from three sides in world space (triplanar) and blended by the
+ * surface normal.
+ */
+export function statueMarble(seed = 3, scale = 0.35) {
+  const map = marbleTexture(seed);
+  const mat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.5, metalness: 0 });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uVeins = { value: map };
+    shader.uniforms.uVeinScale = { value: scale };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriN;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTriN = normalize(mat3(modelMatrix) * objectNormal);",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform sampler2D uVeins;\nuniform float uVeinScale;\nvarying vec3 vTriPos;\nvarying vec3 vTriN;",
+      )
+      .replace(
+        "#include <map_fragment>",
+        `vec3 tw = pow(abs(normalize(vTriN)), vec3(4.0));
+        tw /= (tw.x + tw.y + tw.z);
+        vec3 tp = vTriPos * uVeinScale;
+        vec4 veins = texture2D(uVeins, tp.yz) * tw.x + texture2D(uVeins, tp.xz) * tw.y + texture2D(uVeins, tp.xy) * tw.z;
+        diffuseColor *= veins;`,
+      );
+  };
+  mat.customProgramCacheKey = () => `statue-marble-${seed}`;
+  return mat;
 }

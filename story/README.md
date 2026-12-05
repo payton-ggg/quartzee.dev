@@ -11,8 +11,7 @@ A 3D, scroll-driven story of Platon's life in three acts (see
    and a short text. At the end the camera pulls back to a map of every
    chapter, with a way back to [platon.best](https://platon.best).
 
-> **Status: first full pass.** All texts and photos are placeholders. The bust
-> is a placeholder head scan.
+> **Status:** all texts and photos are placeholders.
 
 ## Stack
 
@@ -47,10 +46,25 @@ name, links, SEO, every text on screen, and the planets and chapters.
   (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
   faces the sun, so keep it within about ±60°. The camera finds its own way
   there.
-- **Bust:** put a GLB at `public/models/plato.glb` and point `BUST_MODEL` in
-  `src/components/scene/Bust.tsx` at it. The model is scaled automatically.
-  The marble material is applied on top. The current placeholder is the Lee
-  Perry-Smith head scan (CC BY 3.0, Infinite-Realities).
+- **Sculptures:** the layout (which statue stands where, how tall) is
+  `STATUES` in `src/lib/temple.ts`. The models live in `public/models/`.
+
+## 3D models
+
+All sculptures are museum and photogrammetry scans from Sketchfab. They were
+decimated to 12–60k triangles and compressed (meshopt). Their textures are
+removed: every scan wears the same procedural marble. Credits (also listed in
+`src/content/credits.ts`, shown in the page's text version):
+
+| File | Model | Author | Licence |
+|---|---|---|---|
+| plato.glb | [Plato / Platon](https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0) | rjordanb2026 | CC BY 4.0 |
+| socrates.glb | [Bust of the Ancient Greek Philosopher Socrates](https://sketchfab.com/3d-models/bust-of-the-ancient-greek-philosopher-socrates-34d7fd9ffa954e2e81a8f14a9bb51c91) | nikolettarok | CC BY 4.0 |
+| aristotle.glb | [Aristotele bust](https://sketchfab.com/3d-models/aristotele-bust-8717fddd94c44498a5f91d652f866930) | nicola_scaramella | CC BY 4.0 |
+| discobolus.glb | [Discobolus (The Discus Thrower)](https://sketchfab.com/3d-models/discobolus-the-discus-thrower-50f50abf45414ad8a658325df7a5fcb3) | SMK – National Gallery of Denmark | CC0 |
+| thalia.glb | [Statue of the Muse Thalia](https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606) | Oneironauticus | CC BY 4.0 |
+| caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
+| column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
 
 ## How it works
 
@@ -74,9 +88,9 @@ to these through plain CSS.
   everywhere: `darkness`, `scatter` and chapter visibility.
 - **`src/components/scene/CameraRig.tsx`**: follows the path and adds sway,
   mouse parallax and an FOV kick at speed.
-- **`Temple.tsx`, `Bust.tsx`, `marble.ts`**:
-  - the fluted columns with entasis;
-  - the procedural marble texture;
+- **`Temple.tsx`, `Statues.tsx`, `marble.ts`**:
+  - the scanned columns and sculptures;
+  - the procedural marble, projected triplanar onto the scans;
   - the column burst at the top of the ascent.
 - **`Worlds.tsx`, `materials.ts`**:
   - the planet shader: noise relief, craters, bands, hard terminator;

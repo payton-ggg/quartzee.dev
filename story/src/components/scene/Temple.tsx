@@ -1,74 +1,46 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  Group,
-  LatheGeometry,
-  MeshStandardMaterial,
-  Vector2,
-  Vector3,
-} from "three";
+import { useGLTF } from "@react-three/drei";
+import { BoxGeometry, BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { scatter } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { TEMPLE, columnPosition } from "@/lib/temple";
-import { marbleTexture } from "./marble";
-import { Bust } from "./Bust";
+import { marbleTexture, statueMarble } from "./marble";
+import { Statues } from "./Statues";
 
 const H = TEMPLE.columnHeight;
 const R = TEMPLE.columnRadius;
-const SHAFT_H = H - 1.25; // base + capital take the rest
 
-/** Fluted Doric-style shaft with entasis (the slight swelling of the column). */
-function shaftGeometry() {
-  const g = new CylinderGeometry(R * 0.82, R, SHAFT_H, 120, 32, true);
-  const p = g.attributes.position;
-  const v = new Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const h = (v.y + SHAFT_H / 2) / SHAFT_H; // 0 bottom → 1 top
-    const angle = Math.atan2(v.z, v.x);
-    const flute = 1 - 0.06 * Math.pow(Math.abs(Math.sin(angle * 10)), 0.7);
-    const entasis = 1 + 0.035 * Math.sin(Math.PI * h);
-    const r = Math.hypot(v.x, v.z) * flute * entasis;
-    p.setXYZ(i, Math.cos(angle) * r, v.y, Math.sin(angle) * r);
-  }
-  g.computeVertexNormals();
-  g.translate(0, SHAFT_H / 2 + 0.45, 0);
-  return g;
+/** The scanned Ionic column, scaled to the temple's column height (one shared geometry). */
+function useColumnGeometry() {
+  const { scene } = useGLTF("/models/column.glb");
+  return useMemo(() => {
+    let geo: BufferGeometry | null = null;
+    scene.updateMatrixWorld(true);
+    scene.traverse((o) => {
+      const m = o as Mesh;
+      if (m.isMesh && !geo) {
+        // The scan is quantized (int16): copy positions out as floats before transforming.
+        const src = m.geometry.getAttribute("position");
+        const f = new Float32Array(src.count * 3);
+        for (let i = 0; i < src.count; i++) for (let k = 0; k < 3; k++) f[i * 3 + k] = src.getComponent(i, k);
+        geo = new BufferGeometry();
+        geo.setAttribute("position", new BufferAttribute(f, 3));
+        if (m.geometry.index) geo.setIndex(m.geometry.index.clone());
+        geo.applyMatrix4(m.matrixWorld);
+      }
+    });
+    const g = geo! as BufferGeometry;
+    g.computeBoundingBox();
+    const b = g.boundingBox!;
+    const s = H / (b.max.y - b.min.y);
+    g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+    g.scale(s, s, s);
+    g.computeVertexNormals();
+    return g;
+  }, [scene]);
 }
-
-function baseGeometry() {
-  const pts = [
-    [0, 0],
-    [R * 1.32, 0],
-    [R * 1.32, 0.12],
-    [R * 1.22, 0.16],
-    [R * 1.24, 0.26],
-    [R * 1.08, 0.34],
-    [R * 1.02, 0.45],
-    [0, 0.45],
-  ].map(([x, y]) => new Vector2(x, y));
-  return new LatheGeometry(pts, 64);
-}
-
-function capitalGeometry() {
-  // Echinus: the cushion that flares out under the square abacus.
-  const pts = [
-    [0, 0],
-    [R * 0.84, 0],
-    [R * 0.88, 0.08],
-    [R * 1.02, 0.22],
-    [R * 1.22, 0.4],
-    [R * 1.3, 0.5],
-    [0, 0.5],
-  ].map(([x, y]) => new Vector2(x, y));
-  const g = new LatheGeometry(pts, 64);
-  g.translate(0, SHAFT_H + 0.45, 0);
-  return g;
-}
-
-const abacus = new BoxGeometry(R * 2.7, 0.3, R * 2.7).translate(0, H - 0.15, 0);
+useGLTF.preload("/models/column.glb");
 
 /** Pseudo-random but stable per index. */
 const rand = (i: number, k: number) => {
@@ -80,18 +52,19 @@ export function Temple() {
   const columns = useRef<Group[]>([]);
   const lintels = useRef<Group[]>([]);
 
-  const { marble, floorMat, parts, lintelGeo } = useMemo(() => {
+  const columnGeo = useColumnGeometry();
+  const { marble, stone, floorMat, lintelGeo } = useMemo(() => {
     const map = marbleTexture(1);
     const marble = new MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 });
     const floorTex = marbleTexture(2).clone();
     floorTex.repeat.set(6, 6);
     floorTex.needsUpdate = true;
     const floorMat = new MeshStandardMaterial({ map: floorTex, roughness: 0.22, metalness: 0 });
-    const parts = [shaftGeometry(), baseGeometry(), capitalGeometry(), abacus];
+    const stone = statueMarble(3, 0.35);
     // Lintel spanning two neighbouring columns.
     const span = 2 * TEMPLE.ringRadius * Math.sin(Math.PI / TEMPLE.columnCount);
-    const lintelGeo = new BoxGeometry(span + R * 1.4, 0.75, R * 1.9);
-    return { marble, floorMat, parts, lintelGeo };
+    const lintelGeo = new BoxGeometry(span + R * 2.2, 0.95, R * 3.2);
+    return { marble, stone, floorMat, lintelGeo };
   }, []);
 
   const colPos = useMemo(
@@ -119,7 +92,7 @@ export function Temple() {
       const mid = new Vector3(Math.cos(a), 0, Math.sin(a));
       const rr = TEMPLE.ringRadius * Math.cos(Math.PI / TEMPLE.columnCount);
       l.position.copy(mid).multiplyScalar(rr + e * (40 + rand(i, 6) * 50));
-      l.position.y = H + 0.375 + e * (60 + rand(i, 7) * 80);
+      l.position.y = H + 0.475 + e * (60 + rand(i, 7) * 80);
       l.rotation.set(e * (rand(i, 8) - 0.5) * 4, -a + Math.PI / 2, e * (rand(i, 9) - 0.5) * 4);
     });
   });
@@ -154,9 +127,7 @@ export function Temple() {
             if (el) columns.current[i] = el;
           }}
         >
-          {parts.map((geo, k) => (
-            <mesh key={k} geometry={geo} material={marble} castShadow receiveShadow />
-          ))}
+          <mesh geometry={columnGeo} material={stone} castShadow receiveShadow />
         </group>
       ))}
 
@@ -167,11 +138,11 @@ export function Temple() {
             if (el) lintels.current[i] = el;
           }}
         >
-          <mesh geometry={lintelGeo} material={marble} castShadow receiveShadow />
+          <mesh geometry={lintelGeo} material={stone} castShadow receiveShadow />
         </group>
       ))}
 
-      <Bust material={marble} />
+      <Statues stone={stone} plinth={stone} />
     </group>
   );
 }

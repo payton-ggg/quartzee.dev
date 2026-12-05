@@ -22,6 +22,8 @@ const dir = new Vector3();
 const look = new Vector3();
 const right = new Vector3();
 const camUp = new Vector3();
+/** Where the camera wants to look; the real camera eases its rotation towards it. */
+const aim = new PerspectiveCamera();
 
 /**
  * Flies the camera along the story path. Scroll sets the target position;
@@ -33,6 +35,7 @@ export function CameraRig() {
   const s = useRef(sFromProgress(useStory.getState().progress));
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
+  const started = useRef(false);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera });
@@ -53,7 +56,7 @@ export function CameraRig() {
     const dt = Math.min(rawDt, 0.1);
     const target = sFromProgress(useStory.getState().progress);
     const prev = s.current;
-    s.current = MathUtils.damp(s.current, target, 3.2, dt);
+    s.current = MathUtils.damp(s.current, target, 2.4, dt);
     const sv = s.current;
     const speed = Math.abs(sv - prev) / Math.max(dt, 1e-4);
 
@@ -62,7 +65,7 @@ export function CameraRig() {
 
     // Idle sway, larger out in space than inside the temple.
     const t = state.clock.elapsedTime;
-    const amp = MathUtils.lerp(0.06, 0.5, darkness(sv));
+    const amp = MathUtils.lerp(0.05, 0.3, darkness(sv));
     pos.x += Math.sin(t * 0.31) * amp;
     pos.y += Math.sin(t * 0.23 + 1.3) * amp * 0.7;
     pos.z += Math.sin(t * 0.27 + 2.1) * amp;
@@ -76,13 +79,19 @@ export function CameraRig() {
     pos.addScaledVector(camUp, mouse.current.y * par * 0.6);
 
     camera.position.copy(pos);
-    camera.up.copy(UP);
+    aim.position.copy(pos);
+    aim.up.copy(UP);
     look.copy(pos).addScaledVector(dir, 50);
-    camera.lookAt(look);
-    camera.rotateZ(roll + Math.sin(t * 0.37) * 0.008 - mouse.current.x * 0.015);
+    aim.lookAt(look);
+    aim.rotateZ(roll + Math.sin(t * 0.37) * 0.006 - mouse.current.x * 0.01);
+    // Rotation lags a little behind the path: turns ease in and out instead of snapping.
+    if (!started.current) {
+      camera.quaternion.copy(aim.quaternion);
+      started.current = true;
+    } else camera.quaternion.slerp(aim.quaternion, 1 - Math.exp(-3.5 * dt));
 
-    const fov = BASE_FOV + MathUtils.clamp(speed * 6, 0, 12);
-    camera.fov = MathUtils.damp(camera.fov, fov, 4, dt);
+    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
+    camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
     camera.updateProjectionMatrix();
 
     // Publish derived state; only touch the store when something changes.

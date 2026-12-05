@@ -102,7 +102,7 @@ function buildKeyframes(): Keyframe[] {
   kf.push({
     kind: "column",
     // inner side of the column, so the path never crosses the colonnade
-    pos: col.clone().addScaledVector(out, -2.6).addScaledVector(side, -1.4).setY(1.4),
+    pos: col.clone().addScaledVector(out, -3.6).addScaledVector(side, -1.8).setY(1.4),
     look: col.clone().setY(H * 0.9),
     roll: 0.12,
     v: 0.6,
@@ -112,7 +112,7 @@ function buildKeyframes(): Keyframe[] {
   /* Act II: the ascent ----------------------------------------------- */
   kf.push({
     kind: "ascent",
-    pos: col.clone().addScaledVector(out, -1.9).addScaledVector(side, 1.1).setY(H * 0.72),
+    pos: col.clone().addScaledVector(out, -3.0).addScaledVector(side, 1.7).setY(H * 0.72),
     look: col.clone().setY(H * 2.2),
     roll: 0.45,
     v: 1.1,
@@ -235,6 +235,9 @@ export const POS_CURVE = new CatmullRomCurve3(
   "centripetal",
 );
 
+/** All scripted dutch angles are scaled by this: tilted, but never jarring. */
+const ROLL_SCALE = 0.5;
+
 /** View direction and roll at path position s, blended between keyframes. */
 const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
 export function viewAt(s: number, dir: Vector3) {
@@ -243,7 +246,7 @@ export function viewAt(s: number, dir: Vector3) {
   dir.lerpVectors(DIRS[k], DIRS[k + 1], t);
   if (dir.lengthSq() < 1e-6) dir.copy(DIRS[k + 1]);
   dir.normalize();
-  return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t);
+  return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;
 }
 
 /* ------------------------------------------------------------------ */
