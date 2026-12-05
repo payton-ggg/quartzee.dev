@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TEMPLE, statue } from "./temple";
+import { BUST_FOCUS, TUNNEL, statue } from "./temple";
 import { SUN_DIR } from "./sun";
 
 export const UP = new Vector3(0, 1, 0);
@@ -73,8 +73,10 @@ export type KeyframeKind =
   | "academy"
   | "aristotle"
   | "plato"
-  | "ascent"
-  | "summit"
+  | "shatter"
+  | "liftoff"
+  | "tunnel"
+  | "exit"
   | "sky"
   | "approach"
   | "ring"
@@ -103,7 +105,6 @@ export interface Keyframe {
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
-  const H = TEMPLE.columnHeight;
 
   /* Act I: the temple ------------------------------------------------ */
   kf.push({
@@ -158,32 +159,48 @@ function buildKeyframes(): Keyframe[] {
     w: 1.7,
   });
 
-  /* Act II: the ascent ----------------------------------------------- */
-  // Straight up over his head, looking down at him as the floor falls away.
+  /* Act II: the wormhole -------------------------------------------- */
+  // The bust shatters; the camera steps back as Plato rises whole from the
+  // shards (see shatter()).
   kf.push({
-    kind: "ascent",
-    pos: new Vector3(0.25, H * 0.8, 0.9),
-    look: BUST_FOCUS.clone().add(new Vector3(0, 0, -0.3)),
-    roll: 0.5,
-    v: 1.0,
+    kind: "shatter",
+    pos: new Vector3(0.45, BUST_FOCUS.y - 0.4, 6.2),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 1.1, 0)),
+    roll: -0.04,
+    v: 0.45,
+    w: 1.5,
+  });
+  // He lifts off; the camera drops under him and looks up into the tunnel.
+  kf.push({
+    kind: "liftoff",
+    pos: new Vector3(1.3, 7.2, 3.4),
+    look: new Vector3(0, 22, 0.4),
+    roll: 0.2,
+    v: 0.8,
     w: 1.3,
+  });
+  // Up the colonnade, turning slowly, Plato drifting just ahead.
+  kf.push({
+    kind: "tunnel",
+    pos: new Vector3(0.25, 62, 0.35),
+    look: new Vector3(0, 130, 5),
+    roll: 0.9,
+    v: 1.25,
+    w: 2.3,
+  });
+  kf.push({
+    kind: "exit",
+    pos: new Vector3(0, TUNNEL.top - 6, 0.2),
+    look: new Vector3(0, TUNNEL.top + 60, 6),
+    roll: 1.6,
+    v: 1.0,
+    w: 1.1,
   });
   const firstWorld = worldCenter(WORLDS[0]);
-  // In the middle of the ring the camera turns to the sky and the columns
-  // burst up and outwards around it.
-  const towardWorld = firstWorld.clone().setY(0).normalize();
-  kf.push({
-    kind: "summit",
-    // Above the ring, facing the colonnade as it bursts outwards.
-    pos: new Vector3(0, H * 1.25, 0).addScaledVector(towardWorld, -2),
-    look: new Vector3(0, H * 1.25 + 8, 0).addScaledVector(towardWorld, 30),
-    roll: -0.3,
-    v: 0.55,
-    w: 1.3,
-  });
+  // Out of the tunnel into black space, the first world ahead.
   kf.push({
     kind: "sky",
-    pos: new Vector3(0, 75, 0),
+    pos: new Vector3(0, TUNNEL.top + 30, 0),
     look: firstWorld.clone(),
     roll: 0.1,
     v: 0.9,
@@ -392,7 +409,9 @@ export function progressFromS(s: number) {
 
 const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
 export const S_PLATO = indexOf("plato");
-export const S_SUMMIT = indexOf("summit");
+export const S_SHATTER = indexOf("shatter");
+export const S_LIFTOFF = indexOf("liftoff");
+export const S_EXIT = indexOf("exit");
 export const S_SKY = indexOf("sky");
 
 export const CHAPTER_KEYS = CHAPTERS.map((_, g) => ({
@@ -405,14 +424,34 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** 0 = white temple daylight, 1 = black space. */
+/** 0 = white temple daylight, 1 = black space (at the mouth of the tunnel). */
 export function darkness(s: number) {
-  return smooth(S_SUMMIT - 0.2, S_SKY - 0.15, s);
+  return smooth(S_EXIT - 0.25, S_SKY - 0.1, s);
 }
 
-/** 0 = columns standing, 1 = columns blown apart. */
+/** 0 = the bust is whole, 1 = its shards are gone. */
+export function shatter(s: number) {
+  return smooth(S_PLATO + 0.2, S_SHATTER + 0.35, s);
+}
+
+/** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
+export function assemble(s: number) {
+  return smooth(S_PLATO + 0.35, S_SHATTER + 0.15, s);
+}
+
+/** 0 = Plato stands where the bust was, 1 = he floats ahead of the camera. */
+export function flight(s: number) {
+  return smooth(S_SHATTER + 0.1, S_LIFTOFF + 0.2, s);
+}
+
+/** How far the tunnel has built itself up from the temple (0..1). */
+export function tunnelBuild(s: number) {
+  return smooth(S_SHATTER - 0.2, S_LIFTOFF + 0.3, s);
+}
+
+/** 0 = tunnel standing, 1 = its storeys blown apart into space. */
 export function scatter(s: number) {
-  return smooth(S_SUMMIT - 0.3, S_SKY - 0.05, s);
+  return smooth(S_EXIT - 0.15, S_SKY + 0.1, s);
 }
 
 export function introVisible(s: number) {
