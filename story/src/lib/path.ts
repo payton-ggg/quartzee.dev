@@ -461,6 +461,16 @@ export function shatter(s: number) {
   return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
 }
 
+/** The burst of dust and sparks as the bust breaks (0..1, 0 and 1 = gone). */
+export function burst(s: number) {
+  return smooth(S_PLATO + 0.29, S_SHATTER + 0.6, s);
+}
+
+/** A jolt the moment the bust breaks (0..1), for the camera shake. */
+export function impact(s: number) {
+  return smooth(S_PLATO + 0.26, S_PLATO + 0.31, s) * (1 - smooth(S_PLATO + 0.33, S_PLATO + 0.6, s));
+}
+
 /** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
 export function assemble(s: number) {
   return smooth(S_PLATO + 0.45, S_SHATTER + 0.2, s);
