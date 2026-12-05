@@ -207,16 +207,17 @@ function buildKeyframes(): Keyframe[] {
       .addScaledVector(UP, R * (w % 2 === 0 ? 1.4 : -1.1));
 
     if (world.ring) {
-      // Thread the needle: come in above the ring and dive through its band.
+      // Ringed world: a wide shot from above the ring plane (about 25°), so
+      // the rings read whole; the approach stays on the same side of them.
       const { normal, sunward } = ringFrame();
-      const before = C.clone().addScaledVector(sunward, R * 1.9).addScaledVector(normal, R * 1.6);
-      approach = C.clone().addScaledVector(sunward, R * 2.6).addScaledVector(normal, -R * 2.0);
+      const wide = C.clone().addScaledVector(sunward, R * 5.2).addScaledVector(normal, R * 2.4);
+      approach = C.clone().addScaledVector(sunward, R * 3.1).addScaledVector(normal, R * 1.25);
       kf.push({
         kind: "ring",
-        pos: before,
-        look: C.clone().addScaledVector(normal, -R * 0.6),
-        roll: 0.25,
-        v: 0.9,
+        pos: wide,
+        look: C.clone(),
+        roll: 0.12,
+        v: 0.8,
         w: 1.2,
         world: w,
       });
