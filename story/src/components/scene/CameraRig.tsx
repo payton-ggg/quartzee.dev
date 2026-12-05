@@ -12,6 +12,7 @@ import {
   introVisible,
   sFromProgress,
   splice,
+  tourCaption,
   viewAt,
   worldTitle,
 } from "@/lib/path";
@@ -106,6 +107,7 @@ export function CameraRig() {
       dark: darkness(sv) > 0.5,
       overview: sv > OVERVIEW_FROM,
       worldTitle: worldTitle(sv),
+      caption: tourCaption(sv),
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
     if (st.sound) {

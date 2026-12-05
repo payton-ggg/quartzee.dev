@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, Euler, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TEMPLE, columnPosition } from "./temple";
+import { BUST_FOCUS, TEMPLE, statue } from "./temple";
 import { SUN_DIR } from "./sun";
 
 export const UP = new Vector3(0, 1, 0);
@@ -69,8 +69,10 @@ function offsetLook(pos: Vector3, target: Vector3, amount: number) {
 
 export type KeyframeKind =
   | "intro"
-  | "temple"
-  | "column"
+  | "socrates"
+  | "academy"
+  | "aristotle"
+  | "plato"
   | "ascent"
   | "summit"
   | "sky"
@@ -92,6 +94,8 @@ export interface Keyframe {
   v: number;
   /** Scroll length of the segment that starts here */
   w: number;
+  /** Index into COPY.tour (temple tour stops only) */
+  caption?: number;
   /** Global chapter index (chapter keyframes only) */
   chapter?: number;
   world?: number;
@@ -99,9 +103,6 @@ export interface Keyframe {
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
-  const col = columnPosition(TEMPLE.ascentColumn);
-  const out = col.clone().normalize();
-  const side = new Vector3().crossVectors(UP, out).normalize();
   const H = TEMPLE.columnHeight;
 
   /* Act I: the temple ------------------------------------------------ */
@@ -111,33 +112,59 @@ function buildKeyframes(): Keyframe[] {
     look: BUST_FOCUS.clone().setY(BUST_FOCUS.y + 0.6),
     roll: 0,
     v: 0.3,
-    w: 1.5,
+    w: 1.4,
   });
+
+  // A tour of the Academy: the teacher, the statues behind Plato, the student.
+  // Each stop frames the sculpture on one side and leaves the other side to
+  // its caption (see COPY.tour).
+  const stop = (model: "socrates" | "aristotle", side: number, dist = 2.3) => {
+    const s = statue(model);
+    const right = new Vector3().crossVectors(s.facing, UP).normalize();
+    const pos = s.focus
+      .clone()
+      .addScaledVector(s.facing, dist)
+      .addScaledVector(right, side * 0.35)
+      .add(new Vector3(0, 0.15, 0));
+    return { pos, look: offsetLook(pos, s.focus, -side * 0.55) };
+  };
+  const socrates = stop("socrates", -1); // bust on the left, caption on the right
+  kf.push({ kind: "socrates", ...socrates, roll: 0.06, v: 0.4, w: 1.7, caption: 0 });
+
+  // Behind Plato, low, looking at the Discobolus between the muse and the caryatid.
+  const disc = statue("discobolus").focus;
+  const academy = new Vector3(1.6, 2.1, -2.9);
   kf.push({
-    kind: "temple",
-    pos: new Vector3(1.4, 3.7, 6.0),
-    look: BUST_FOCUS.clone(),
-    roll: -0.04,
-    v: 0.5,
-    w: 1.6,
+    kind: "academy",
+    pos: academy,
+    look: offsetLook(academy, disc, 0.9),
+    roll: -0.08,
+    v: 0.45,
+    w: 1.8,
+    caption: 1,
   });
+
+  const aristotle = stop("aristotle", 1, 2.7); // bust on the right, caption on the left
+  kf.push({ kind: "aristotle", ...aristotle, roll: -0.05, v: 0.4, w: 1.7, caption: 2 });
+
+  // Back to Plato, close and from slightly below.
   kf.push({
-    kind: "column",
-    // inner side of the column, so the path never crosses the colonnade
-    pos: col.clone().addScaledVector(out, -3.6).addScaledVector(side, -1.8).setY(1.4),
-    look: col.clone().setY(H * 0.9),
-    roll: 0.12,
-    v: 0.6,
-    w: 1.1,
+    kind: "plato",
+    pos: new Vector3(0.35, BUST_FOCUS.y - 0.35, 2.4),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 0.25, 0)),
+    roll: 0.03,
+    v: 0.35,
+    w: 1.7,
   });
 
   /* Act II: the ascent ----------------------------------------------- */
+  // Straight up over his head, looking down at him as the floor falls away.
   kf.push({
     kind: "ascent",
-    pos: col.clone().addScaledVector(out, -3.0).addScaledVector(side, 1.7).setY(H * 0.72),
-    look: col.clone().setY(H * 2.2),
-    roll: 0.45,
-    v: 1.1,
+    pos: new Vector3(0.25, H * 0.8, 0.9),
+    look: BUST_FOCUS.clone().add(new Vector3(0, 0, -0.3)),
+    roll: 0.5,
+    v: 1.0,
     w: 1.3,
   });
   const firstWorld = worldCenter(WORLDS[0]);
@@ -146,8 +173,9 @@ function buildKeyframes(): Keyframe[] {
   const towardWorld = firstWorld.clone().setY(0).normalize();
   kf.push({
     kind: "summit",
-    pos: new Vector3(0, H * 0.6, 0).addScaledVector(towardWorld, -2),
-    look: new Vector3(0, H * 0.6 + 40, 0).addScaledVector(towardWorld, 55),
+    // Above the ring, facing the colonnade as it bursts outwards.
+    pos: new Vector3(0, H * 1.25, 0).addScaledVector(towardWorld, -2),
+    look: new Vector3(0, H * 1.25 + 8, 0).addScaledVector(towardWorld, 30),
     roll: -0.3,
     v: 0.55,
     w: 1.3,
@@ -364,8 +392,7 @@ export function progressFromS(s: number) {
 /* ------------------------------------------------------------------ */
 
 const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
-export const S_TEMPLE = indexOf("temple");
-export const S_COLUMN = indexOf("column");
+export const S_PLATO = indexOf("plato");
 export const S_SUMMIT = indexOf("summit");
 export const S_SKY = indexOf("sky");
 
@@ -393,6 +420,13 @@ export function introVisible(s: number) {
   return s < 0.45;
 }
 
+/** The temple tour caption on screen, or -1. */
+const CAPTION_KEYS = KEYFRAMES.flatMap((k, i) => (k.caption !== undefined ? [{ i, c: k.caption }] : []));
+export function tourCaption(s: number) {
+  for (const k of CAPTION_KEYS) if (Math.abs(s - k.i) < 0.36) return k.c;
+  return -1;
+}
+
 /** The world whose big title frame is on screen as the camera arrives, or -1. */
 const APPROACHES = KEYFRAMES.flatMap((k, i) => (k.kind === "approach" ? [{ i, world: k.world! }] : []));
 export function worldTitle(s: number) {
@@ -401,7 +435,7 @@ export function worldTitle(s: number) {
 }
 
 export function bridgeVisible(s: number) {
-  return s > S_TEMPLE - 0.35 && s < S_COLUMN - 0.2;
+  return s > S_PLATO - 0.4 && s < S_PLATO + 0.3;
 }
 
 /** How visible a chapter's text is at path position s (0..1). */
