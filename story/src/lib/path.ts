@@ -78,7 +78,7 @@ export type KeyframeKind =
   | "sky"
   | "approach"
   | "ring"
-  | "dive"
+  | "leave"
   | "chapterA"
   | "chapterB"
   | "depart"
@@ -269,26 +269,23 @@ function buildKeyframes(): Keyframe[] {
       prevPos = b;
     });
 
-    // Splice: square up to the last photo of this world and push in until it
-    // fills the frame. A veil of the same photo then covers the flight to
-    // the next world (see splice()).
+    // Leave: pull up and away from the last photo, already turning towards
+    // the next world. The flight between worlds is a short warp (see warp()).
     if (w < WORLDS.length - 1) {
       const last = world.chapters[world.chapters.length - 1];
-      const g = CHAPTERS.findIndex((x) => x.chapter.id === last.id);
+      const next = worldCenter(WORLDS[w + 1]);
       const site = sitePosition(world, last);
-      const facing = photoFacing(world, last);
-      const photoH = (R * 0.2) / 0.8;
+      const out = site.clone().addScaledVector(siteNormal(last), R * 1.4).addScaledVector(UP, R * 0.4);
       kf.push({
-        kind: "dive",
-        pos: site.clone().addScaledVector(facing, photoH * 0.95),
-        look: site.clone(),
-        roll: 0,
-        v: 0.5,
-        w: 1.3,
-        chapter: g,
+        kind: "leave",
+        pos: out,
+        look: out.clone().lerp(next, 0.5),
+        roll: w % 2 === 0 ? 0.12 : -0.12,
+        v: 0.9,
+        w: 1.2,
         world: w,
       });
-      prevPos = site.clone().addScaledVector(facing, R * 3);
+      prevPos = out;
     }
   });
 
@@ -459,18 +456,19 @@ export function chapterStationS(g: number) {
 
 export const OVERVIEW_FROM = LAST_S - 0.25;
 
-/** The "dive" keyframes, where one world is spliced to the next through a photo. */
-const DIVES = KEYFRAMES.flatMap((k, i) => (k.kind === "dive" ? [{ i, chapter: k.chapter! }] : []));
+/** Each "leave" keyframe and the approach that follows it: the warp between worlds. */
+const WARPS = KEYFRAMES.flatMap((k, i) =>
+  k.kind === "leave" ? [{ from: i, to: KEYFRAMES.findIndex((x, j) => j > i && (x.kind === "approach" || x.kind === "ring")) }] : [],
+);
 
 /**
- * Photo veil over the whole screen: rises as the camera pushes into the
- * last photo of a world, holds while it flies on, and dissolves into the
- * next world. Returns the chapter whose photo is shown and how opaque.
+ * 0..1: how strongly the stars streak past. Builds as the camera leaves a
+ * world, peaks halfway between worlds and settles before the next arrival.
  */
-export function splice(s: number) {
-  for (const d of DIVES) {
-    const amount = smooth(d.i - 0.3, d.i - 0.02, s) * (1 - smooth(d.i + 0.45, d.i + 0.92, s));
-    if (amount > 0) return { chapter: d.chapter, amount, t: smooth(d.i - 0.3, d.i + 0.92, s) };
+export function warp(s: number) {
+  for (const { from, to } of WARPS) {
+    if (s < from || s > to) continue;
+    return smooth(from, from + 0.45, s) * (1 - smooth(to - 0.55, to - 0.1, s));
   }
-  return { chapter: -1, amount: 0, t: 0 };
+  return 0;
 }
