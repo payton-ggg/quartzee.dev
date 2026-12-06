@@ -23,6 +23,7 @@ import {
  */
 const url = (name: string, ext: string) => `/halls/${name}.${ext}`;
 const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
+const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl)];
 
 const GROUPS = {
   room: { light: "vertex", stone: "by-face" },
@@ -87,24 +88,20 @@ function Doors() {
 
 export function Enfilade() {
   const group = useRef<Group>(null);
-  const textures = useTexture({
-    floor: url("floor", "webp"),
-    ...(Object.fromEntries(STONES.map((n) => [n, stoneUrl(n)])) as Record<(typeof STONES)[number], string>),
-  });
+  const [floorTex, ...stoneTex] = useTexture(TEXTURES);
   const materials = useMemo(() => {
-    const stones = STONES.map((n) => {
-      const t = textures[n];
+    const stones = stoneTex.map((t) => {
       t.wrapS = t.wrapT = RepeatWrapping;
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = 8;
       t.needsUpdate = true;
       return t;
     });
-    const floor = prepare(textures.floor);
+    const floor = prepare(floorTex);
     return Object.fromEntries(
       NAMES.map((n) => [n, bakedMaterial(GROUPS[n], n === "floor" ? floor : null, stones, SCALE)]),
     ) as Record<Name, ShaderMaterial>;
-  }, [textures]);
+  }, [floorTex, stoneTex]);
 
   useFrame(() => {
     const g = group.current;
@@ -148,3 +145,5 @@ export function Enfilade() {
 }
 
 [...NAMES, "braziers", "metal"].forEach((n) => useGLTF.preload(url(n, "glb")));
+// start the textures loading with the page, not in the middle of a render
+useTexture.preload(TEXTURES);

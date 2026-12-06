@@ -37,8 +37,8 @@ function makePrint(index: number, src: string | undefined, label: string): Textu
   const hue = hues[index % hues.length];
   const g = ctx.createLinearGradient(0, 0, w * 0.4, h);
   g.addColorStop(0, `hsl(${hue} 45% 62%)`);
-  g.addColorStop(0.55, `hsl(${hue + 18} 38% 34%)`);
-  g.addColorStop(1, `hsl(${hue + 30} 30% 14%)`);
+  g.addColorStop(0.55, `hsl(${hue + 18} 36% 46%)`);
+  g.addColorStop(1, `hsl(${hue + 30} 30% 34%)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   const s = ctx.createRadialGradient(w * 0.68, h * 0.3, 10, w * 0.68, h * 0.3, w * 0.55);

@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import {
+  KEYFRAMES,
   LAST_S,
   OUTRO_FROM,
   POS_CURVE,
@@ -15,6 +16,7 @@ import {
   inEnfilade,
   impact,
   introVisible,
+  progressFromS,
   sFromProgress,
   smooth,
   stopProgress,
@@ -49,7 +51,8 @@ export function CameraRig() {
   const dolly = useRef(0);
 
   useEffect(() => {
-    if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera, __scene: scene });
+    if (process.env.NODE_ENV === "development")
+      Object.assign(window, { __cam: camera, __scene: scene, __progressOf: progressFromS, __keys: KEYFRAMES.map((k) => k.kind) });
   }, [camera, scene]);
 
   useFrame((state, rawDt) => {

@@ -58,7 +58,7 @@ function shadowPhotoMaterial() {
         vec2 sway = vec2(sin(t * 1.7) * 0.012 + sin(t * 4.3) * 0.005, sin(t * 2.3) * 0.006);
         vec2 sp = (p - vec2(0.5, 0.0)) * (1.0 + 0.025 * sin(t * 1.1)) + vec2(0.5, 0.0) + sway + vec2(0.04, 0.0);
         float inside = step(0.0, sp.x) * step(sp.x, 1.0) * step(0.0, sp.y) * step(sp.y, 1.0);
-        float dark = 1.0 - smoothstep(0.12, 0.42, lum(textureLod(uMap, clamp(sp, 0.0, 1.0), 3.5).rgb));
+        float dark = 1.0 - smoothstep(0.05, 0.16, lum(textureLod(uMap, clamp(sp, 0.0, 1.0), 2.5).rgb));
         float edge = smoothstep(0.0, 0.06, sp.x) * smoothstep(1.0, 0.94, sp.x) * smoothstep(0.0, 0.04, sp.y) * smoothstep(1.0, 0.9, sp.y);
         float shadow = dark * edge * inside * (0.78 + 0.08 * sin(t * 9.0)) * (1.0 - uReveal);
 

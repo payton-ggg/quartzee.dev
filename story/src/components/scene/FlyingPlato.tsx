@@ -65,7 +65,7 @@ export function FlyingPlato() {
     tmp.q.setFromAxisAngle(new Vector3(1, 0, 0).applyQuaternion(camera.quaternion), e.x);
     flyQuat.premultiply(tmp.q);
 
-    hallCentre.set(Math.sin(t * 0.21) * 0.25, BASE + 1.55 + Math.sin(t * 0.5) * 0.1, camera.position.z - 4.6 - release * 26);
+    hallCentre.set(0.9 + Math.sin(t * 0.21) * 0.25, BASE + 1.7 + Math.sin(t * 0.5) * 0.1, camera.position.z - 8.5 - release * 26);
     hallQuat.setFromAxisAngle(yaw, Math.sin(t * 0.17) * 0.18);
     flyCentre.lerp(hallCentre, hall);
     flyQuat.slerp(hallQuat, hall);
@@ -82,7 +82,7 @@ export function FlyingPlato() {
     // tunnel, away from the sun) still reads.
     if (light.current) {
       light.current.position.copy(camera.position).addScaledVector(up, 1.5);
-      light.current.intensity = f * MathUtils.lerp(28, 14, hall) * (1 - release);
+      light.current.intensity = f * MathUtils.lerp(28, 5, hall) * (1 - release);
     }
   });
 
