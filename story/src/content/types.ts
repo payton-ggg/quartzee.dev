@@ -7,36 +7,21 @@ export interface Chapter {
   body: string;
   /** Path under /public, e.g. "/photos/sport-1.jpg". Placeholder art if empty. */
   photo?: string;
-  /**
-   * Where the photo floats on the planet: latitude / longitude in degrees.
-   * Longitude 0 faces the sun, so keep it within about ±60° to stay in
-   * daylight. The camera finds its own way to it.
-   */
-  lat: number;
-  lon: number;
 }
 
+/** The places of the ancient city, in the order the camera visits them. */
+export type PlaceId = "agora" | "stoa" | "theatre" | "acropolis";
+
+/** A part of life, told at one place of the city; its chapters stand there. */
 export interface World {
   id: string;
   numeral: string;
   name: string;
   tagline: string;
-  /** World-space centre of the planet */
-  position: [number, number, number];
-  radius: number;
-  /** Look of the monochrome surface */
-  surface: {
-    /** Surface map in public/planets (an equirectangular photo map, grey) */
-    map: string;
-    seed: number;
-    /** Fine procedural relief added for close-ups: 0 = smooth, 1 = rough */
-    craters: number;
-    /** Gas-giant style latitude bands, 0..1 */
-    bands: number;
-    /** Overall brightness of the rock, 0..1 */
-    albedo: number;
-  };
-  ring?: boolean;
+  /** Where in the city it is told (each place once) */
+  place: PlaceId;
+  /** Name of the place, shown under the title */
+  placeName: string;
   chapters: Chapter[];
 }
 

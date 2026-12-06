@@ -15,7 +15,6 @@ import {
   stopProgress,
   tourCaption,
   viewAt,
-  warp,
   worldTitle,
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
@@ -41,7 +40,7 @@ export function CameraRig() {
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
   const started = useRef(false);
-  const audio = useRef({ mood: -1, warping: false });
+  const audio = useRef({ mood: -1 });
   const dolly = useRef(0);
 
   useEffect(() => {
@@ -116,8 +115,8 @@ export function CameraRig() {
       started.current = true;
     } else camera.quaternion.slerp(aim.quaternion, 1 - Math.exp(-3.5 * dt));
 
-    // Wider at speed, and wider still in the warp between worlds.
-    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6) + warp(sv) * 14;
+    // A little wider at speed.
+    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
     camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
     camera.updateProjectionMatrix();
 
@@ -134,12 +133,10 @@ export function CameraRig() {
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
     if (st.sound) {
-      // A bell for each new chapter, a swell of air into each warp, and the
-      // ambient darkens as the story leaves the temple.
+      // A bell for each new chapter, a swell of air as each place comes into
+      // view, and the ambient darkens as night falls.
       if (next.active !== st.active && next.active >= 0) chime(next.active);
-      const warping = warp(sv) > 0.3;
-      if (warping && !audio.current.warping) whoosh();
-      audio.current.warping = warping;
+      if (next.worldTitle !== st.worldTitle && next.worldTitle >= 0) whoosh();
       const mood = Math.round(darkness(sv) * 20) / 20;
       if (mood !== audio.current.mood) setMood(mood);
       audio.current.mood = mood;

@@ -10,9 +10,8 @@ import { Land } from "./Land";
 import { City } from "./City";
 import { Landmarks } from "./Landmarks";
 import { Temple } from "./Temple";
-import { Worlds } from "./Worlds";
+import { Places } from "./Places";
 import { Cosmos } from "./Environment";
-import { Warp } from "./Warp";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
 import { Flash } from "./Flash";
@@ -37,11 +36,10 @@ export default function Experience() {
       <Suspense fallback={null}>
         <Temple />
         <Cosmos />
-        <Worlds />
+        <Places />
         <Tunnel />
         <FlyingPlato />
         <Particles />
-        <Warp />
         <Flash />
       </Suspense>
       <CameraRig />

@@ -1,6 +1,6 @@
 import { STORY } from "./story";
 
-export type { Chapter, TunnelPhoto, World } from "./types";
+export type { Chapter, PlaceId, TunnelPhoto, World } from "./types";
 export { STORY };
 
 export const PERSON = STORY.person;

@@ -1,4 +1,5 @@
-import { MathUtils, Vector2 } from "three";
+import { MathUtils, Vector2, Vector3 } from "three";
+import type { PlaceId } from "@/content/types";
 import { SUNSET_DIR } from "./sun";
 
 /**
@@ -158,3 +159,114 @@ export function buildable(x: number, z: number) {
   if (acropolisMask(x, z) > 0.01 || acropolisMask(x, z - 12) > 0.01) return false;
   return true;
 }
+
+/** Highest ground under a turned rectangle, so a building never floats on a slope. */
+export function baseHeight(cx: number, cz: number, l: number, w: number, turn: number) {
+  let h = -Infinity;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  for (let i = -2; i <= 2; i++) {
+    for (let j = -2; j <= 2; j++) {
+      const u = (i / 2) * (l / 2);
+      const v = (j / 2) * (w / 2);
+      h = Math.max(h, groundHeight(cx + u * c + v * s, cz - u * s + v * c));
+    }
+  }
+  return h;
+}
+
+/** The Parthenon's size, and the floor of its platform. */
+export const PARTHENON = { l: 69.5, w: 30.9, colH: 10.4, steps: 3, rise: 0.55 };
+export const PARTHENON_Y = baseHeight(ACROPOLIS.x, ACROPOLIS.z, PARTHENON.l + 4, PARTHENON.w + 4, ACROPOLIS.turn);
+
+/** The Stoa's turn (its long side runs along z, open to the west) and floor. */
+export const STOA_YAW = Math.PI / 2 + PLACES.stoa.turn;
+export const STOA_DEPTH = 19;
+export const STOA_Y = baseHeight(PLACES.stoa.x, PLACES.stoa.z, PLACES.stoa.length, STOA_DEPTH, STOA_YAW);
+
+/** A point in a building's own frame (x along it, z across) → world. */
+function local(cx: number, cy: number, cz: number, yaw: number, x: number, y: number, z: number) {
+  const c = Math.cos(yaw);
+  const s = Math.sin(yaw);
+  return new Vector3(cx + x * c + z * s, cy + y, cz - x * s + z * c);
+}
+function localDir(yaw: number, x: number, z: number) {
+  return local(0, 0, 0, yaw, x, 0, z).normalize();
+}
+
+/** Where a chapter photo stands and which way it faces. */
+export interface PhotoSpot {
+  pos: Vector3;
+  facing: Vector3;
+}
+
+export interface PlaceFrame {
+  /** What the wide shot looks at */
+  centre: Vector3;
+  /** Where the wide shot is taken from */
+  approach: Vector3;
+  /** Spots for the chapter photos, in reading order */
+  spots: PhotoSpot[];
+}
+
+/** Photo height above its ground: the photos stand on plinths at eye level. */
+export const PHOTO_Y = 4.4;
+
+/** The wide shot and the photo spots of each place. */
+export const PLACE_FRAMES: Record<PlaceId, PlaceFrame> = (() => {
+  const { agora, stoa, theatre } = PLACES;
+  const ground = PLAIN + 0.62;
+
+  // Agora: two stelae on the square, facing the way the camera comes in (from the temple).
+  const toTemple = new Vector3(-agora.x, 0, -agora.z).normalize();
+  const agoraSpots = [new Vector3(-13, 0, 4), new Vector3(12, 0, -8), new Vector3(0, 0, -20)].map((o) => ({
+    pos: new Vector3(agora.x + o.x, ground + PHOTO_Y, agora.z + o.z),
+    facing: toTemple.clone(),
+  }));
+
+  // Stoa: in front of the colonnade, facing the Agora.
+  const stoaFacing = localDir(STOA_YAW, 0, -1);
+  const stoaSpots = [-18, 16, 0].map((x) => ({
+    pos: local(stoa.x, STOA_Y + 0.8 + PHOTO_Y, stoa.z, STOA_YAW, x, 0, -STOA_DEPTH / 2 - 3.5),
+    facing: stoaFacing.clone(),
+  }));
+
+  // Theatre: on the stage in front of the skene, facing the seats.
+  const theatreSpots = [-8, 8, 0].map((x) => ({
+    pos: new Vector3(theatre.x + x, ground + 1.2 + PHOTO_Y, theatre.z + 10.5),
+    facing: new Vector3(0, 0, -1),
+  }));
+
+  // Acropolis: before the west front of the Parthenon.
+  const pFacing = localDir(ACROPOLIS.turn, -1, 0);
+  const pSpots = [8, -8, 0].map((z) => ({
+    pos: local(ACROPOLIS.x, PARTHENON_Y + PARTHENON.steps * PARTHENON.rise + PHOTO_Y, ACROPOLIS.z, ACROPOLIS.turn, -PARTHENON.l / 2 - 9, 0, z),
+    facing: pFacing.clone(),
+  }));
+
+  return {
+    agora: {
+      centre: new Vector3(agora.x, ground, agora.z),
+      approach: new Vector3(agora.x + 40, ground + 38, agora.z + 80),
+      spots: agoraSpots,
+    },
+    stoa: {
+      centre: local(stoa.x, STOA_Y + 5, stoa.z, STOA_YAW, 0, 0, 0),
+      approach: local(stoa.x, STOA_Y + 22, stoa.z, STOA_YAW, 30, 0, -70),
+      spots: stoaSpots,
+    },
+    theatre: {
+      centre: new Vector3(theatre.x, ground + 4, theatre.z + 8),
+      approach: new Vector3(theatre.x + 40, ground + 30, theatre.z - 30),
+      spots: theatreSpots,
+    },
+    acropolis: {
+      centre: new Vector3(ACROPOLIS.x, PARTHENON_Y + 8, ACROPOLIS.z),
+      approach: local(ACROPOLIS.x, PARTHENON_Y + 28, ACROPOLIS.z, ACROPOLIS.turn, -110, 0, 45),
+      spots: pSpots,
+    },
+  };
+})();
+
+/** Where the finale looks at the whole city from. */
+export const OVERVIEW = { pos: new Vector3(170, 190, 60), look: new Vector3(0, PLAIN, -270) };

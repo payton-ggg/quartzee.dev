@@ -7,7 +7,7 @@ import {
   Matrix4,
   Vector2,
 } from "three";
-import { ACROPOLIS, PLACES, PLAIN, groundHeight } from "@/lib/city";
+import { ACROPOLIS, PARTHENON, PARTHENON_Y, PLACES, PLAIN, STOA_DEPTH, STOA_Y, STOA_YAW } from "@/lib/city";
 import {
   block,
   columnMatrices,
@@ -31,29 +31,12 @@ function Columns({ matrices, material }: { matrices: Matrix4[]; material: Materi
   return <instancedMesh ref={ref} args={[geo, material, matrices.length]} castShadow receiveShadow />;
 }
 
-/** Highest ground under a rectangle, so a building never floats on a slope. */
-function baseHeight(cx: number, cz: number, l: number, w: number, turn: number) {
-  let h = -Infinity;
-  const c = Math.cos(turn);
-  const s = Math.sin(turn);
-  for (let i = -2; i <= 2; i++) {
-    for (let j = -2; j <= 2; j++) {
-      const u = (i / 2) * (l / 2);
-      const v = (j / 2) * (w / 2);
-      h = Math.max(h, groundHeight(cx + u * c + v * s, cz - u * s + v * c));
-    }
-  }
-  return h;
-}
-
 /* The Parthenon ------------------------------------------------------ */
-
-const PARTHENON = { l: 69.5, w: 30.9, colH: 10.4, steps: 3, rise: 0.55 };
 
 function Parthenon({ marble }: { marble: Material }) {
   const { l, w, colH } = PARTHENON;
   const turn = ACROPOLIS.turn;
-  const y0 = useMemo(() => baseHeight(ACROPOLIS.x, ACROPOLIS.z, l + 4, w + 4, turn), [l, w, turn]);
+  const y0 = PARTHENON_Y;
   const { body, columns } = useMemo(() => {
     const stepTop = PARTHENON.steps * PARTHENON.rise;
     const top = stepTop + colH;
@@ -83,10 +66,10 @@ function Parthenon({ marble }: { marble: Material }) {
 /* The Stoa ----------------------------------------------------------- */
 
 function Stoa({ marble }: { marble: Material }) {
-  const { x, z, length: L, turn } = PLACES.stoa;
-  const D = 19;
-  const yaw = Math.PI / 2 + turn; // long side along z, open towards the Agora (west)
-  const y0 = useMemo(() => baseHeight(x, z, L, D, yaw), [x, z, L, yaw]);
+  const { x, z, length: L } = PLACES.stoa;
+  const D = STOA_DEPTH;
+  const yaw = STOA_YAW; // long side along z, open towards the Agora (west)
+  const y0 = STOA_Y;
   const { body, columns } = useMemo(() => {
     const h1 = 6.4;
     const h2 = 5.2;
