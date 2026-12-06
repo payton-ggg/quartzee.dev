@@ -1,7 +1,7 @@
 import { Canvas } from "@react-three/fiber";
 import { AdaptiveDpr } from "@react-three/drei";
-import { Bloom, EffectComposer, Noise, Vignette } from "@react-three/postprocessing";
-import { BlendFunction } from "postprocessing";
+import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { Suspense } from "react";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
@@ -9,7 +9,8 @@ import { Sky } from "./Sky";
 import { Land } from "./Land";
 import { City } from "./City";
 import { Landmarks } from "./Landmarks";
-import { Temple } from "./Temple";
+import { Hall } from "./Hall";
+import { Outside } from "./Outside";
 import { Places, hoverPlace } from "./Places";
 import { NightSky } from "./Environment";
 import { FlyingPlato } from "./FlyingPlato";
@@ -32,13 +33,17 @@ export default function Experience() {
       <LoadProgress />
       <Atmosphere />
       <Sky />
-      <Land />
-      <City />
-      <Landmarks />
+      <Outside>
+        <Land />
+        <City />
+        <Landmarks />
+      </Outside>
       <Suspense fallback={null}>
-        <Temple />
+        <Hall />
         <NightSky />
-        <Places />
+        <Outside>
+          <Places />
+        </Outside>
         <Tunnel />
         <FlyingPlato />
         <Particles />
@@ -50,6 +55,8 @@ export default function Experience() {
       {fx && (
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur intensity={0.45} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
+          {/* The baked firelight goes past 1; AgX rolls it off like film */}
+          <ToneMapping mode={ToneMappingMode.AGX} />
           <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.08} />
           <Vignette eskil={false} offset={0.25} darkness={0.55} />
         </EffectComposer>

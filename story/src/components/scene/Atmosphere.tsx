@@ -1,7 +1,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, DirectionalLight, Fog, HemisphereLight, MathUtils, OrthographicCamera, Vector3 } from "three";
-import { darkness, tunnelDark } from "@/lib/path";
+import { darkness, inHall, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { SUN_NOW, SUNSET_DIR, setSunFor } from "@/lib/sun";
 import { groundHeight } from "@/lib/city";
@@ -16,11 +16,13 @@ const GROUND_DAY = new Color("#8a7460");
 const GROUND_NIGHT = new Color("#17140f");
 /** Deep warm shadow inside the tunnel */
 const TUNNEL_DARK = new Color("#0e0c0a");
+/** The night sky through the oculus */
+const HALL_NIGHT = new Color("#03050b");
 const ahead = new Vector3();
 const focus = new Vector3();
 
 /**
- * Sunset in the temple: a low warm sun with long shadows, cool fill in the
+ * Night in the rotunda (its light is baked, see Hall), then sunset: a low warm sun with long shadows, cool fill in the
  * shade, warm haze at the horizon. It turns dark in the tunnel, and night
  * falls over the city: background, haze and lights follow `tunnelDark(s)`
  * and `darkness(s)`.
@@ -52,10 +54,14 @@ export function Atmosphere() {
     };
   }, [scene, bg, fog]);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, gl }) => {
     const s = useStory.getState().s;
     const d = darkness(s);
     const td = tunnelDark(s);
+    // In the rotunda all the light is baked: the sun and the sky fill are
+    // off, and the sun's shadow map is not redrawn (nothing it covers moves).
+    const h = inHall(s);
+    gl.shadowMap.autoUpdate = h < 0.999;
     // The sun sinks and the sky darkens as night falls over the city.
     setSunFor(d);
     setSkyFor(d);
@@ -78,7 +84,7 @@ export function Atmosphere() {
         cam.updateProjectionMatrix();
       }
     }
-    bg.lerpColors(SKY_HORIZON, TUNNEL_DARK, td);
+    bg.lerpColors(SKY_HORIZON, TUNNEL_DARK, td).lerp(HALL_NIGHT, h);
     fog.color.copy(bg);
     // In the tunnel the haze closes in, so the storeys above sink into the
     // dark; in space it opens up so everything is crystal clear.
@@ -88,12 +94,12 @@ export function Atmosphere() {
     // blue, enough to read the city by.
     const day = 1 - MathUtils.smoothstep(d, 0.3, 0.68);
     if (sun.current) {
-      sun.current.intensity = 5.2 * day * (1 - td * 0.85);
+      sun.current.intensity = 5.2 * day * (1 - td * 0.85) * (1 - h);
       sun.current.color.lerpColors(SUN_WARM, SUN_LOW, MathUtils.smoothstep(d, 0, 0.5));
     }
     if (hemi.current) {
       const n = MathUtils.smoothstep(d, 0.2, 0.9);
-      hemi.current.intensity = MathUtils.lerp(1.7, 0.75, n) * (1 - td * 0.8);
+      hemi.current.intensity = MathUtils.lerp(1.7, 0.75, n) * (1 - td * 0.8) * (1 - h * 0.94);
       hemi.current.color.lerpColors(HEMI_DAY, HEMI_NIGHT, n);
       hemi.current.groundColor.lerpColors(GROUND_DAY, GROUND_NIGHT, n);
     }
