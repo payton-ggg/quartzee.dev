@@ -1,7 +1,6 @@
 import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
 import { Cursor } from "./Cursor";
 import { FlyTo } from "./FlyTo";
-import { MapLabels } from "./MapLabels";
 import { Preloader } from "./Preloader";
 import { ProgressCount } from "./ProgressCount";
 import { Reveal } from "./Reveal";
@@ -20,7 +19,7 @@ export function Hud() {
           <span>story</span>
         </FlyTo>
         <nav className="hud-links">
-          <FlyTo to="overview">Map</FlyTo>
+          <FlyTo to="end">Exit</FlyTo>
           <a href={PERSON.mainSite}>{hostOf(PERSON.mainSite)} ↗</a>
         </nav>
       </header>
@@ -77,7 +76,7 @@ export function Hud() {
       {WORLDS.map((world, w) => (
         <section key={world.id} className="world-title" data-world-title={w} aria-hidden>
           <span className="numeral">
-            {world.numeral} · {world.placeName}
+            {world.numeral} · {world.hallName}
           </span>
           <span className="name">
             <Reveal text={world.name.toUpperCase()} by="char" />
@@ -88,7 +87,6 @@ export function Hud() {
         </section>
       ))}
 
-      <MapLabels />
       <section className="outro">
         <p className="kicker">{COPY.outro.kicker}</p>
         <h2 className="outro-title">

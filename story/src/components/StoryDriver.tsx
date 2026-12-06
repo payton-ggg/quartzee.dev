@@ -10,7 +10,7 @@ import { useStory } from "@/lib/store";
  * <html> so the server-rendered HUD can react with plain CSS:
  *
  * - data-theme="light|dark"   sunlit temple → dark tunnel and night city
- * - data-intro / data-bridge / data-overview   which overlay is shown
+ * - data-intro / data-bridge / data-outro      which overlay is shown
  * - --progress                0..1, for the progress bar
  * - .is-active on [data-chapter="n"]           the current chapter
  * - .is-on on [data-world-title="n"]           the world title frame
@@ -52,7 +52,7 @@ export function StoryDriver() {
       if (st.dark !== prev?.dark) root.dataset.theme = st.dark ? "dark" : "light";
       if (st.intro !== prev?.intro) root.toggleAttribute("data-intro", st.intro);
       if (st.bridge !== prev?.bridge) root.toggleAttribute("data-bridge", st.bridge);
-      if (st.overview !== prev?.overview) root.toggleAttribute("data-overview", st.overview);
+      if (st.outro !== prev?.outro) root.toggleAttribute("data-outro", st.outro);
       if (st.caption !== prev?.caption) {
         root.querySelectorAll<HTMLElement>("[data-caption]").forEach((el) => {
           el.classList.toggle("is-on", Number(el.dataset.caption) === st.caption);

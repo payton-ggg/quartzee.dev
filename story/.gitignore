@@ -42,9 +42,11 @@ next-env.d.ts
 
 # local preview screenshots
 /shots/
-blender/tex/
-blender/models/
-blender/out/
+blender/tex
+blender/models
+blender/out
+blender/dl
+blender/node_modules
 blender/*.blend*
 blender/render_*.png
 blender/__pycache__/

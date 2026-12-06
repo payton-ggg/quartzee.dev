@@ -18,7 +18,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TUNNEL_PHOTOS } from "@/content";
-import { scatter, smooth, tunnelBuild, tunnelDark } from "@/lib/path";
+import { smooth, tunnelBuild, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { TUNNEL } from "@/lib/temple";
 import { statueMarble, withRim } from "./marble";
@@ -130,7 +130,7 @@ export function Tunnel() {
   useFrame(({ camera }) => {
     const s = useStory.getState().s;
     const build = tunnelBuild(s);
-    const e = scatter(s) ** 2; // ease-in: the storeys start slowly, then fly
+    const e = 0; // ease-in: the storeys start slowly, then fly
     const g = group.current;
     if (!g) return;
     g.visible = build > 0.001 && e < 0.999;

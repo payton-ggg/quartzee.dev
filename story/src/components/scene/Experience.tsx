@@ -5,14 +5,12 @@ import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { Suspense } from "react";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
-import { Sky } from "./Sky";
-import { Land } from "./Land";
-import { City } from "./City";
-import { Landmarks } from "./Landmarks";
 import { Hall } from "./Hall";
 import { Outside } from "./Outside";
-import { Places, hoverPlace } from "./Places";
-import { NightSky } from "./Environment";
+import { InEnfilade } from "./InEnfilade";
+import { Enfilade } from "./Enfilade";
+import { Niches } from "./Niches";
+import { Dawn } from "./Dawn";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
 import { Flash } from "./Flash";
@@ -24,30 +22,25 @@ export default function Experience() {
   return (
     <Canvas
       className="!fixed inset-0"
-      shadows
       dpr={[1, 1.75]}
       camera={{ fov: 50, near: 0.1, far: 8000, position: [0, 2.6, 24] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
-      onPointerMissed={() => hoverPlace(null)}
     >
       <LoadProgress />
       <Atmosphere />
-      <Sky />
-      <Outside>
-        <Land />
-        <City />
-        <Landmarks />
-      </Outside>
       <Suspense fallback={null}>
         <Hall />
-        <NightSky />
         <Outside>
-          <Places />
+          <Tunnel />
+          <Enfilade />
+          <InEnfilade>
+            <Niches />
+          </InEnfilade>
         </Outside>
-        <Tunnel />
         <FlyingPlato />
         <Particles />
         <Flash />
+        <Dawn />
         <Ready />
       </Suspense>
       <CameraRig />

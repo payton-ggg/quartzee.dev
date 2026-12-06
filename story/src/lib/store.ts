@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type Lenis from "lenis";
-import { LAST_S, chapterStationS, progressFromS } from "./path";
+import { S_DOORS, chapterStationS, progressFromS } from "./path";
 
 interface StoryState {
   /** Raw scroll progress, 0..1 (written by the scroll driver) */
@@ -13,7 +13,7 @@ interface StoryState {
   bridge: boolean;
   /** Past the ascent: UI switches to the dark theme */
   dark: boolean;
-  overview: boolean;
+  outro: boolean;
   /** Temple tour caption on screen, -1 for none */
   caption: number;
   /** World whose title frame is shown, -1 for none */
@@ -35,7 +35,7 @@ export const useStory = create<StoryState>(() => ({
   intro: true,
   bridge: false,
   dark: false,
-  overview: false,
+  outro: false,
   worldTitle: -1,
   caption: -1,
   sound: false,
@@ -55,8 +55,8 @@ export function flyToChapter(g: number) {
   scrollToProgress(progressFromS(chapterStationS(g)));
 }
 
-export function flyToOverview() {
-  scrollToProgress(progressFromS(LAST_S));
+export function flyToEnd() {
+  scrollToProgress(progressFromS(S_DOORS));
 }
 
 export function flyToStart() {

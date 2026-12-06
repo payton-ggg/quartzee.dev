@@ -1,16 +1,13 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TEMPLE, TUNNEL, statue } from "./temple";
-import { OVERVIEW, PLACE_FRAMES } from "./city";
+import { BUST_FOCUS, TEMPLE, statue } from "./temple";
+import { BASE, BUSINESS, EXIT, EYE, HALLS, nichesOf } from "./enfilade";
 
 export const UP = new Vector3(0, 1, 0);
 
-export function placeOf(w: World) {
-  return PLACE_FRAMES[w.place];
-}
-
-export function chapterSpot(w: World, c: Chapter) {
-  return placeOf(w).spots[w.chapters.indexOf(c)];
+/** The niche a chapter's photo stands in. */
+export function chapterNiche(w: World, c: Chapter) {
+  return nichesOf(w.hall)[w.chapters.indexOf(c)];
 }
 
 /** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
@@ -30,12 +27,12 @@ export type KeyframeKind =
   | "liftoff"
   | "tunnel"
   | "exit"
-  | "sky"
+  | "rise"
   | "approach"
   | "chapterA"
   | "chapterB"
-  | "depart"
-  | "overview";
+  | "doors"
+  | "dawn";
 
 export interface Keyframe {
   kind: KeyframeKind;
@@ -140,52 +137,53 @@ function buildKeyframes(): Keyframe[] {
     v: 1.25,
     w: 2.3,
   });
-  // The top of the tunnel: it bursts apart and the city lies below in the dusk.
+  // The top of the colonnade opens into the floor of the first hall: the
+  // camera rises out of the well, tipping forward to look down the halls.
   kf.push({
     kind: "exit",
-    // Tipping forwards as it comes out, so the horizon swings into view.
-    pos: new Vector3(0, TUNNEL.top - 4, 0.2),
-    look: new Vector3(0, TUNNEL.top + 20, -60),
+    pos: new Vector3(0, BASE - 7, 0.2),
+    look: new Vector3(0, BASE + 12, -3),
     roll: 0.3,
     v: 1.0,
-    w: 1.1,
+    w: 1.2,
   });
-  const firstPlace = placeOf(WORLDS[0]).centre;
   kf.push({
-    kind: "sky",
-    pos: new Vector3(0, TUNNEL.top + 24, -30),
-    look: firstPlace.clone(),
+    kind: "rise",
+    pos: new Vector3(0, BASE + EYE + 0.5, 0.4),
+    look: new Vector3(0, BASE + EYE + 1.6, -14),
     roll: 0,
-    v: 0.8,
-    w: 1.6,
+    v: 0.55,
+    w: 1.3,
   });
 
-  // Act III: the city
-  let prevPos = kf[kf.length - 1].pos.clone();
+  // Act III: the halls, one part of life each. In each, a wide look down the
+  // hall as its title comes up, then a stop square on to each chapter's niche:
+  // the photo on the left of the frame, its text on the right.
+  const along = new Vector3(0, 0, -1);
   WORLDS.forEach((world, w) => {
-    const place = placeOf(world);
+    const hall = HALLS[world.hall];
+    const entry = world.hall === "sport" ? -4.5 : hall.z0 - 1.2;
+    const end = world.hall === "business" ? EXIT.z : hall.z1;
     kf.push({
       kind: "approach",
-      pos: place.approach.clone(),
-      look: place.centre.clone(),
+      pos: new Vector3(0, BASE + EYE, entry),
+      look: new Vector3(0, BASE + EYE + 0.4, end),
       roll: 0,
-      v: 0.7,
+      v: 0.6,
       w: 1.4,
       world: w,
     });
-
-    world.chapters.forEach((chapter) => {
+    const niches = nichesOf(world.hall);
+    world.chapters.forEach((chapter, i) => {
       const g = CHAPTERS.findIndex((x) => x.chapter.id === chapter.id);
-      const { pos: photo, facing } = chapterSpot(world, chapter);
-      const right = new Vector3().crossVectors(facing, UP).normalize().negate();
-      // A stop square on to the photo, level, the photo on the left and its
-      // text on the right; then a slow drift closer and past it.
-      const a = photo.clone().addScaledVector(facing, 8.5);
-      const b = photo.clone().addScaledVector(facing, 6).addScaledVector(right, 3.2);
+      const n = niches[i];
+      const dist = Math.min(4.6, hall.w - 1.4);
+      const a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
+      const b = n.face.clone().addScaledVector(n.normal, dist * 0.8).addScaledVector(along, 1.6).setY(BASE + EYE + 0.1);
       kf.push({
         kind: "chapterA",
         pos: a,
-        look: offsetLook(a, photo, 2.4),
+        look: offsetLook(a, n.back, 1.15),
         roll: 0,
         v: 0.06,
         w: 1.5,
@@ -196,30 +194,31 @@ function buildKeyframes(): Keyframe[] {
       kf.push({
         kind: "chapterB",
         pos: b,
-        look: offsetLook(b, photo, 1.8),
+        look: offsetLook(b, n.back, 0.9).addScaledVector(along, 1.2),
         roll: 0,
         v: 0.5,
         w: 1.3,
         chapter: g,
         world: w,
       });
-      prevPos = b;
     });
   });
 
-  // Finale
+  // Finale: the doors at the end swing open onto the dawn, and the camera
+  // walks out into the light.
   kf.push({
-    kind: "depart",
-    pos: prevPos.clone().add(new Vector3(30, 60, 70)),
-    look: OVERVIEW.look.clone(),
+    kind: "doors",
+    pos: new Vector3(0, BASE + EYE, BUSINESS.centre.z + 2.5),
+    look: new Vector3(0, BASE + EYE + 0.5, EXIT.z - 10),
     roll: 0,
-    v: 0.9,
-    w: 1.4,
+    v: 0.08,
+    w: 1.8,
+    hold: HOLD,
   });
   kf.push({
-    kind: "overview",
-    pos: OVERVIEW.pos.clone(),
-    look: OVERVIEW.look.clone(),
+    kind: "dawn",
+    pos: new Vector3(0, BASE + EYE + 0.3, EXIT.z - 4),
+    look: new Vector3(0, BASE + EYE + 1.2, EXIT.z - 40),
     roll: 0,
     v: 0,
     w: 0,
@@ -328,7 +327,8 @@ export const S_SHATTER = indexOf("shatter");
 export const S_LIFTOFF = indexOf("liftoff");
 export const S_TUNNEL = indexOf("tunnel");
 export const S_EXIT = indexOf("exit");
-export const S_SKY = indexOf("sky");
+export const S_RISE = indexOf("rise");
+export const S_DOORS = indexOf("doors");
 
 export const CHAPTER_KEYS = CHAPTERS.map((_, g) => ({
   a: KEYFRAMES.findIndex((k) => k.chapter === g && k.kind === "chapterA"),
@@ -340,12 +340,19 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Nightfall: 0 = the sunset over the temple, 1 = night over the city. Dusk
- * deepens place by place as the camera goes through the city.
- */
-export function darkness(s: number) {
-  return smooth(S_SKY - 0.2, LAST_S - 0.6, s);
+/** 0 below the halls, 1 once the camera is coming up into them. */
+export function inEnfilade(s: number) {
+  return smooth(S_EXIT - 0.35, S_EXIT + 0.05, s);
+}
+
+/** The doors at the end of the halls: 0 shut, 1 wide open onto the dawn. */
+export function doorsOpen(s: number) {
+  return smooth(S_DOORS - 0.6, S_DOORS, s);
+}
+
+/** The light of the dawn filling the screen as the camera walks out (0..1). */
+export function dawnLight(s: number) {
+  return smooth(S_DOORS - 0.3, LAST_S, s);
 }
 
 /**
@@ -358,7 +365,7 @@ export function inHall(s: number) {
 
 /** The tunnel dims as it rises, so only the light at its end is bright (0..1). */
 export function tunnelDark(s: number) {
-  return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.15, S_EXIT + 0.35, s));
+  return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.2, S_RISE, s));
 }
 
 export function flash(s: number) {
@@ -392,11 +399,6 @@ export function flight(s: number) {
 /** How far the tunnel has built itself up from the temple (0..1). */
 export function tunnelBuild(s: number) {
   return smooth(S_SHATTER - 0.2, S_LIFTOFF + 0.3, s);
-}
-
-/** 0 = tunnel standing, 1 = its storeys blown apart into space. */
-export function scatter(s: number) {
-  return smooth(S_EXIT - 0.15, S_SKY + 0.1, s);
 }
 
 export function introVisible(s: number) {
@@ -435,4 +437,18 @@ export function chapterStationS(g: number) {
   return CHAPTER_KEYS[g].a;
 }
 
-export const OVERVIEW_FROM = LAST_S - 0.25;
+/**
+ * A chapter's photo develops out of its shadow while the camera holds at
+ * its niche: 0 = only the shadow on the wall, 1 = the photo. It follows the
+ * scroll through the stop, so scrolling develops it.
+ */
+export function photoReveal(g: number, s: number, progress: number) {
+  const a = CHAPTER_KEYS[g].a;
+  if (s < a - 0.001) return 0;
+  if (s > a + 0.001) return 1;
+  const stop = STOPS.find((x) => progress >= x.from && progress <= x.to);
+  return stop ? smooth(0.12, 0.62, (progress - stop.from) / (stop.to - stop.from)) : 1;
+}
+
+/** From here on the closing words are on screen. */
+export const OUTRO_FROM = S_DOORS - 0.15;

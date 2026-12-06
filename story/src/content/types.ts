@@ -8,19 +8,19 @@ export interface Chapter {
   photo?: string;
 }
 
-/** The places of the ancient city, in the order the camera visits them. */
-export type PlaceId = "agora" | "stoa" | "theatre" | "acropolis";
+/** The halls of the museum, in the order the camera walks through them. */
+export type HallId = "sport" | "school" | "code" | "business";
 
-/** A part of life, told at one place of the city; its chapters stand there. */
+/** A part of life, told in one hall of the museum; its chapters stand in the hall's niches. */
 export interface World {
   id: string;
   numeral: string;
   name: string;
   tagline: string;
-  /** Where in the city it is told (each place once) */
-  place: PlaceId;
-  /** Name of the place, shown under the title */
-  placeName: string;
+  /** The hall it is told in (each hall once; sport and school have two niches, code two, business one) */
+  hall: HallId;
+  /** Name of the hall, shown with the title */
+  hallName: string;
   chapters: Chapter[];
 }
 

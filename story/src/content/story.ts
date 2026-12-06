@@ -19,9 +19,9 @@ export const STORY: StoryContent = {
   site: {
     url: "https://story.platon.best",
     name: "Platon — Story",
-    title: "Platon — from the temple to the city",
+    title: "Platon — a night in the museum",
     description:
-      "The life of Platon as an interactive 3D journey: from a marble temple at sunset, through a colonnade, down into an ancient city at nightfall, where every place is a part of life — sport, school, code and business.",
+      "The life of Platon as an interactive 3D journey through a museum at night: from the rotunda of the philosophers, up a colonnade, through four firelit halls — sport, school, code and business — and out into the dawn.",
     keywords: [
       "Platon",
       "portfolio",
@@ -54,7 +54,7 @@ export const STORY: StoryContent = {
 
   copy: {
     intro: {
-      kicker: "A life, told from the temple to the city",
+      kicker: "A life, told in a museum at night",
       subtitle: "named after the philosopher",
       hint: "Scroll",
     },
@@ -89,18 +89,18 @@ export const STORY: StoryContent = {
       },
     ],
     outro: {
-      kicker: "Night over the city",
-      title: "The map of a life",
-      subtitle: "choose a place to return to it",
+      kicker: "Out of the cave",
+      title: "Into the light",
+      subtitle: "the story goes on today",
       cta: "Back to today — platon.best",
     },
-    ogTagline: "From the temple to the city",
+    ogTagline: "A night in the museum",
   },
 
   /**
-   * A part of life = a place in the ancient city, chapter = a photo there
-   * (two fit each place). The camera visits the places in this order:
-   * Agora, Stoa, theatre, Acropolis.
+   * A part of life = a hall of the museum, chapter = a photo in one of its
+   * niches. The halls come in this order: the Gallery (two niches), the
+   * Library (two), the Hall of Windows (two), the Treasury (one).
    */
   worlds: [
     {
@@ -108,8 +108,8 @@ export const STORY: StoryContent = {
       numeral: "I",
       name: "Sport",
       tagline: "discipline, body, will",
-      place: "agora",
-      placeName: "The Agora",
+      hall: "sport",
+      hallName: "The Gallery",
       chapters: [
         {
           id: "sport-1",
@@ -130,8 +130,8 @@ export const STORY: StoryContent = {
       numeral: "II",
       name: "School",
       tagline: "the academy",
-      place: "stoa",
-      placeName: "The Stoa",
+      hall: "school",
+      hallName: "The Library",
       chapters: [
         {
           id: "school-1",
@@ -152,8 +152,8 @@ export const STORY: StoryContent = {
       numeral: "III",
       name: "Code",
       tagline: "learning to speak to machines",
-      place: "theatre",
-      placeName: "The Theatre",
+      hall: "code",
+      hallName: "The Hall of Windows",
       chapters: [
         {
           id: "code-1",
@@ -174,8 +174,8 @@ export const STORY: StoryContent = {
       numeral: "IV",
       name: "Business",
       tagline: "trade and risk",
-      place: "acropolis",
-      placeName: "The Acropolis",
+      hall: "business",
+      hallName: "The Treasury",
       chapters: [
         {
           id: "business-1",

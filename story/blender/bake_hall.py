@@ -23,11 +23,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 256
 VSAMPLES = 512  # per-vertex bakes are cheap: many samples, little noise
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
-OUT = os.path.join(HERE, "out")
+SCENE = os.environ.get("SCENE", "hall")   # hall: the rotunda; halls: the enfilade
+OUT = os.path.join(HERE, "out") if SCENE == "hall" else os.path.join(HERE, "out", SCENE)
 os.makedirs(OUT, exist_ok=True)
 
 sys.argv = ["build_hall.py", "build", "1"]
-exec(open(os.path.join(HERE, "build_hall.py")).read())  # noqa: S102 - our own scene script
+exec(open(os.path.join(HERE, f"build_{SCENE}.py")).read())  # noqa: S102 - our own scene script
 
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
@@ -50,6 +51,17 @@ GROUPS = {
     "braziers": ("combined", 1024, 1.0),
     "statues": ("vertex", 0, 0.6),
 }
+if SCENE == "halls":
+    #   plain: geometry only, lit live on the site (metal)
+    GROUPS = {
+        "room": ("vroom", 0, 1.0),
+        "floor": ("combined", 4096, 1.0),
+        "columns": ("vlight", 0, 1.0),
+        "props": ("vertex", 0, 1.0),
+        "statues": ("vertex", 0, 0.6),
+        "braziers": ("plain", 0, 1.0),
+        "metal": ("plain", 0, 1.0),
+    }
 # material → id of the tiling texture the site paints it with (see Hall.tsx)
 MATERIAL_ID = {"travertine": 0, "plaster": 1, "grey_marble": 2, "beyond": 3, "travertine_col": 4}
 # per-vertex light is stored / this (16-bit), it can run hotter than the maps
@@ -61,6 +73,8 @@ RANGE = 4.0
 def group_of(o):
     if o.type != "MESH":
         return None
+    if SCENE == "halls":
+        return halls_group_of(o)
     n = o.name
     m = o.get("model")
     if m == "plato":
@@ -80,6 +94,41 @@ def group_of(o):
     if n.startswith(("drum", "entablature", "dome", "passage_wall", "passage_ceiling", "plinth", "beyond")):
         return "room"
     return None
+
+
+def halls_group_of(o):
+    n = o.name.split(".")[0]
+    m = o.get("model")
+    if m == "column":
+        return "columns"
+    if m in STATUES:
+        return "statues"
+    if n.endswith("_floor") or n in ("biz_disc", "terrace"):
+        return "floor"
+    if n in ("case", "shelf", "upright", "scroll", "table", "table_leg", "candle"):
+        return "props"
+    if n.startswith("brazier"):
+        return "braziers"
+    if n in ("dome_rib", "well_rail", "biz_ring"):
+        return "metal"
+    if n in ("embers", "flame", "door_leaf", "dawn", "haze") or n.endswith("_cut"):
+        return None
+    return "room"
+
+
+def facing_void(bm, ob):
+    """Faces whose front looks out into nothing (the outsides of the walls, the
+    tops of the ceilings): no one ever sees them, so they need no light."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    mw = ob.matrix_world
+    out = []
+    for f in bm.faces:
+        c = mw @ f.calc_center_median()
+        nrm = (mw.to_3x3() @ f.normal).normalized()
+        hit = scene.ray_cast(dg, c + nrm * 0.02, nrm, distance=200)[0]
+        if not hit:
+            out.append(f)
+    return out
 
 
 # ------------------------------------------------------------------ data for the site
@@ -112,7 +161,35 @@ def info():
 
 
 
-HALL_INFO = info()  # before the groups are joined away
+def halls_info():
+    fires = [{"pos": site(o.location), "color": [round(c, 3) for c in o.data.color]}
+             for o in bpy.data.objects if o.type == "LIGHT" and o.name.startswith("fire")]
+    candles = [site(o.location) for o in bpy.data.objects if o.type == "LIGHT" and o.name.startswith("candle")]
+    statues = [{"model": o["model"], "pos": site(o.location), "yaw": round(o.rotation_euler.z, 4)}
+               for o in bpy.data.objects if o.get("model") in STATUES]
+    chapters = []
+    for hall, side, y in CHAPTERS:
+        x_face = side * (HALLS[hall]["w"] / 2) if hall != "business" else BIZ_R
+        yy = y if hall != "business" else BIZ_C
+        back = x_face + side * NICHE_D
+        chapters.append({"hall": hall, "back": site((back, yy, NICHE_SILL + NICHE_H / 2 - 0.25)),
+                         "face": site((x_face, yy, NICHE_SILL + NICHE_H / 2 - 0.25)),
+                         "normal": [-side, 0, 0], "w": NICHE_W, "h": NICHE_H, "sill": NICHE_SILL})
+    doors = [site(o.location) for o in bpy.data.objects if o.name.startswith("door_leaf")]
+    return {
+        "halls": {k: {"z0": round(-v["y0"], 4), "z1": round(-v["y1"], 4), "w": v["w"], "h": v["h"]}
+                  for k, v in HALLS.items()},
+        "well": WELL, "business": {"centre": site((0, BIZ_C, 0)), "r": BIZ_R, "h": BIZ_H},
+        "exit": site((0, EXIT_Y, 0)), "door": {"w": 4.4, "h": 6.0, "leaves": doors},
+        "fires": fires, "candles": candles, "statues": statues, "chapters": chapters,
+        "range": RANGE, "vrange": VRANGE,
+    }
+
+
+HALL_INFO = info() if SCENE == "hall" else halls_info()  # before the groups are joined away
+for name in ("dawn",):
+    if name in bpy.data.objects:
+        bpy.data.objects.remove(bpy.data.objects[name])
 
 # volumes don't bake; the site fakes the haze and the beam
 for name in ("haze", "beam"):
@@ -298,7 +375,7 @@ def export(ob, group, how):
         filepath=os.path.join(OUT, f"{group}.glb"),
         use_selection=True,
         export_materials="NONE",
-        export_normals=how in ("light", "vlight", "vroom"),  # the site's tiling needs them
+        export_normals=how in ("light", "vlight", "vroom", "plain"),  # the site's tiling needs them
         export_texcoords=how in ("light", "planar", "combined"),
         export_vertex_color="ACTIVE" if how in ("light", "vlight", "vroom", "vertex") else "NONE",
         export_yup=True,
@@ -325,6 +402,18 @@ for group, (how, res, dec) in GROUPS.items():
         continue
     print(f"== {group} ({how})", flush=True)
     ob = join_group(group)
+    if how == "plain":
+        export(ob, group, how)
+        print(f"   done {group}", flush=True)
+        continue
+    if SCENE == "halls" and group in ("room", "floor"):
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        dead = facing_void(bm, ob)
+        bmesh.ops.delete(bm, geom=dead, context="FACES")
+        bm.to_mesh(ob.data)
+        bm.free()
+        print(f"   dropped {len(dead)} faces facing the void", flush=True)
     if how in ("vertex", "vlight"):
         # the scans come in as loose triangles: weld them first, or the
         # decimation pulls each triangle in on its own and opens gaps
@@ -345,7 +434,7 @@ for group, (how, res, dec) in GROUPS.items():
         # vertex every 25 cm to carry the light
         bm = bmesh.new()
         bm.from_mesh(ob.data)
-        if how == "vroom":
+        if how == "vroom" and SCENE == "hall":
             # the outsides of the drum and the dome are never seen: drop them
             def outside(f):
                 c = f.calc_center_median()
@@ -390,6 +479,6 @@ for group, (how, res, dec) in GROUPS.items():
     print(f"   done {group}", flush=True)
 
 
-with open(os.path.join(OUT, "hall.json"), "w") as f:
+with open(os.path.join(OUT, f"{SCENE}.json"), "w") as f:
     json.dump(HALL_INFO, f, indent=1)
 print("all done", flush=True)
