@@ -25,6 +25,7 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
+BUILD = SHOT == "build"   # the scene for the bake: doors shut, no dawn light
 T = 1.2            # wall thickness
 WELL = 3.0         # radius of the opening the colonnade comes up through
 DOOR_W, DOOR_H = 3.4, 5.4
@@ -280,8 +281,10 @@ def build_school():
         lo = link(bpy.data.objects.new("candle", lamp))
         lo.location = (0.3 * (1 if k % 2 else -1), yy, 1.15)
         FLAMES.append(lo)
-    top = plinth((0, d["y1"] - 1.6, 0), 0.7, 1.4)
-    import_model("aristotle", 0.95, (0, d["y1"] - 1.6, top), 180)
+    # the student, by the way out, turned to the reader coming in
+    x = -(d["w"] / 2 - 1.3)
+    top = plinth((x, d["y1"] - 1.8, 0), 0.7, 1.4)
+    import_model("aristotle", 0.95, (x, d["y1"] - 1.8, top), 225)
     skirting("school")
     return walls
 
@@ -314,7 +317,7 @@ def build_code():
     skirting("code")
     moon = bpy.data.lights.new("code_moon", "SUN")
     moon.color = COLD
-    moon.energy = 6.0
+    moon.energy = 10.0
     moon.angle = math.radians(1.5)
     mo = link(bpy.data.objects.new("code_moon", moon))
     mo.rotation_euler = Vector((0.9, 0.15, -0.55)).to_track_quat("-Z", "Y").to_euler()
@@ -369,6 +372,7 @@ def build_business():
     dome.location = (0, c, 0)
     sol = dome.modifiers.new("solid", "SOLIDIFY")
     sol.thickness = 0.5
+    sol.offset = 1
     for k in range(16):
         ang = 2 * math.pi * k / 16
         bmr = bmesh.new()
@@ -390,9 +394,13 @@ def build_business():
     for side in (-1, 1):
         box("passage", (T, 2.4, DOOR_H + 0.6), (side * (DOOR_W / 2 + T / 2), c - BIZ_R - 0.2, (DOOR_H + 0.6) / 2), M_WALL)
     box("passage_top", (DOOR_W + 2 * T, 2.4, 0.6), (0, c - BIZ_R - 0.2, DOOR_H + 0.3), M_WALL)
+    # the doors: shut for the bake (the site swings them open in the finale), open for a still
     for side in (-1, 1):
-        door = box("door_leaf", (2.3, 0.15, 5.8), (side * 3.4, c + BIZ_R + 0.9, 2.9), M_BRONZE, bevel=0.02)
-        door.rotation_euler = (0, 0, side * 1.15)
+        if BUILD:
+            box("door_leaf", (2.2, 0.15, 6.0), (side * 1.1, c + BIZ_R + T / 2, 3.0), M_BRONZE)
+        else:
+            door = box("door_leaf", (2.3, 0.15, 5.8), (side * 3.4, c + BIZ_R + 0.9, 2.9), M_BRONZE, bevel=0.02)
+            door.rotation_euler = (0, 0, side * 1.15)
     return drum
 
 
@@ -401,6 +409,8 @@ def dawn():
     y = EXIT_Y + 4
     box("dawn", (30, 0.2, 18), (0, y, 7), M_DAWN)
     box("terrace", (8, 6, 0.4), (0, EXIT_Y + 1.5, -0.2), M_INLAY)
+    if BUILD:
+        return
     lamp = bpy.data.lights.new("dawn_light", "AREA")
     lamp.shape = "RECTANGLE"
     lamp.size, lamp.size_y = 4.4, 6.0
