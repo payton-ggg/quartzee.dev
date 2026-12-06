@@ -97,7 +97,6 @@ type Bake = {
 const GROUPS = {
   room: { light: "vertex", stone: "by-face" },
   columns: { light: "vertex", stone: 4 },
-  frieze: { light: "vertex", stone: "baked" },
   statues: { light: "vertex", stone: "baked", shade: true },
 } satisfies Record<string, Bake>;
 type Group_ = keyof typeof GROUPS;
@@ -142,7 +141,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uFires: { value: FIRES },
     },
     vertexColors: bake.light === "vertex" || bake.stone === "by-face",
-    // the decimated scans have some triangles wound the wrong way round
+    // the scans (statues, frieze) are open skins, not all wound the same way
     side: bake.shade ? DoubleSide : FrontSide,
     vertexShader: /* glsl */ `
       varying vec2 vUv;

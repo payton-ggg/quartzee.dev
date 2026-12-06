@@ -79,7 +79,6 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | thalia.glb | [Statue of the Muse Thalia](https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606) | Oneironauticus | CC BY 4.0 |
 | caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
 | column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
-| hall/frieze (baked) | [Cavalcade – Parthenon Marbles](https://sketchfab.com/3d-models/ad5cebb387134ff6b73a7697294a3149) | danielpett | CC BY 4.0 |
 
 The stone of the hall is from [Poly Haven](https://polyhaven.com) (`marble_01`,
 `beige_wall_001`, `floor_tiles_02`; CC0).
