@@ -6,6 +6,7 @@ import {
   BufferGeometry,
   DirectionalLight,
   DoubleSide,
+  FrontSide,
   Float32BufferAttribute,
   Group,
   HemisphereLight,
@@ -87,12 +88,17 @@ function prepare(tex: Texture) {
  *   one, at the same scale, as in Blender, so the stone stays crisp however
  *   close the camera comes, while the light only has to be smooth.
  */
-type Bake = { light: "map" | "vertex"; stone: "baked" | "by-face" | number };
+type Bake = {
+  light: "map" | "vertex";
+  stone: "baked" | "by-face" | number;
+  /** Shade the form live from the fires (the baked light is only the broad light) */
+  shade?: boolean;
+};
 const GROUPS = {
   room: { light: "vertex", stone: "by-face" },
   columns: { light: "vertex", stone: 4 },
   frieze: { light: "vertex", stone: "baked" },
-  statues: { light: "vertex", stone: "baked" },
+  statues: { light: "vertex", stone: "baked", shade: true },
 } satisfies Record<string, Bake>;
 type Group_ = keyof typeof GROUPS;
 const NAMES = Object.keys(GROUPS) as Group_[];
@@ -124,6 +130,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
   if (bake.light === "map") defines.LIGHT_MAP = "";
   if (bake.stone === "by-face") defines.STONE_BY_FACE = "";
   else if (typeof bake.stone === "number") defines.STONE_ID = bake.stone.toFixed(1);
+  if (bake.shade) defines.FIRE_SHADE = "";
   return new ShaderMaterial({
     defines,
     uniforms: {
@@ -132,8 +139,11 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uFlicker: flicker,
       uStone0: { value: stones[0] },
       uStone1: { value: stones[1] },
+      uFires: { value: FIRES },
     },
     vertexColors: bake.light === "vertex" || bake.stone === "by-face",
+    // the decimated scans have some triangles wound the wrong way round
+    side: bake.shade ? DoubleSide : FrontSide,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       varying vec4 vColor;
@@ -155,6 +165,9 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uniform sampler2D uLightMap;
       uniform float uRange;
       uniform float uFlicker;
+      #ifdef FIRE_SHADE
+        uniform vec3 uFires[${FIRES.length}];
+      #endif
       varying vec2 vUv;
       varying vec4 vColor;
       varying vec3 vWorld;
@@ -174,6 +187,22 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
           c = s.r < 0.0 ? vec3(1.0, 0.5, 0.22) * 0.18 : light * s;
         #elif defined(STONE_ID)
           c = light * stone(STONE_ID, vWorld, normalize(vNormalW));
+        #endif
+        #ifdef FIRE_SHADE
+          // the form, from the fires: each lights the side that faces it,
+          // the near ones most; the baked light sets how bright it all is
+          vec3 n = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);
+          float lit = 0.0, sum = 0.0;
+          for (int i = 0; i < ${FIRES.length}; i++) {
+            vec3 l = uFires[i] - vWorld;
+            float w = 1.0 / dot(l, l);
+            lit += w * max(dot(n, normalize(l)), 0.0);
+            sum += w;
+          }
+          lit /= sum;
+          // a soft wrap from above: the moon and the glow of the hall
+          float sky = 0.5 + 0.5 * n.y;
+          c *= 0.35 + 1.25 * lit + 0.25 * sky;
         #endif
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -200,7 +229,11 @@ function Braziers() {
 /** One baked group: one mesh, one draw call, no live lights. */
 function Baked({ name, material }: { name: Group_; material: ShaderMaterial }) {
   const { scene } = useGLTF(url(name, "glb"));
-  const geometry = useMemo(() => bakedGeometry(scene), [scene]);
+  const geometry = useMemo(() => {
+    const g = bakedGeometry(scene);
+    if ((GROUPS[name] as Bake).shade) g.computeVertexNormals();
+    return g;
+  }, [scene, name]);
   return <mesh geometry={geometry} material={material} matrixAutoUpdate={false} />;
 }
 
