@@ -6,7 +6,7 @@ folder ships: the site only loads what `publish.sh` writes to `public/hall/`.
 
 1. `node decode.mjs plato socrates aristotle thalia discobolus caryatid column`
    unpacks the site's scans into `models/` (Blender can't read meshopt).
-   Put the frieze (`frieze.glb`, see credits) there too.
+   (The frieze is off: `FRIEZE` in `build_hall.py`, source in `prep_frieze.py`.)
 2. Download the Poly Haven texture sets `marble_01`, `beige_wall_001`,
    `floor_tiles_02` (2k jpg: `_diff`, `_rough`, `_nor`) into `tex/`.
 3. `python3 build_hall.py wide 128` renders a still (`render_wide.png`) and

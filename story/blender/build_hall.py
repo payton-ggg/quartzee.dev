@@ -553,9 +553,11 @@ for i, (model, height, ph) in who.items():
     b = polar(R - 1.35, a + 0.38)
     brazier((b.x, b.y, 0), 0.8)
 
-# the Parthenon frieze (cavalcade) running round the drum over the niches, bent to follow it
+# the Parthenon frieze (cavalcade) running round the drum over the niches, bent to follow it.
+# Off: the scan is too broken to read as relief at this size, and its shadow streaks the wall
+FRIEZE = False
 FRIEZE_W = 2 * math.pi * (R + 0.25) / NICHES * 0.985
-for i in range(NICHES):
+for i in range(NICHES if FRIEZE else 0):
     if i == DOOR:
         continue
     a = angle_of(i)
