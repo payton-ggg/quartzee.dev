@@ -3,15 +3,19 @@ import { useEffect, useMemo, useRef } from "react";
 import { Color, DirectionalLight, Fog, HemisphereLight, MathUtils } from "three";
 import { darkness, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
+import { SUNSET_DIR } from "@/lib/sun";
+import { SKY_HORIZON } from "./Sky";
 
-const PAPER = new Color("#eeebe4");
+/** Haze at the horizon: the same warm colour as the sky there. */
+const PAPER = SKY_HORIZON.clone();
 const NIGHT = new Color("#020202");
 /** Deep warm shadow inside the tunnel */
 const TUNNEL_DARK = new Color("#0e0c0a");
 
 /**
- * Daylight in the temple that turns into black space during the ascent:
- * background, haze and the temple lights all follow `darkness(s)`.
+ * Sunset in the temple: a low warm sun with long shadows, cool fill in the
+ * shade, warm haze at the horizon. It turns dark in the tunnel and black in
+ * space: background, haze and lights follow `tunnelDark(s)` and `darkness(s)`.
  */
 export function Atmosphere() {
   const scene = useThree((s) => s.scene);
@@ -19,7 +23,7 @@ export function Atmosphere() {
   const hemi = useRef<HemisphereLight>(null);
   const { bg, fog } = useMemo(() => {
     const bg = PAPER.clone();
-    return { bg, fog: new Fog(PAPER.clone(), 26, 150) };
+    return { bg, fog: new Fog(PAPER.clone(), 40, 260) };
   }, []);
 
   useEffect(() => {
@@ -39,27 +43,29 @@ export function Atmosphere() {
     fog.color.copy(bg);
     // In the tunnel the haze closes in, so the storeys above sink into the
     // dark; in space it opens up so everything is crystal clear.
-    fog.near = MathUtils.lerp(26, 8, td) + d * 4000;
-    fog.far = MathUtils.lerp(150, 75, td) + d * 8000;
-    if (sun.current) sun.current.intensity = 2.6 * (1 - d) * (1 - td * 0.85);
-    if (hemi.current) hemi.current.intensity = 1.5 * (1 - d) * (1 - td * 0.8);
+    fog.near = MathUtils.lerp(40, 8, td) + d * 4000;
+    fog.far = MathUtils.lerp(260, 75, td) + d * 8000;
+    if (sun.current) sun.current.intensity = 5.2 * (1 - d) * (1 - td * 0.85);
+    if (hemi.current) hemi.current.intensity = 1.7 * (1 - d) * (1 - td * 0.8);
   });
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={["#ffffff", "#bdb6aa", 1.5]} />
+      {/* Cool sky in the shade, warm bounce from the floor */}
+      <hemisphereLight ref={hemi} args={["#b9c0cc", "#8a7460", 1.7]} />
       <directionalLight
         ref={sun}
-        position={[14, 26, 10]}
-        intensity={2.6}
+        position={SUNSET_DIR.clone().multiplyScalar(60).toArray()}
+        color="#ffc98f"
+        intensity={5.2}
         castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-18}
-        shadow-camera-right={18}
-        shadow-camera-top={18}
-        shadow-camera-bottom={-18}
+        shadow-mapSize={[4096, 4096]}
+        shadow-camera-left={-34}
+        shadow-camera-right={34}
+        shadow-camera-top={34}
+        shadow-camera-bottom={-34}
         shadow-camera-near={1}
-        shadow-camera-far={70}
+        shadow-camera-far={130}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
       />

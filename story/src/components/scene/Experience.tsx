@@ -5,6 +5,7 @@ import { BlendFunction } from "postprocessing";
 import { Suspense } from "react";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
+import { Sky } from "./Sky";
 import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
@@ -26,6 +27,7 @@ export default function Experience() {
       onPointerMissed={() => (document.body.style.cursor = "")}
     >
       <Atmosphere />
+      <Sky />
       <Suspense fallback={null}>
         <Temple />
         <Cosmos />
@@ -41,7 +43,7 @@ export default function Experience() {
       {fx && (
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur intensity={0.45} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
-          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.35} />
+          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.08} />
           <Vignette eskil={false} offset={0.25} darkness={0.55} />
         </EffectComposer>
       )}

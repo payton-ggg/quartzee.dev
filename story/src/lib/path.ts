@@ -141,12 +141,13 @@ function buildKeyframes(): Keyframe[] {
 
   // Behind Plato, low, looking at the Discobolus between the muse and the caryatid.
   const disc = statue("discobolus").focus;
-  const academy = new Vector3(1.6, 2.1, -2.9);
+  // Level, so the columns stand straight.
+  const academy = new Vector3(1.6, 2.9, -2.9);
   kf.push({
     kind: "academy",
     pos: academy,
-    look: offsetLook(academy, disc, 0.9),
-    roll: -0.08,
+    look: offsetLook(academy, disc.clone().setY(academy.y), 0.9),
+    roll: 0,
     v: 0.45,
     w: 1.8,
     caption: 1,
