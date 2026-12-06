@@ -19,9 +19,9 @@ export const STORY: StoryContent = {
   site: {
     url: "https://story.platon.best",
     name: "Platon — Story",
-    title: "Platon — from the temple to the stars",
+    title: "Platon — from the temple to the city",
     description:
-      "The life of Platon as an interactive 3D journey: from a white marble temple up into the cosmos, where every planet is a part of life — sport, school, code and business.",
+      "The life of Platon as an interactive 3D journey: from a marble temple at sunset, through a colonnade, down into an ancient city at nightfall, where every place is a part of life — sport, school, code and business.",
     keywords: [
       "Platon",
       "portfolio",
@@ -54,13 +54,13 @@ export const STORY: StoryContent = {
 
   copy: {
     intro: {
-      kicker: "A life, told from the temple to the stars",
+      kicker: "A life, told from the temple to the city",
       subtitle: "named after the philosopher",
       hint: "Scroll",
     },
     bridge: {
-      text: "…and having made it he divided the whole mixture into souls equal in number to the stars, and assigned each soul to a star.",
-      cite: "Plato · Timaeus 41d",
+      text: "The beginning is the most important part of the work.",
+      cite: "Plato · Republic II, 377a",
     },
     tour: [
       {
@@ -89,12 +89,12 @@ export const STORY: StoryContent = {
       },
     ],
     outro: {
-      kicker: "Every soul has its star",
+      kicker: "Night over the city",
       title: "The map of a life",
-      subtitle: "choose a chapter to return to it",
-      cta: "Return to Earth — platon.best",
+      subtitle: "choose a place to return to it",
+      cta: "Back to today — platon.best",
     },
-    ogTagline: "From the temple to the stars",
+    ogTagline: "From the temple to the city",
   },
 
   /**

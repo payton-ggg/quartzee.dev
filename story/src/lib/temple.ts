@@ -20,7 +20,7 @@ export function columnPosition(i: number, target = new Vector3()) {
 }
 
 /**
- * The wormhole: a colonnade that keeps on rising above the temple, storey
+ * The colonnade: a colonnade that keeps on rising above the temple, storey
  * after storey, each one turned a little further (a slow spiral).
  */
 export const TUNNEL = {

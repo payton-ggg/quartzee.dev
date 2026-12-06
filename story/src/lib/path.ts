@@ -131,7 +131,7 @@ function buildKeyframes(): Keyframe[] {
     hold: HOLD,
   });
 
-  /* Act II: the wormhole -------------------------------------------- */
+  /* Act II: the colonnade ------------------------------------------- */
   // The bust shatters; the camera steps back as Plato rises whole from the
   // shards (see shatter()).
   kf.push({

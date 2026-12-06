@@ -6,8 +6,9 @@
 }
 
 /*
- * Two themes that follow the story: light in the temple (Act I),
- * dark in the cosmos (Acts II–III). Story sets data-theme on <html>.
+ * Two themes that follow the story: light in the sunlit temple (Act I),
+ * dark in the tunnel and over the city at dusk and night (Acts II–III).
+ * Story sets data-theme on <html>.
  */
 :root {
   --paper: #f4f1ea;
@@ -311,7 +312,7 @@ button {
   }
 }
 
-/* The quote that ties the temple to the stars */
+/* Plato's quote before the bust breaks: the journey begins */
 .bridge {
   left: 50%;
   top: 13vh;
@@ -538,7 +539,7 @@ button {
   transition-delay: calc(1100ms + var(--i) * 60ms);
 }
 
-/* Big world title frame, as the camera arrives at a planet */
+/* Big title frame as the camera arrives at a place of the city */
 .world-title {
   position: fixed;
   inset: 0;

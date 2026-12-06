@@ -9,7 +9,7 @@ import { useStory } from "@/lib/store";
  * Drives the story from the scroll position and mirrors the story state onto
  * <html> so the server-rendered HUD can react with plain CSS:
  *
- * - data-theme="light|dark"   white temple → black cosmos
+ * - data-theme="light|dark"   sunlit temple → dark tunnel and night city
  * - data-intro / data-bridge / data-overview   which overlay is shown
  * - --progress                0..1, for the progress bar
  * - .is-active on [data-chapter="n"]           the current chapter

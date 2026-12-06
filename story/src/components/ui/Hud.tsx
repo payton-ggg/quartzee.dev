@@ -74,7 +74,9 @@ export function Hud() {
 
       {WORLDS.map((world, w) => (
         <section key={world.id} className="world-title" data-world-title={w} aria-hidden>
-          <span className="numeral">{world.numeral}</span>
+          <span className="numeral">
+            {world.numeral} · {world.placeName}
+          </span>
           <span className="name">
             <Reveal text={world.name.toUpperCase()} by="char" />
           </span>

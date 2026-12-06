@@ -96,7 +96,7 @@ function growth(k: number, build: number) {
 }
 
 /**
- * The wormhole: an endless-looking colonnade rising above the temple. Each
+ * The colonnade: an endless-looking colonnade rising above the temple. Each
  * storey is a ring of columns under a marble band, turned a little against
  * the one below, so the camera looking up sees a slow spiral. Photos hang
  * between the columns. The storeys build up from the temple as Plato lifts
