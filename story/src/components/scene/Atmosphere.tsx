@@ -23,7 +23,7 @@ export function Atmosphere() {
   const hemi = useRef<HemisphereLight>(null);
   const { bg, fog } = useMemo(() => {
     const bg = PAPER.clone();
-    return { bg, fog: new Fog(PAPER.clone(), 40, 260) };
+    return { bg, fog: new Fog(PAPER.clone(), 140, 2000) };
   }, []);
 
   useEffect(() => {
@@ -43,8 +43,8 @@ export function Atmosphere() {
     fog.color.copy(bg);
     // In the tunnel the haze closes in, so the storeys above sink into the
     // dark; in space it opens up so everything is crystal clear.
-    fog.near = MathUtils.lerp(40, 8, td) + d * 4000;
-    fog.far = MathUtils.lerp(260, 75, td) + d * 8000;
+    fog.near = MathUtils.lerp(140, 8, td) + d * 4000;
+    fog.far = MathUtils.lerp(2000, 75, td) + d * 8000;
     if (sun.current) sun.current.intensity = 5.2 * (1 - d) * (1 - td * 0.85);
     if (hemi.current) hemi.current.intensity = 1.7 * (1 - d) * (1 - td * 0.8);
   });

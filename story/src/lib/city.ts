@@ -1,0 +1,110 @@
+import { MathUtils, Vector2 } from "three";
+import { SUNSET_DIR } from "./sun";
+
+/**
+ * The land around the temple: the temple stands on a hill above a plain;
+ * the city spreads over the plain below it, around the rock of the
+ * Acropolis; mountains close the horizon and the sea lies towards the
+ * setting sun. Shared by the scene (terrain, houses) and the camera path.
+ */
+
+/** Height of the plain the city stands on. */
+export const PLAIN = -34;
+/** Sea level. */
+export const SEA = -37;
+/** Top of the temple hill, just under the temple's own floor. */
+const HILLTOP = -0.75;
+
+/** Centre of the city on the plain (the temple is at the origin). */
+export const CITY = new Vector2(0, -280);
+
+/** The rock of the Acropolis: centre, half-sizes, turn and height above the plain. */
+export const ACROPOLIS = { x: 40, z: -360, rx: 62, rz: 30, turn: 0.18, height: 26 };
+
+/* Value noise ------------------------------------------------------- */
+
+function hash(x: number, y: number) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function noise(x: number, y: number) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy);
+  const b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1);
+  const d = hash(ix + 1, iy + 1);
+  return MathUtils.lerp(MathUtils.lerp(a, b, ux), MathUtils.lerp(c, d, ux), uy) * 2 - 1;
+}
+
+/** Fractal noise, roughly -1..1. */
+export function fbm(x: number, y: number, octaves = 4) {
+  let s = 0;
+  let a = 0.5;
+  for (let i = 0; i < octaves; i++) {
+    s += a * noise(x, y);
+    x = x * 2.03 + 17.1;
+    y = y * 2.03 + 3.7;
+    a *= 0.5;
+  }
+  return s;
+}
+
+/** Smoothstep from a to b (b may be below a: then it falls from 1 to 0). */
+function smooth(a: number, b: number, x: number) {
+  const t = Math.min(Math.max((x - a) / (b - a), 0), 1);
+  return t * t * (3 - 2 * t);
+}
+
+/** Flat direction towards the setting sun: the sea lies that way. */
+const SEAWARD = new Vector2(SUNSET_DIR.x, SUNSET_DIR.z).normalize();
+
+/** How far (0..1) a point is inside the Acropolis rock outline. */
+export function acropolisMask(x: number, z: number) {
+  const { x: cx, z: cz, rx, rz, turn } = ACROPOLIS;
+  const dx = x - cx;
+  const dz = z - cz;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const u = (dx * c - dz * s) / rx;
+  const v = (dx * s + dz * c) / rz;
+  const r = Math.sqrt(u * u + v * v) + fbm(x / 30, z / 30, 3) * 0.22;
+  return smooth(1.05, 0.8, r);
+}
+
+/** Ground height at (x, z). */
+export function groundHeight(x: number, z: number) {
+  // The plain: gentle swells.
+  let h = PLAIN + fbm(x / 220, z / 220) * 5 + fbm(x / 45, z / 45, 3) * 0.8;
+
+  // The temple hill: a flat top for the temple and its terrace, then slopes.
+  const r0 = Math.hypot(x, z);
+  const hill = smooth(130, 30, r0 + fbm(x / 60, z / 60, 3) * 18);
+  h += (HILLTOP - h) * hill;
+
+  // The Acropolis: a flat-topped rock with steep sides.
+  const a = acropolisMask(x, z);
+  h = Math.max(h, PLAIN + ACROPOLIS.height * a + fbm(x / 12, z / 12, 2) * 1.2 * a * (1 - a) * 4);
+
+  // A lone conical hill north of the city (Lycabettus).
+  const ly = Math.hypot(x + 190, z + 470) + fbm(x / 40, z / 40, 3) * 25;
+  h = Math.max(h, PLAIN + 75 * Math.pow(smooth(130, 0, ly), 1.6) * (1 + fbm(x / 25, z / 25, 2) * 0.15));
+
+  // Mountains around the horizon, except on the side of the sea.
+  const r = Math.hypot(x - CITY.x, z - CITY.y);
+  const along = (x * SEAWARD.x + z * SEAWARD.y) / Math.max(r0, 1);
+  const inland = 1 - smooth(-0.3, 0.35, along);
+  h += smooth(520, 950, r) * (110 + fbm(x / 160, z / 160) * 90) * inland;
+
+  // The coast: the land drops under the sea towards the sun.
+  const proj = x * SEAWARD.x + z * SEAWARD.y;
+  const coast = 330 + fbm(x / 150, z / 150, 3) * 70;
+  h -= smooth(coast, coast + 90, proj) * 26;
+
+  return h;
+}

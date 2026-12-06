@@ -97,6 +97,13 @@ export function CameraRig() {
     pos.addScaledVector(right, mouse.current.x * par);
     pos.addScaledVector(camUp, mouse.current.y * par * 0.6);
 
+    // Dev only: window.__look = { pos: [x, y, z], at: [x, y, z] } holds a fixed view.
+    const look0 = process.env.NODE_ENV === "development" && (window as { __look?: { pos: number[]; at: number[] } }).__look;
+    if (look0) {
+      pos.fromArray(look0.pos);
+      dir.fromArray(look0.at).sub(pos).normalize();
+    }
+
     camera.position.copy(pos);
     aim.position.copy(pos);
     aim.up.copy(UP);

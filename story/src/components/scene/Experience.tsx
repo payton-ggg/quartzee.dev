@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
 import { Sky } from "./Sky";
+import { Land } from "./Land";
 import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
@@ -28,6 +29,7 @@ export default function Experience() {
     >
       <Atmosphere />
       <Sky />
+      <Land />
       <Suspense fallback={null}>
         <Temple />
         <Cosmos />
