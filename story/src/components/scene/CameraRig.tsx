@@ -1,10 +1,12 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { MathUtils, PerspectiveCamera, Vector2, Vector3 } from "three";
+import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import {
   LAST_S,
   OVERVIEW_FROM,
   POS_CURVE,
+  S_LIFTOFF,
+  S_SHATTER,
   UP,
   activeChapter,
   bridgeVisible,
@@ -13,6 +15,7 @@ import {
   impact,
   introVisible,
   sFromProgress,
+  smooth,
   tunnelDark,
   stopProgress,
   tourCaption,
@@ -26,22 +29,22 @@ const BASE_FOV = 50;
 const pos = new Vector3();
 const dir = new Vector3();
 const look = new Vector3();
-const right = new Vector3();
-const camUp = new Vector3();
 /** Where the camera wants to look; the real camera eases its rotation towards it. */
 const aim = new PerspectiveCamera();
 
 /**
  * Flies the camera along the story path. Scroll sets the target position;
  * the rig damps towards it and layers on the scripted dutch angles, a
- * little idle sway, mouse parallax and a speed-dependent FOV kick.
+ * little idle sway and a speed-dependent FOV kick.
+ *
+ * In the rotunda the camera is held level, like an architectural photo:
+ * where the path looks up or down, the frame is shifted instead (a shift
+ * lens, see setViewOffset), so the columns stay upright.
  */
 export function CameraRig() {
   const camera = useThree((st) => st.camera) as PerspectiveCamera;
   const scene = useThree((st) => st.scene);
   const s = useRef(sFromProgress(useStory.getState().progress));
-  const mouse = useRef(new Vector2());
-  const mouseTarget = useRef(new Vector2());
   const started = useRef(false);
   const audio = useRef({ mood: -1 });
   const dolly = useRef(0);
@@ -49,17 +52,6 @@ export function CameraRig() {
   useEffect(() => {
     if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera, __scene: scene });
   }, [camera, scene]);
-
-  useEffect(() => {
-    const onMove = (e: PointerEvent) => {
-      mouseTarget.current.set(
-        (e.clientX / innerWidth) * 2 - 1,
-        -((e.clientY / innerHeight) * 2 - 1),
-      );
-    };
-    addEventListener("pointermove", onMove);
-    return () => removeEventListener("pointermove", onMove);
-  }, []);
 
   useFrame((state, rawDt) => {
     const dt = Math.min(rawDt, 0.1);
@@ -101,14 +93,6 @@ export function CameraRig() {
       pos.y += (Math.sin(t * 53) + Math.sin(t * 29)) * 0.03 * jolt;
     }
 
-    // Mouse parallax in camera space.
-    mouse.current.lerp(mouseTarget.current, 1 - Math.exp(-3 * dt));
-    right.crossVectors(dir, UP).normalize();
-    camUp.crossVectors(right, dir);
-    const par = MathUtils.lerp(0.35, 1.2, darkness(sv));
-    pos.addScaledVector(right, mouse.current.x * par);
-    pos.addScaledVector(camUp, mouse.current.y * par * 0.6);
-
     // Dev only: window.__look = { pos: [x, y, z], at: [x, y, z] } holds a fixed view.
     const look0 = process.env.NODE_ENV === "development" && (window as { __look?: { pos: number[]; at: number[] } }).__look;
     if (look0) {
@@ -116,12 +100,22 @@ export function CameraRig() {
       dir.fromArray(look0.at).sub(pos).normalize();
     }
 
+    // Level in the hall (until Plato takes off): drop the pitch, and shift
+    // the frame by as much (below), so what the path aimed at stays put.
+    const level = 1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv);
+    const pitch = Math.asin(MathUtils.clamp(dir.y, -1, 1));
+    const flat = Math.hypot(dir.x, dir.z);
+    if (level > 0 && flat > 1e-4) {
+      const keep = pitch * (1 - level);
+      dir.set((dir.x / flat) * Math.cos(keep), Math.sin(keep), (dir.z / flat) * Math.cos(keep));
+    }
+
     camera.position.copy(pos);
     aim.position.copy(pos);
     aim.up.copy(UP);
     look.copy(pos).addScaledVector(dir, 50);
     aim.lookAt(look);
-    aim.rotateZ(roll + Math.sin(t * 0.37) * 0.006 - mouse.current.x * 0.01);
+    aim.rotateZ(roll + Math.sin(t * 0.37) * 0.006 * (1 - level));
     // Rotation lags a little behind the path: turns ease in and out instead of snapping.
     if (!started.current) {
       camera.quaternion.copy(aim.quaternion);
@@ -131,6 +125,11 @@ export function CameraRig() {
     // A little wider at speed.
     const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
     camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
+    // The shift lens: move the frame up (or down) by the pitch we took out.
+    const { width, height } = state.size;
+    const shift = (Math.tan(pitch) / Math.tan(MathUtils.degToRad(camera.fov / 2))) * level;
+    if (Math.abs(shift) > 1e-4) camera.setViewOffset(width, height, 0, (-shift * height) / 2, width, height);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
 
     // Publish derived state; only touch the store when something changes.
