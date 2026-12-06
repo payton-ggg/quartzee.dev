@@ -12,7 +12,7 @@ const LINKS = "a, button, [role='button'], label";
  * trackpad only: touch screens keep their own behaviour.
  *
  * Places in the 3D scene say they're hovered through data-hover and
- * data-hover-label on <html> (see scene/Places).
+ * data-hover-label on <html>.
  */
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);

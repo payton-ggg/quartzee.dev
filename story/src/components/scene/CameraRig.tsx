@@ -3,20 +3,20 @@ import { useEffect, useRef } from "react";
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import {
   LAST_S,
-  OVERVIEW_FROM,
+  OUTRO_FROM,
   POS_CURVE,
   S_LIFTOFF,
+  S_RISE,
   S_SHATTER,
   UP,
   activeChapter,
   bridgeVisible,
-  darkness,
-  inHall,
+  dawnLight,
+  inEnfilade,
   impact,
   introVisible,
   sFromProgress,
   smooth,
-  tunnelDark,
   stopProgress,
   tourCaption,
   viewAt,
@@ -79,7 +79,7 @@ export function CameraRig() {
     }
 
     const t = state.clock.elapsedTime;
-    const amp = MathUtils.lerp(0.05, 0.3, darkness(sv));
+    const amp = MathUtils.lerp(0.05, 0.08, inEnfilade(sv));
     pos.x += Math.sin(t * 0.31) * amp;
     pos.y += Math.sin(t * 0.23 + 1.3) * amp * 0.7;
     pos.z += Math.sin(t * 0.27 + 2.1) * amp;
@@ -99,7 +99,7 @@ export function CameraRig() {
 
     // Level in the hall (until Plato takes off): drop the pitch, and shift
     // the frame by as much (below), so what the path aimed at stays put.
-    const level = 1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv);
+    const level = Math.max(1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv), smooth(S_RISE - 0.35, S_RISE + 0.15, sv));
     const pitch = Math.asin(MathUtils.clamp(dir.y, -1, 1));
     const flat = Math.hypot(dir.x, dir.z);
     if (level > 0 && flat > 1e-4) {
@@ -133,9 +133,9 @@ export function CameraRig() {
       active: activeChapter(sv),
       intro: introVisible(sv),
       bridge: bridgeVisible(sv),
-      // Light text in the night rotunda, the dark tunnel and over the city from dusk on.
-      dark: inHall(sv) > 0.5 || darkness(sv) > 0.12 || tunnelDark(sv) > 0.5,
-      overview: sv > OVERVIEW_FROM,
+      // Light text all through the night museum, dark text once the dawn floods in.
+      dark: dawnLight(sv) < 0.6,
+      outro: sv > OUTRO_FROM,
       worldTitle: worldTitle(sv),
       caption: tourCaption(sv),
     };
@@ -143,7 +143,7 @@ export function CameraRig() {
     if (st.sound) {
       if (next.active !== st.active && next.active >= 0) chime(next.active);
       if (next.worldTitle !== st.worldTitle && next.worldTitle >= 0) whoosh();
-      const mood = Math.round(darkness(sv) * 20) / 20;
+      const mood = Math.round(inEnfilade(sv) * (1 - dawnLight(sv)) * 20) / 20;
       if (mood !== audio.current.mood) setMood(mood);
       audio.current.mood = mood;
     }

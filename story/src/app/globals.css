@@ -334,7 +334,7 @@ button {
   color: var(--ink);
 }
 :root[data-intro] .intro,
-:root[data-overview] .outro,
+:root[data-outro] .outro,
 :root[data-bridge] .bridge {
   opacity: 1;
   transform: none;
@@ -430,7 +430,7 @@ button {
   bottom: 5rem;
   align-items: flex-start;
 }
-:root[data-overview] .outro-cta {
+:root[data-outro] .outro-cta {
   pointer-events: auto;
 }
 .outro-title {
@@ -453,67 +453,6 @@ button {
 .outro-cta:hover {
   background: var(--gold);
   color: var(--night);
-}
-
-/* ------------------------------------------------------------------ */
-/* Map labels (finale)                                                 */
-/* ------------------------------------------------------------------ */
-
-.map-labels {
-  position: fixed;
-  inset: 0;
-  z-index: 15;
-  overflow: hidden;
-  pointer-events: none;
-}
-.map-label {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-  color: #ecebe6;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition:
-    opacity 0.8s ease,
-    visibility 0.8s;
-}
-:root[data-overview] .map-label {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-.map-label .numeral {
-  font-family: var(--serif);
-  font-size: 12px;
-  color: var(--gold);
-}
-.map-label .name {
-  font-family: var(--serif);
-  font-size: 22px;
-  letter-spacing: 0.12em;
-}
-.map-label .chapters {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  margin-top: 4px;
-}
-.map-label .chapters button {
-  font-size: 9px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(236, 235, 230, 0.55);
-  transition: color 0.2s;
-}
-.map-label .chapters button:hover {
-  color: var(--gold);
 }
 
 /* ------------------------------------------------------------------ */
@@ -609,7 +548,7 @@ button {
 }
 :root[data-ready][data-intro] .intro .r,
 :root[data-ready][data-bridge] .bridge .r,
-:root[data-ready][data-overview] .outro .r,
+:root[data-ready][data-outro] .outro .r,
 :root[data-ready] .world-title.is-on .r,
 :root[data-ready] .caption.is-on .r {
   opacity: 1;

@@ -54,6 +54,7 @@ function makePrint(index: number, src: string | undefined, label: string): Textu
     img.data[i + 2] += n;
   }
   ctx.putImageData(img, 0, 0);
+  figure(ctx, w, h, index);
   ctx.fillStyle = "rgba(255,255,255,0.82)";
   ctx.font = "300 150px Georgia, serif";
   ctx.textAlign = "center";
@@ -64,4 +65,26 @@ function makePrint(index: number, src: string | undefined, label: string): Textu
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   return tex;
+}
+
+/** A dark standing figure in the print, so a placeholder already casts a shadow with a shape. */
+function figure(ctx: CanvasRenderingContext2D, w: number, h: number, index: number) {
+  const x = w * (0.36 + (index % 3) * 0.12);
+  const top = h * 0.24;
+  const u = h * 0.085;
+  ctx.fillStyle = "rgba(14,10,8,0.9)";
+  ctx.beginPath();
+  ctx.arc(x, top + u * 0.55, u * 0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x - u * 0.55, top + u * 1.25);
+  ctx.quadraticCurveTo(x - u * 1.1, top + u * 1.5, x - u * 1.0, top + u * 4.4);
+  ctx.lineTo(x - u * 0.45, top + u * 4.6);
+  ctx.lineTo(x - u * 0.5, h);
+  ctx.lineTo(x + u * 0.5, h);
+  ctx.lineTo(x + u * 0.45, top + u * 4.6);
+  ctx.lineTo(x + u * 1.0, top + u * 4.4);
+  ctx.quadraticCurveTo(x + u * 1.1, top + u * 1.5, x + u * 0.55, top + u * 1.25);
+  ctx.closePath();
+  ctx.fill();
 }

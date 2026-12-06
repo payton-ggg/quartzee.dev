@@ -1,7 +1,7 @@
 "use client";
 
 import { useStory } from "@/lib/store";
-import { darkness } from "@/lib/path";
+import { dawnLight, inEnfilade } from "@/lib/path";
 import { blip, setMood, startPad, stopPad } from "@/lib/sound";
 
 export function SoundToggle() {
@@ -11,7 +11,7 @@ export function SoundToggle() {
     useStory.setState({ sound: next });
     if (next) {
       startPad();
-      setMood(darkness(useStory.getState().s));
+      setMood(inEnfilade(useStory.getState().s) * (1 - dawnLight(useStory.getState().s)));
       setTimeout(blip, 50);
     } else stopPad();
   };

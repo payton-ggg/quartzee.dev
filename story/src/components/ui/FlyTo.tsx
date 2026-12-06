@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { flyToChapter, flyToOverview, flyToStart } from "@/lib/store";
+import { flyToChapter, flyToEnd, flyToStart } from "@/lib/store";
 
 /** A button that flies the camera somewhere: the start, the map or a chapter (0-based). */
 export function FlyTo({
@@ -10,12 +10,12 @@ export function FlyTo({
   children,
   ...rest
 }: {
-  to: "start" | "overview" | number;
+  to: "start" | "end" | number;
   className?: string;
   children: ReactNode;
   "data-chapter"?: number;
 }) {
-  const go = () => (to === "start" ? flyToStart() : to === "overview" ? flyToOverview() : flyToChapter(to));
+  const go = () => (to === "start" ? flyToStart() : to === "end" ? flyToEnd() : flyToChapter(to));
   return (
     <button type="button" className={className} onClick={go} {...rest}>
       {children}
