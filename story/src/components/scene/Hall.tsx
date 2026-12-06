@@ -202,7 +202,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
           lit /= sum;
           // a soft wrap from above: the moon and the glow of the hall
           float sky = 0.5 + 0.5 * n.y;
-          c *= 0.35 + 1.25 * lit + 0.25 * sky;
+          c *= 0.16 + 1.15 * lit + 0.12 * sky;
         #endif
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
