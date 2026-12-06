@@ -8,6 +8,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Group,
+  HemisphereLight,
   Mesh,
   PlaneGeometry,
   PointLight,
@@ -392,6 +393,7 @@ export function Hall() {
   const fireA = useRef<PointLight>(null);
   const fireB = useRef<PointLight>(null);
   const moon = useRef<DirectionalLight>(null);
+  const fill = useRef<HemisphereLight>(null);
   const beam = useRef<Mesh>(null);
   const platoFires = useMemo(() => FIRES.slice(-2), []);
 
@@ -416,6 +418,8 @@ export function Hall() {
     if (fireA.current) fireA.current.intensity = f(0) * on;
     if (fireB.current) fireB.current.intensity = f(3) * on;
     if (moon.current) moon.current.intensity = 2.2 * on;
+    // the warm glow of the lit hall all around (the baked walls don't light him)
+    if (fill.current) fill.current.intensity = 1.1 * flick * on;
   });
 
   return (
@@ -440,6 +444,7 @@ export function Hall() {
       </mesh>
       <pointLight ref={fireA} position={platoFires[0].clone().setY(platoFires[0].y + 0.4)} color="#ffa865" distance={7} decay={1.6} />
       <pointLight ref={fireB} position={platoFires[1].clone().setY(platoFires[1].y + 0.4)} color="#ffa865" distance={7} decay={1.6} />
+      <hemisphereLight ref={fill} args={["#c99a6b", "#3a2516", 1.1]} />
       <directionalLight ref={moon} position={[0, TEMPLE.domeTop + 4, 1.6]} color="#a9bdf2" />
       <Plato />
     </group>

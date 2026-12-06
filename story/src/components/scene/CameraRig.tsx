@@ -38,6 +38,7 @@ const aim = new PerspectiveCamera();
  */
 export function CameraRig() {
   const camera = useThree((st) => st.camera) as PerspectiveCamera;
+  const scene = useThree((st) => st.scene);
   const s = useRef(sFromProgress(useStory.getState().progress));
   const mouse = useRef(new Vector2());
   const mouseTarget = useRef(new Vector2());
@@ -46,8 +47,8 @@ export function CameraRig() {
   const dolly = useRef(0);
 
   useEffect(() => {
-    if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera });
-  }, [camera]);
+    if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera, __scene: scene });
+  }, [camera, scene]);
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
