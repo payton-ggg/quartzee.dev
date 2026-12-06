@@ -3,9 +3,11 @@
 A 3D, scroll-driven story of Platon's life in three acts (see
 [CONCEPT.md](./CONCEPT.md)):
 
-1. **The Temple.** A marble tholos on a hill at sunset. The camera stops at
-   each philosopher (Socrates, the statues of the Academy, Aristotle), level
-   and square on, each with a caption, then comes back to the bust of Plato.
+1. **The Rotunda.** A domed hall of the philosophers at night, lit by fire in
+   braziers and a beam of moonlight from the oculus onto the bust of Plato.
+   The camera stops at each philosopher (Socrates, the door of the Academy,
+   Aristotle), level and square on, each with a caption, then comes back to
+   Plato.
 2. **The Colonnade.** The bust shatters and Plato forms whole from the shards.
    He lifts off and floats weightless up an endless marble colonnade, with
    photos flashing past on its walls. At the top the colonnade opens and
@@ -56,8 +58,9 @@ name, links, SEO, every text on screen, and the places and chapters.
   The camera finds its own way there.
 - **Tunnel photos:** the `tunnel` list in the same file, bottom to top. Set
   `src: "/photos/<file>.jpg"` on each (portrait, 4:5).
-- **Sculptures:** the layout (which statue stands where, how tall) is
-  `STATUES` in `src/lib/temple.ts`. The models live in `public/models/`.
+- **The hall:** built and baked in Blender, see [blender/README.md](./blender/README.md).
+  The layout the scene and the camera need (fires, statues, Plato) comes
+  from the bake in `src/lib/hall.json`, read by `src/lib/temple.ts`.
 
 ## 3D models
 
@@ -76,6 +79,10 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | thalia.glb | [Statue of the Muse Thalia](https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606) | Oneironauticus | CC BY 4.0 |
 | caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
 | column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
+| hall/frieze (baked) | [Cavalcade – Parthenon Marbles](https://sketchfab.com/3d-models/ad5cebb387134ff6b73a7697294a3149) | danielpett | CC BY 4.0 |
+
+The stone of the hall is from [Poly Haven](https://polyhaven.com) (`marble_01`,
+`beige_wall_001`, `floor_tiles_02`; CC0).
 
 ## How it works
 
@@ -103,9 +110,16 @@ to these through plain CSS.
   photo spots.
 - **`src/components/scene/CameraRig.tsx`**: follows the path and adds sway,
   mouse parallax and an FOV kick at speed.
-- **`Temple.tsx`, `Statues.tsx`, `marble.ts`**:
-  - the scanned columns and sculptures;
-  - the procedural marble, projected triplanar onto the scans.
+- **`Hall.tsx`**: the rotunda, baked in Blender (see `blender/`).
+  - Its light is baked; nothing in it is lit live, so it costs almost
+    nothing per frame. Walls and columns carry the light per vertex and get
+    their stone from tiling textures in the shader (crisp up close); the
+    scans have light and colour per vertex; the floor has one map.
+  - Live on top: the flames and coals, a flicker of the firelight, the moon
+    beam, a mirror image in the polished floor, and Plato.
+- **`Statues.tsx`, `marble.ts`**: Plato, the one live sculpture (he shatters).
+- **`Outside.tsx`**: everything outside the rotunda, not drawn while the
+  camera is inside.
 - **`shards.ts`, `FlyingPlato.tsx`, `Tunnel.tsx`**: the colonnade.
   - The bust is split into shards that a vertex shader flies apart; the full
     Plato runs the same effect backwards to form.

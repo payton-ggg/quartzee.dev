@@ -1,4 +1,4 @@
-/** Attribution for the 3D scans in /public/models (required by CC BY). */
+/** Attribution for the 3D scans in /public/models and /public/hall (required by CC BY). */
 export const MODEL_CREDITS = [
   { title: "Plato / Platon", author: "rjordanb2026", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0" },
   { title: "Sophocles (the flying Plato)", author: "Silas Merlin", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/sophocles-7b83896720aa403fbfbb902f138624f7" },
@@ -8,4 +8,5 @@ export const MODEL_CREDITS = [
   { title: "Statue of the Muse Thalia", author: "Oneironauticus", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/statue-of-the-muse-thalia-ad93cfbdac2e4b83b860c065aecc2606" },
   { title: "Caryatid – Ancient Greece Collection", author: "3Dystopia", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e" },
   { title: "Ionic Column", author: "Laetitia Irata", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60" },
+  { title: "Cavalcade – Parthenon Marbles (the frieze)", author: "danielpett", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/ad5cebb387134ff6b73a7697294a3149" },
 ];

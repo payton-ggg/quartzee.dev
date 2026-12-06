@@ -42,3 +42,8 @@ next-env.d.ts
 
 # local preview screenshots
 /shots/
+blender/tex/
+blender/models/
+blender/out/
+blender/*.blend*
+blender/render_*.png
