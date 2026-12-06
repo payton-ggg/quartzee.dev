@@ -111,7 +111,7 @@ to these through plain CSS.
 - **`src/components/scene/CameraRig.tsx`**: follows the path and adds sway,
   mouse parallax and an FOV kick at speed.
 - **`Hall.tsx`**: the rotunda, baked in Blender (see `blender/`).
-  - Its light is baked; nothing in it is lit live, so it costs almost
+  - Its light is baked; only the bronze braziers and Plato are lit live, so it costs almost
     nothing per frame. Walls and columns carry the light per vertex and get
     their stone from tiling textures in the shader (crisp up close); the
     scans have light and colour per vertex; the floor has one map.
