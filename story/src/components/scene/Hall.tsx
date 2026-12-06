@@ -27,13 +27,9 @@ import { FIRES, HALL, TEMPLE } from "@/lib/temple";
 import { Plato } from "./Statues";
 
 /*
- * The rotunda, built and lit in Blender and baked (see README, "The hall").
- * Each group is one mesh with one texture holding its light and colour, so
- * the walls, the niches, the statues and their shadows cost the GPU almost
- * nothing: no lights or shadows are computed for them here.
- *
- * Live on top: Plato (he shatters and flies), the flames, a flicker of the
- * firelight, the moon beam and the reflections in the polished floor.
+ * The rotunda, built and lit in Blender and baked (see blender/README.md): no
+ * live lights for the walls and statues. Live on top: Plato, the flames, the
+ * flicker, the moon beam and the floor's reflections.
  */
 const url = (name: string, ext: string) => `/hall/${name}.${ext}`;
 
@@ -42,7 +38,6 @@ const RANGE = HALL.range;
 /** Light baked per vertex is stored at 1/16 (16-bit, see bake_hall.py). */
 const VRANGE = 16;
 
-/** The firelight flicker, shared by the baked materials and the floor shader. */
 const flicker = { value: 1 };
 
 /**
@@ -74,7 +69,7 @@ function bakedGeometry(scene: Group) {
 }
 
 function prepare(tex: Texture) {
-  tex.flipY = false; // glTF UVs
+  tex.flipY = false;
   tex.colorSpace = SRGBColorSpace;
   tex.anisotropy = 8;
   tex.needsUpdate = true;
@@ -141,7 +136,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uFires: { value: FIRES },
     },
     vertexColors: bake.light === "vertex" || bake.stone === "by-face",
-    // the scans (statues, frieze) are open skins, not all wound the same way
+    // the scans are open skins, not all wound the same way
     side: bake.shade ? DoubleSide : FrontSide,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -155,7 +150,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
         #elif defined(USE_COLOR)
           vColor = vec4(color, 1.0);
         #endif
-        vWorld = position; // the hall's meshes sit at the origin
+        vWorld = position;
         vNormalW = normal;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
@@ -199,7 +194,6 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
             sum += w;
           }
           lit /= sum;
-          // a soft wrap from above: the moon and the glow of the hall
           float sky = 0.5 + 0.5 * n.y;
           c *= 0.16 + 1.15 * lit + 0.12 * sky;
         #endif
@@ -225,7 +219,6 @@ function Braziers() {
   return <mesh geometry={geometry} material={bronze} matrixAutoUpdate={false} />;
 }
 
-/** One baked group: one mesh, one draw call, no live lights. */
 function Baked({ name, material }: { name: Group_; material: ShaderMaterial }) {
   const { scene } = useGLTF(url(name, "glb"));
   const geometry = useMemo(() => {
@@ -283,7 +276,6 @@ function Floor({ map }: { map: Texture }) {
           #include <common>
           void main() {
             vec3 base = texture2D(tBaked, vUv).rgb * uRange * uLight;
-            // a little softness in the polish: four taps around the mirror point
             vec2 m = vUvMirror.xy / vUvMirror.w;
             vec2 o = vec2(0.0012, 0.0009);
             vec3 mirror = (texture2D(tDiffuse, m + o).rgb + texture2D(tDiffuse, m - o).rgb
@@ -304,7 +296,6 @@ function Floor({ map }: { map: Texture }) {
   return <primitive object={reflector} />;
 }
 
-/** A flame: a camera-facing sheet with a flickering, rising tongue of fire. */
 const flameMaterial = new ShaderMaterial({
   uniforms: { uTime: { value: 0 }, uOn: { value: 1 } },
   transparent: true,
@@ -342,12 +333,10 @@ const flameMaterial = new ShaderMaterial({
     void main() {
       float t = uTime * 1.6 + vSeed * 10.0;
       vec2 uv = vUv;
-      // rising turbulence bends the tongue more towards the tip
       float n = noise(vec2(uv.x * 3.0, uv.y * 4.0 - t * 2.2)) * 2.0 - 1.0;
       float n2 = noise(vec2(uv.x * 7.0 + 3.0, uv.y * 9.0 - t * 3.4));
       uv.x += n * 0.16 * uv.y;
       float x = (uv.x - 0.5) * 2.0;
-      // teardrop: wide at the root, thin at the tip, ragged at the top
       float width = mix(0.62, 0.02, pow(uv.y, 0.75));
       float body = 1.0 - smoothstep(width * 0.55, width, abs(x));
       body *= smoothstep(0.0, 0.08, uv.y) * (1.0 - smoothstep(0.55 + n2 * 0.35, 1.0, uv.y));
@@ -369,13 +358,12 @@ function Flame({ at, size, seed }: { at: Vector3; size: number; seed: number }) 
   return <mesh position={at} geometry={geometry} material={flameMaterial} frustumCulled={false} renderOrder={2} />;
 }
 
-/** The coals in a brazier's bowl: dark, with cracks that glow and breathe. */
 const embersMaterial = new ShaderMaterial({
   uniforms: { uTime: { value: 0 } },
   vertexShader: /* glsl */ `
     varying vec2 vP;
     void main() {
-      vP = position.xy; // the disc lies in its own XY plane
+      vP = position.xy;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }
   `,
@@ -403,7 +391,6 @@ const embersMaterial = new ShaderMaterial({
       float c = cracks(vP * 26.0);
       float breathe = 0.75 + 0.25 * sin(uTime * 1.7 + vP.x * 9.0 + vP.y * 7.0);
       float glow = (1.0 - smoothstep(0.0, 0.12, c)) * breathe;
-      // hotter towards the middle, under the flame
       glow *= mix(1.0, 0.35, smoothstep(0.0, 1.0, r / 0.3));
       vec3 col = vec3(0.025, 0.012, 0.008) + vec3(1.0, 0.32, 0.06) * glow * 2.6 + vec3(1.0, 0.55, 0.2) * glow * glow;
       gl_FragColor = vec4(col, 1.0);
@@ -418,7 +405,6 @@ function brazierAt(fire: Vector3) {
   return { s, coals: fire.clone().setY(1.2 * s), root: fire.clone().setY(1.17 * s) };
 }
 
-/** The column of moonlight from the oculus: soft-edged, faintly moving dust. */
 const beamMaterial = new ShaderMaterial({
   uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uHeight: { value: 16 } },
   transparent: true,
@@ -451,10 +437,8 @@ const beamMaterial = new ShaderMaterial({
       return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
     }
     void main() {
-      // brightest through the middle of the beam, fading to its edges
       float edge = abs(dot(vNormalV, vViewV));
       float core = pow(edge, 2.2);
-      // the beam is thickest high up and thins out towards the floor
       float h = clamp(vPos.y / uHeight + 0.5, 0.0, 1.0);
       float fall = mix(0.35, 1.0, h) * smoothstep(0.0, 0.12, h);
       float dust = 0.75 + 0.25 * noise(vec2(atan(vPos.x, vPos.z) * 3.0, vPos.y * 0.6 - uTime * 0.12));
@@ -486,7 +470,6 @@ export function Hall() {
   }, [textures]);
   const floorTex = textures.floor;
 
-  // Live light on Plato: the two fires beside him, and the moon from above.
   const fireA = useRef<PointLight>(null);
   const fireB = useRef<PointLight>(null);
   const moon = useRef<DirectionalLight>(null);
@@ -506,7 +489,6 @@ export function Hall() {
     if (g) g.visible = on > 0.001;
     if (!g?.visible) return;
     const t = clock.elapsedTime;
-    // The whole hall breathes with the fire: a slow, uneven flicker.
     const flick = 1 + Math.sin(t * 7.3) * 0.018 + Math.sin(t * 12.9 + 1.7) * 0.012 + Math.sin(t * 3.1) * 0.02;
     flicker.value = flick;
     flameMaterial.uniforms.uTime.value = t;
@@ -535,7 +517,6 @@ export function Hall() {
       {FIRES.map((p, i) => (
         <Flame key={i} at={brazierAt(p).root} size={0.55 * brazierAt(p).s} seed={i * 1.37} />
       ))}
-      {/* The moon beam, leaning a touch with the light */}
       <mesh
         ref={beam}
         material={beamMaterial}
