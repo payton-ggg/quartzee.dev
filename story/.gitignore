@@ -47,3 +47,4 @@ blender/models/
 blender/out/
 blender/*.blend*
 blender/render_*.png
+blender/__pycache__/
