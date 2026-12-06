@@ -78,12 +78,14 @@ const basis = new Matrix4();
  */
 function place(id: number, base: Vector3, yaw: number, grow: number, e: number, target: Matrix4, tilt = 0) {
   out.set(base.x, 0, base.z).normalize();
-  // Out to the sides, hardly up: the camera flies on up through the middle.
-  pos.copy(base).addScaledVector(out, e * (45 + rand(id, 1) * 60));
-  pos.y += e * (rand(id, 2) - 0.6) * 30;
-  eul.set(tilt + e * (rand(id, 3) - 0.5) * 3, yaw + e * (rand(id, 4) - 0.5) * 2, e * (rand(id, 5) - 0.5) * 3, "YXZ");
+  // The storeys open outwards like petals and crumble into dust on the way
+  // (they shrink away), so nothing falls on the city below.
+  pos.copy(base).addScaledVector(out, e * (14 + rand(id, 1) * 22));
+  pos.y -= e * (4 + rand(id, 2) * 10);
+  eul.set(tilt + e * (rand(id, 3) - 0.5) * 2, yaw + e * (rand(id, 4) - 0.5) * 1.5, e * (rand(id, 5) - 0.5) * 2, "YXZ");
   q.setFromEuler(eul);
-  scl.set(1, Math.max(grow, 1e-3), 1);
+  const k = Math.max(1 - e * (1 + rand(id, 6) * 0.4), 1e-3);
+  scl.set(k, Math.max(grow, 1e-3) * k, k);
   return target.compose(pos, q, scl);
 }
 
@@ -98,7 +100,7 @@ function growth(k: number, build: number) {
  * storey is a ring of columns under a marble band, turned a little against
  * the one below, so the camera looking up sees a slow spiral. Photos hang
  * between the columns. The storeys build up from the temple as Plato lifts
- * off and burst apart at the top, into space.
+ * off and open up at the top into the dusk over the city, crumbling away.
  */
 export function Tunnel() {
   const group = useRef<Group>(null);
@@ -172,14 +174,13 @@ export function Tunnel() {
       // Bands and soffits sit on top of the columns: they ride up as the storey grows.
       const b = new Vector3(0, k < 0 ? Y0 - BAND : Y0 + k * SH + COL_H * grow, 0);
       const id = 1000 + k;
-      // Rings drop away below, tumbling, so none crosses the camera.
-      const ang = rand(id, 6) * Math.PI * 2;
-      out.set(Math.cos(ang), 0, Math.sin(ang));
-      pos.copy(b).addScaledVector(out, e * (20 + rand(id, 1) * 30));
-      pos.y -= e * (25 + rand(id, 2) * 40);
-      eul.set(e * (rand(id, 3) - 0.5) * 2, k * twist, e * (rand(id, 5) - 0.5) * 2);
+      // Rings widen and sink a little as they crumble away, so none crosses the camera.
+      pos.copy(b);
+      pos.y -= e * (6 + rand(id, 2) * 10);
+      eul.set(e * (rand(id, 3) - 0.5) * 0.8, k * twist, e * (rand(id, 5) - 0.5) * 0.8);
       q.setFromEuler(eul);
-      scl.set(1, 1, 1).multiplyScalar(1 + e * 0.6);
+      const shrink = Math.max(1 - e * 1.2, 1e-3);
+      scl.set(1 + e * 1.4, shrink, 1 + e * 1.4);
       bands.current?.setMatrixAt(k + 1, m4.compose(pos.clone().setY(pos.y + BAND / 2), q, scl));
       soffits.current?.setMatrixAt(k + 1, m4.compose(pos, q, scl));
     }
@@ -228,8 +229,9 @@ function TunnelPrint({ index }: { index: number }) {
  */
 function LightAtTheEnd() {
   const { disc, shafts } = useMemo(() => {
-    // Plain white: bloom makes it blaze (values over 1 upset the grain pass).
-    const disc = new MeshBasicMaterial({ color: "#fffaf0", toneMapped: false, fog: false });
+    // Warm white, the colour of the evening sky above: bloom makes it blaze
+    // (values over 1 upset the grain pass). It fades as the real sky opens.
+    const disc = new MeshBasicMaterial({ color: "#fff1dc", toneMapped: false, fog: false, transparent: true });
     const shafts = new ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uAmount: { value: 0 } },
       vertexShader: /* glsl */ `
@@ -275,7 +277,9 @@ function LightAtTheEnd() {
   }, []);
   useFrame(({ clock }) => {
     shafts.uniforms.uTime.value = clock.elapsedTime;
-    shafts.uniforms.uAmount.value = tunnelDark(useStory.getState().s);
+    const td = tunnelDark(useStory.getState().s);
+    shafts.uniforms.uAmount.value = td;
+    disc.opacity = td;
   });
   const height = TUNNEL.top - Y0;
   return (

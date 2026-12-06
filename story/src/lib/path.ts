@@ -164,9 +164,10 @@ function buildKeyframes(): Keyframe[] {
   // The top of the tunnel: it bursts apart and the city lies below in the dusk.
   kf.push({
     kind: "exit",
-    pos: new Vector3(0, TUNNEL.top - 6, 0.2),
-    look: new Vector3(0, TUNNEL.top + 60, -14),
-    roll: 0.6,
+    // Tipping forwards as it comes out, so the horizon swings into view.
+    pos: new Vector3(0, TUNNEL.top - 4, 0.2),
+    look: new Vector3(0, TUNNEL.top + 20, -60),
+    roll: 0.3,
     v: 1.0,
     w: 1.1,
   });
