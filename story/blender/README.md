@@ -14,6 +14,7 @@ folder ships: the site only loads what `publish.sh` writes to `public/hall/`.
 4. `python3 bake_hall.py 256` bakes the light into `out/`. Groups and how
    each is baked are listed at the top of the script; `bake_hall.py 256 room`
    redoes just one.
-5. `./publish.sh` puts the result on the site.
+5. `./publish.sh` puts the result on the site (`weld.mjs` needs
+   `npm i @gltf-transform/core @gltf-transform/extensions` here).
 
 How the site uses the bake: `src/components/scene/Hall.tsx`.

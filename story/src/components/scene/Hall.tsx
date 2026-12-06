@@ -10,6 +10,7 @@ import {
   Group,
   HemisphereLight,
   Mesh,
+  MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
   RepeatWrapping,
@@ -92,11 +93,10 @@ const GROUPS = {
   columns: { light: "vertex", stone: 4 },
   frieze: { light: "vertex", stone: "baked" },
   statues: { light: "vertex", stone: "baked" },
-  braziers: { light: "map", stone: "baked" },
 } satisfies Record<string, Bake>;
 type Group_ = keyof typeof GROUPS;
 const NAMES = Object.keys(GROUPS) as Group_[];
-const MAPPED = NAMES.filter((n) => GROUPS[n].light === "map");
+const MAPPED = NAMES.filter((n) => (GROUPS[n] as Bake).light === "map");
 
 /** The stones, by the id the bake writes per face: texture, metres per tile, tint (linear). */
 const STONES = ["marble_01", "beige_wall_001"] as const;
@@ -180,6 +180,21 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       }
     `,
   });
+}
+
+/**
+ * The braziers are bronze, and a metal has no diffuse light to bake: they
+ * are the one thing in the hall lit live (by the fires and the warm fill).
+ */
+const bronze = new MeshStandardMaterial({ color: "#8a5a30", metalness: 0.85, roughness: 0.38 });
+function Braziers() {
+  const { scene } = useGLTF(url("braziers", "glb"));
+  const geometry = useMemo(() => {
+    const g = bakedGeometry(scene);
+    g.computeVertexNormals();
+    return g;
+  }, [scene]);
+  return <mesh geometry={geometry} material={bronze} matrixAutoUpdate={false} />;
 }
 
 /** One baked group: one mesh, one draw call, no live lights. */
@@ -478,6 +493,7 @@ export function Hall() {
       {NAMES.map((n) => (
         <Baked key={n} name={n} material={materials[n]} />
       ))}
+      <Braziers />
       <Floor map={floorTex} />
       {FIRES.map((p, i) => (
         <mesh key={i} position={brazierAt(p).coals} rotation-x={-Math.PI / 2} material={embersMaterial}>
@@ -508,4 +524,4 @@ export function Hall() {
 }
 
 useGLTF.preload(url("floor", "glb"));
-NAMES.forEach((n) => useGLTF.preload(url(n, "glb")));
+[...NAMES, "braziers"].forEach((n) => useGLTF.preload(url(n, "glb")));
