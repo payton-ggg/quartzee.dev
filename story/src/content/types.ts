@@ -1,4 +1,3 @@
-/** Shapes of the story content. The content itself lives in ./story.ts. */
 
 export interface Chapter {
   id: string;
