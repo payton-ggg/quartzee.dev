@@ -15,7 +15,7 @@ import { useStory } from "@/lib/store";
  * - .is-active on [data-chapter="n"]           the current chapter
  * - .is-on on [data-world-title="n"]           the world title frame
  * - .is-on on [data-caption="n"]               the temple tour caption
- * - data-ready                once the client runs, starts the text reveals
+ * - data-ready                once the preloader lets go, starts the text reveals
  *
  * Also eases the scroll into a camera stop when it comes to rest just short
  * of one (or just past it), so the frame settles where it should.
@@ -26,6 +26,8 @@ export function StoryDriver() {
   useEffect(() => {
     const root = document.documentElement;
     const lenis = new Lenis({ autoRaf: true, lerp: 0.075, wheelMultiplier: 0.9 });
+    // No scrolling past the preloader: the story starts once the scene is in.
+    if (!useStory.getState().enteredAt) lenis.stop();
     useStory.setState({ lenis });
     if (process.env.NODE_ENV === "development") {
       Object.assign(window, { __story: useStory });
@@ -44,6 +46,10 @@ export function StoryDriver() {
     lenis.on("scroll", update);
 
     const sync = (st: ReturnType<typeof useStory.getState>, prev?: ReturnType<typeof useStory.getState>) => {
+      if (st.enteredAt && !prev?.enteredAt) {
+        lenis.start();
+        root.toggleAttribute("data-ready", true);
+      }
       if (st.progress !== prev?.progress) root.style.setProperty("--progress", st.progress.toFixed(4));
       if (st.dark !== prev?.dark) root.dataset.theme = st.dark ? "dark" : "light";
       if (st.intro !== prev?.intro) root.toggleAttribute("data-intro", st.intro);
@@ -66,7 +72,6 @@ export function StoryDriver() {
       }
     };
     sync(useStory.getState());
-    requestAnimationFrame(() => root.toggleAttribute("data-ready", true));
     const unsub = useStory.subscribe(sync);
     update();
 

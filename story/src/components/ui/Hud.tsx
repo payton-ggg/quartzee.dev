@@ -1,6 +1,7 @@
 import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
 import { FlyTo } from "./FlyTo";
 import { MapLabels } from "./MapLabels";
+import { Preloader } from "./Preloader";
 import { ProgressCount } from "./ProgressCount";
 import { Reveal } from "./Reveal";
 import { SoundToggle } from "./SoundToggle";
@@ -97,6 +98,8 @@ export function Hud() {
           {COPY.outro.cta}
         </a>
       </section>
+
+      <Preloader />
 
       <footer className="hud-bottom">
         <SoundToggle />

@@ -16,6 +16,7 @@ import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
 import { Flash } from "./Flash";
 import { Particles } from "./Particles";
+import { LoadProgress, Ready } from "./Loading";
 
 export default function Experience() {
   const fx = typeof window === "undefined" || !new URLSearchParams(location.search).has("nofx");
@@ -28,6 +29,7 @@ export default function Experience() {
       gl={{ antialias: false, powerPreference: "high-performance" }}
       onPointerMissed={() => (document.body.style.cursor = "")}
     >
+      <LoadProgress />
       <Atmosphere />
       <Sky />
       <Land />
@@ -41,6 +43,7 @@ export default function Experience() {
         <FlyingPlato />
         <Particles />
         <Flash />
+        <Ready />
       </Suspense>
       <CameraRig />
       <AdaptiveDpr pixelated={false} />

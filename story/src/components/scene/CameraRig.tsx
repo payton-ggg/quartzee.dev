@@ -75,6 +75,16 @@ export function CameraRig() {
     dolly.current = MathUtils.damp(dolly.current, hold < 0 ? 0 : hold * 0.22, 2.4, dt);
     pos.addScaledVector(dir, dolly.current);
 
+    // The entrance: once the preloader lets go, the camera glides in to the
+    // temple from further back and a little higher.
+    const { enteredAt } = useStory.getState();
+    const enter = enteredAt ? Math.min(1, (performance.now() - enteredAt) / 4200) : 0;
+    const away = Math.pow(1 - enter, 3);
+    if (away > 0) {
+      pos.addScaledVector(dir, -9 * away);
+      pos.y += 2.2 * away;
+    }
+
     // Idle sway, larger out in space than inside the temple.
     const t = state.clock.elapsedTime;
     const amp = MathUtils.lerp(0.05, 0.3, darkness(sv));

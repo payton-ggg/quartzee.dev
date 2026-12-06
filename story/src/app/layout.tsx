@@ -62,7 +62,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       data-intro=""
       className={`${serif.variable} ${sans.variable} antialiased`}
     >
-      <body>{children}</body>
+      <body>
+        {/* Without scripts there is nothing to wait for. */}
+        <noscript>
+          <style>{".preloader{display:none}"}</style>
+        </noscript>
+        {children}
+      </body>
     </html>
   );
 }
