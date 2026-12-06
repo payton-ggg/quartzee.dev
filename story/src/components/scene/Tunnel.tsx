@@ -18,7 +18,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TUNNEL_PHOTOS } from "@/content";
-import { smooth, tunnelBuild, tunnelDark } from "@/lib/path";
+import { inEnfilade, smooth, tunnelBuild, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { TUNNEL } from "@/lib/temple";
 import { statueMarble, withRim } from "./marble";
@@ -265,9 +265,12 @@ function LightAtTheEnd() {
   }, []);
   useFrame(({ clock }) => {
     shafts.uniforms.uTime.value = clock.elapsedTime;
-    const td = tunnelDark(useStory.getState().s);
+    const s = useStory.getState().s;
+    const td = tunnelDark(s);
     shafts.uniforms.uAmount.value = td;
-    disc.opacity = td;
+    // the blaze gives way to the firelit hall above, seen through the well
+    disc.opacity = td * (1 - inEnfilade(s));
+    disc.visible = disc.opacity > 0.002;
   });
   const height = TUNNEL.top - Y0;
   return (
