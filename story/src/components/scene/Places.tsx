@@ -117,11 +117,27 @@ function ChapterSite({
   );
 }
 
+/** Tells the page (and the custom cursor, ui/Cursor) which place is under the pointer. */
+export function hoverPlace(world: World | null) {
+  const html = document.documentElement;
+  document.body.style.cursor = world ? "pointer" : "";
+  if (world) {
+    html.dataset.hover = "place";
+    html.dataset.hoverLabel = world.placeName;
+  } else {
+    delete html.dataset.hover;
+    delete html.dataset.hoverLabel;
+  }
+}
+
 /** On the final map, each place can be pointed at and clicked to fly back to it. */
 function PlaceTarget({ world }: { world: World }) {
   const overview = useStory((s) => s.overview);
   const centre = useMemo(() => placeOf(world).centre, [world]);
   const firstChapter = CHAPTERS.findIndex((c) => c.world.id === world.id);
+  useEffect(() => {
+    if (!overview) hoverPlace(null); // left the map with a place still under the pointer
+  }, [overview]);
   if (!overview) return null;
   return (
     <mesh
@@ -129,17 +145,17 @@ function PlaceTarget({ world }: { world: World }) {
       visible={false}
       onPointerOver={(e) => {
         e.stopPropagation();
-        document.body.style.cursor = "pointer";
+        hoverPlace(world);
         document.querySelector(`.map-label[data-world="${world.id}"]`)?.classList.add("is-hover");
         if (useStory.getState().sound) blip();
       }}
       onPointerOut={() => {
-        document.body.style.cursor = "";
+        hoverPlace(null);
         document.querySelector(`.map-label[data-world="${world.id}"]`)?.classList.remove("is-hover");
       }}
       onClick={(e) => {
         e.stopPropagation();
-        document.body.style.cursor = "";
+        hoverPlace(null);
         flyToChapter(firstChapter);
       }}
     >

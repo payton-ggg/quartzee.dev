@@ -84,6 +84,62 @@ button {
   opacity: 0;
 }
 
+/*
+ * Custom cursor (ui/Cursor): a dot and a trailing ring, drawn in difference
+ * so they read on the sunlit marble and on the night city alike.
+ */
+.cursor > * {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  will-change: transform;
+}
+:root[data-cursor-on] .cursor > * {
+  opacity: 1;
+}
+:root[data-cursor],
+:root[data-cursor] * {
+  cursor: none !important;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  mix-blend-mode: difference;
+  transition:
+    opacity 0.3s ease,
+    border-color 0.3s ease,
+    background-color 0.3s ease;
+}
+.cursor-ring.is-place {
+  border-color: var(--gold);
+  background-color: rgba(201, 164, 92, 0.12);
+  mix-blend-mode: normal;
+}
+.cursor-label {
+  margin-top: 3.4rem;
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
 /* Every themed colour eases between light and dark. */
 .hud-top,
 .hud-bottom,

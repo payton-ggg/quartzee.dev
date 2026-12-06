@@ -10,7 +10,7 @@ import { Land } from "./Land";
 import { City } from "./City";
 import { Landmarks } from "./Landmarks";
 import { Temple } from "./Temple";
-import { Places } from "./Places";
+import { Places, hoverPlace } from "./Places";
 import { NightSky } from "./Environment";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
@@ -27,7 +27,7 @@ export default function Experience() {
       dpr={[1, 1.75]}
       camera={{ fov: 50, near: 0.1, far: 8000, position: [0, 2.6, 24] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
-      onPointerMissed={() => (document.body.style.cursor = "")}
+      onPointerMissed={() => hoverPlace(null)}
     >
       <LoadProgress />
       <Atmosphere />

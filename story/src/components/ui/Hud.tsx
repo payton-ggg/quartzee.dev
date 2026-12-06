@@ -1,4 +1,5 @@
 import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
+import { Cursor } from "./Cursor";
 import { FlyTo } from "./FlyTo";
 import { MapLabels } from "./MapLabels";
 import { Preloader } from "./Preloader";
@@ -100,6 +101,7 @@ export function Hud() {
       </section>
 
       <Preloader />
+      <Cursor />
 
       <footer className="hud-bottom">
         <SoundToggle />
