@@ -17,7 +17,7 @@ import {
   peristyle,
   steps,
 } from "./architecture";
-import { statueMarble } from "./marble";
+import { buildingStone } from "./marble";
 
 /** A row of instanced columns. */
 function Columns({ matrices, material }: { matrices: Matrix4[]; material: Material }) {
@@ -128,7 +128,7 @@ function Agora({ marble, paving }: { marble: Material; paving: Material }) {
 function Theatre({ marble, paving }: { marble: Material; paving: Material }) {
   const { x, z, radius } = PLACES.theatre;
   const y = PLAIN + 0.62;
-  const { cavea, skene, orchestra } = useMemo(() => {
+  const { cavea, skene, orchestra, doors } = useMemo(() => {
     // Rows of seats rising away from the orchestra, revolved into a fan
     // that faces the temple (the stage side is +z).
     const rows = 26;
@@ -144,14 +144,23 @@ function Theatre({ marble, paving }: { marble: Material; paving: Material }) {
     const arc = Math.PI * 1.18;
     pts.reverse(); // wound so the seats face outwards
     const cavea = new LatheGeometry(pts, 120, Math.PI - arc / 2, arc);
-    const skene = merge([block(0, 3, 15, 34, 6, 5), block(0, 0.6, 12, 30, 1.2, 2.6)]);
+    // The stage building: two storeys behind a raised stage, three doors.
+    const skene = merge([
+      block(0, 5, 16, 36, 10, 5),
+      block(0, 10.4, 16, 37, 0.8, 5.6),
+      block(0, 0.6, 12.2, 32, 1.2, 3.4),
+    ]);
+    const doors = merge([-9, 0, 9].map((dx) => block(dx, 2.6, 13.45, dx === 0 ? 3 : 2.4, 4.4, 0.1)));
     const orchestra = new CircleGeometry(r0 - 0.5, 48);
-    return { cavea, skene, orchestra };
+    return { cavea, skene, orchestra, doors };
   }, [radius]);
   return (
     <group position={[x, y, z]}>
       <mesh geometry={cavea} material={marble} castShadow receiveShadow />
       <mesh geometry={skene} material={marble} castShadow receiveShadow />
+      <mesh geometry={doors}>
+        <meshStandardMaterial color="#2a241d" roughness={1} />
+      </mesh>
       <mesh geometry={orchestra} material={paving} rotation-x={-Math.PI / 2} position-y={0.02} receiveShadow />
     </group>
   );
@@ -160,10 +169,8 @@ function Theatre({ marble, paving }: { marble: Material; paving: Material }) {
 /** The four places of the city: Agora, Stoa, theatre and the Parthenon. */
 export function Landmarks() {
   const { marble, paving } = useMemo(() => {
-    const marble = statueMarble(4, 0.45);
-    const paving = statueMarble(6, 0.3);
-    paving.color.set("#d9d0c2");
-    paving.roughness = 0.7;
+    const marble = buildingStone();
+    const paving = buildingStone("#cdc3b3");
     return { marble, paving };
   }, []);
   return (

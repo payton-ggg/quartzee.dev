@@ -8,7 +8,7 @@ import { PHOTO_Y } from "@/lib/city";
 import { flyToChapter, useStory } from "@/lib/store";
 import { blip } from "@/lib/sound";
 import { ChapterCard } from "../ui/ChapterCard";
-import { statueMarble } from "./marble";
+import { buildingStone } from "./marble";
 import { photoTexture } from "./photo";
 
 const PHOTO_W = 3;
@@ -29,7 +29,7 @@ function ChapterSite({
   const card = useRef<HTMLDivElement>(null);
   const group = useRef<Group>(null);
   const texture = useMemo(() => photoTexture(chapter, index), [chapter, index]);
-  const stone = useMemo(() => statueMarble(4, 0.45), []);
+  const stone = useMemo(() => buildingStone(), []);
   const { pos, facing } = useMemo(() => chapterSpot(world, chapter), [world, chapter]);
   const target = useMemo(() => pos.clone().add(facing), [pos, facing]);
   const plinth = PHOTO_Y - PHOTO_H / 2 - 0.25; // from the ground to under the print

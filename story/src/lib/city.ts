@@ -233,7 +233,7 @@ export const PLACE_FRAMES: Record<PlaceId, PlaceFrame> = (() => {
 
   // Theatre: on the stage in front of the skene, facing the seats.
   const theatreSpots = [-8, 8, 0].map((x) => ({
-    pos: new Vector3(theatre.x + x, ground + 1.2 + PHOTO_Y, theatre.z + 10.5),
+    pos: new Vector3(theatre.x + x, ground + 1.2 + PHOTO_Y, theatre.z + 12),
     facing: new Vector3(0, 0, -1),
   }));
 

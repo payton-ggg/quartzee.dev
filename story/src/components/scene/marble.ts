@@ -140,3 +140,12 @@ export function withRim(mat: MeshStandardMaterial, key: string) {
   mat.customProgramCacheKey = () => `${prev()}-rim-${key}`;
   return uRim;
 }
+
+/**
+ * Plain dressed stone for the buildings of the city: veined marble at that
+ * size reads as wallpaper, so the walls keep only their colour and let the
+ * light and shadow model them.
+ */
+export function buildingStone(color = "#e3d9c8") {
+  return new MeshStandardMaterial({ color, roughness: 0.78, metalness: 0 });
+}
