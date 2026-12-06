@@ -3,18 +3,19 @@
 A 3D, scroll-driven story of Platon's life in three acts (see
 [CONCEPT.md](./CONCEPT.md)):
 
-1. **The Temple.** A white marble tholos. The camera tours the philosophers
-   (Socrates, the statues of the Academy, Aristotle), each with a caption,
-   then comes back to the bust of Plato.
-2. **The Wormhole.** The bust shatters and Plato forms whole from the shards.
+1. **The Temple.** A marble tholos on a hill at sunset. The camera stops at
+   each philosopher (Socrates, the statues of the Academy, Aristotle), level
+   and square on, each with a caption, then comes back to the bust of Plato.
+2. **The Colonnade.** The bust shatters and Plato forms whole from the shards.
    He lifts off and floats weightless up an endless marble colonnade, with
-   photos flashing past on its walls. At the top the tunnel bursts apart into
-   black space. The columns burst
-   apart and the white fades to night.
-3. **The Cosmos.** Four monochrome planets, one per theme of life: Sport,
-   School, Code and Business. Each stop on a planet is a chapter with a photo
-   and a short text. At the end the camera pulls back to a map of every
-   chapter, with a way back to [platon.best](https://platon.best).
+   photos flashing past on its walls. At the top the colonnade opens and
+   crumbles away into the dusk, and Plato flies off over the mountains.
+3. **The City.** An ancient city on the plain below, one place per theme of
+   life: the Agora (Sport), the Stoa (School), the theatre (Code) and the
+   Acropolis (Business). Each chapter is a photo on a marble stele with a short
+   text, and the camera stops at it. Night falls place by place: lamplit
+   windows, torches by the photos, stars. At the end the camera rises to a map
+   of the whole city, with a way back to [platon.best](https://platon.best).
 
 > **Status:** all texts and photos are placeholders.
 
@@ -44,15 +45,15 @@ Add `?nofx` to the URL to turn off post-processing while debugging.
 ## Adding real content
 
 Everything about you is in **one file: `src/content/story.ts`**. It holds the
-name, links, SEO, every text on screen, and the planets and chapters.
+name, links, SEO, every text on screen, and the places and chapters.
 
 - **Tour captions:** `copy.tour` in the same file (quote, source, and which
   side of the screen).
 - **Texts and photos:** edit the `worlds` list there. Put photos in
   `public/photos/` and set `photo: "/photos/<file>.jpg"` on a chapter
-  (portrait, 4:5). `lat` / `lon` place the photo on its planet. Longitude 0
-  faces the sun, so keep it within about ±60°. The camera finds its own way
-  there.
+  (portrait, 4:5). Each part of life has its `place` in the city; up to three
+  chapters fit a place (their spots are `PLACE_FRAMES` in `src/lib/city.ts`).
+  The camera finds its own way there.
 - **Tunnel photos:** the `tunnel` list in the same file, bottom to top. Set
   `src: "/photos/<file>.jpg"` on each (portrait, 4:5).
 - **Sculptures:** the layout (which statue stands where, how tall) is
@@ -76,14 +77,6 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | caryatid.glb | [Caryatid – Ancient Greece Collection](https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e) | 3Dystopia | CC BY 4.0 |
 | column.glb | [Ionic Column](https://sketchfab.com/3d-models/ionic-column-6fee7dacef6e4ed0bd9935d8d347ac60) | Laetitia Irata | CC BY 4.0 |
 
-## Planet maps
-
-`public/planets/` holds surface maps from
-[Solar System Scope](https://www.solarsystemscope.com/textures/) (CC BY 4.0),
-converted to grey and WebP: the Moon (Sport), Mercury (School), Saturn and
-its ring (Code), Mars (Business). A world's map is `surface.map` in
-`src/content/story.ts`.
-
 ## How it works
 
 Rendering: the page, the HUD and all texts are **server components**,
@@ -98,30 +91,36 @@ prerendered as static HTML. The client parts are small:
 to these through plain CSS.
 
 - **`src/lib/path.ts`**: builds the camera keyframes for the temple tour,
-  ascent and sky, then for each planet: approach, two passes per chapter,
-  and departure, ending on the overview. Positions follow a Catmull-Rom
-  spline. Scroll maps onto it with a Hermite ease, so the camera slows at
-  stops. View directions are blended between keyframes. A per-keyframe roll
-  gives the dutch angles. It also exports the phase functions used
-  everywhere: `darkness`, `scatter` and chapter visibility.
+  the tunnel and the way out, then for each place: a wide shot and two
+  passes per chapter, ending on the overview. Positions follow a Catmull-Rom
+  spline. Scroll maps onto it with a Hermite ease. Keyframes can be **stops**:
+  the frame holds, level, for a few turns of the wheel, and a scroll that
+  comes to rest nearby settles into it (`StoryDriver`). It also exports the
+  phase functions used everywhere: `darkness` (nightfall), `scatter` and
+  chapter visibility.
+- **`src/lib/city.ts`**: the land (terrain height, the Acropolis rock, the
+  sea), where the places and the houses go, and each place's wide shot and
+  photo spots.
 - **`src/components/scene/CameraRig.tsx`**: follows the path and adds sway,
   mouse parallax and an FOV kick at speed.
 - **`Temple.tsx`, `Statues.tsx`, `marble.ts`**:
   - the scanned columns and sculptures;
   - the procedural marble, projected triplanar onto the scans.
-- **`shards.ts`, `FlyingPlato.tsx`, `Tunnel.tsx`**: the wormhole.
+- **`shards.ts`, `FlyingPlato.tsx`, `Tunnel.tsx`**: the colonnade.
   - The bust is split into shards that a vertex shader flies apart; the full
     Plato runs the same effect backwards to form.
   - He then floats ahead of the camera, facing it.
   - The tunnel is instanced storeys of columns, each turned a little (a
     spiral), with the photos. It builds up from the temple and bursts at the top.
-- **`Warp.tsx`**: star streaks for the flight between worlds.
-- **`Worlds.tsx`, `materials.ts`**:
-  - the planet shader: real surface maps, relief, hard terminator;
-  - Saturn's rings, with the planet's shadow across them;
-  - the photo prints with their 3D cards;
-  - the projection of the map labels.
-- **`Atmosphere.tsx`**: fades the sky, fog and light from day to night.
+- **`Land.tsx`, `City.tsx`, `Landmarks.tsx`, `architecture.ts`**: the
+  terrain and the sea; instanced houses, trees and lamplit windows; the
+  Parthenon, the Stoa, the Agora and the theatre, built from simple marble
+  shapes (Doric columns, steps, gabled roofs).
+- **`Places.tsx`**: the photo stelae with their torches and 3D cards, the
+  clickable places and the projection of the map labels.
+- **`Sky.tsx`, `Atmosphere.tsx`, `Environment.tsx`**: the sunset sky and
+  light (shadows follow the camera), the dark tunnel, and nightfall over the
+  city with moonlight and stars.
 - **`src/components/ui/`**: HUD, chapter cards, map labels, and the intro,
   quote and outro overlays.
 

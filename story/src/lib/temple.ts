@@ -20,7 +20,7 @@ export function columnPosition(i: number, target = new Vector3()) {
 }
 
 /**
- * The wormhole: a colonnade that keeps on rising above the temple, storey
+ * The colonnade: a colonnade that keeps on rising above the temple, storey
  * after storey, each one turned a little further (a slow spiral).
  */
 export const TUNNEL = {
@@ -66,8 +66,8 @@ const gap = (k: number) => ((k / TEMPLE.columnCount) * 360 + 90) % 360; // betwe
 
 export const STATUES: StatueSpot[] = [
   // Two more philosophers flank Plato: the Academy.
-  { model: "socrates", angle: 215, radius: 4.6, height: 1.7, plinth: 1.5, face: "entrance" },
-  { model: "aristotle", angle: 325, radius: 4.6, height: 1.9, plinth: 1.35, turn: -20, face: "entrance" },
+  { model: "socrates", angle: 215, radius: 4.6, height: 1.7, plinth: 1.5, turn: -30, face: "entrance" },
+  { model: "aristotle", angle: 325, radius: 4.6, height: 1.9, plinth: 1.35, turn: -45, face: "entrance" },
   // Full figures stand in the gaps of the colonnade at the back.
   { model: "thalia", angle: gap(4), radius: TEMPLE.ringRadius, height: 3.2, plinth: 1.1, face: "centre" },
   { model: "discobolus", angle: gap(5), radius: TEMPLE.ringRadius, height: 3.8, plinth: 1.1, face: "centre" },

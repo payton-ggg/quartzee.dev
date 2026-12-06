@@ -33,7 +33,7 @@ export default function Home() {
         {WORLDS.map((w) => (
           <article key={w.id}>
             <h2>
-              {w.numeral}. {w.name} — {w.tagline}
+              {w.numeral}. {w.name} — {w.tagline} ({w.placeName})
             </h2>
             {w.chapters.map((c) => (
               <section key={c.id}>

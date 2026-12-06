@@ -1,14 +1,13 @@
 import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial, Vector3 } from "three";
 
 /**
- * Kintsugi shattering for scanned statues.
+ * Shattering for scanned statues.
  *
  * The mesh is split into Voronoi shards: every triangle belongs to the
- * nearest of SEEDS points scattered over the surface. The fragment shader
- * knows the same points, so it can draw the borders between shards as gold
- * cracks (uCrack). A vertex shader flies each shard out from the centre,
- * turning and shrinking as it goes: uShatter 0 = whole, 1 = scattered. Run
- * it backwards and the shards fly in and form the statue, gold seams and all.
+ * nearest of SEEDS points scattered over the surface. A vertex shader flies
+ * each shard out from the centre, turning and shrinking as it goes:
+ * uShatter 0 = whole, 1 = scattered. Run it backwards and the shards fly in
+ * and form the statue.
  *
  * Also adds a warm rim light (uRim): the edges of the marble catch the light.
  */
@@ -42,8 +41,8 @@ function unpack(src: BufferGeometry) {
 
 /**
  * Shard seeds: points picked from the surface itself, so shards are even in
- * size, and kept apart (two seeds close together would leave a wide smear of
- * gold between them instead of a crack).
+ * size, and kept apart (two seeds close together would leave a tiny sliver
+ * of a shard between them).
  */
 function pickSeeds(p: Float32Array, count: number, salt: number) {
   let lo = new Vector3(Infinity, Infinity, Infinity);
@@ -66,7 +65,7 @@ function pickSeeds(p: Float32Array, count: number, salt: number) {
 
 /**
  * Non-indexed copy of a geometry with, per vertex, its shard's centre and a
- * random seed. Returns the shard seeds too (for the crack shader).
+ * random seed.
  */
 export function shardGeometry(src: BufferGeometry, salt = 1) {
   const { p, n, count, hasNormals } = unpack(src);
@@ -113,7 +112,7 @@ export function shardGeometry(src: BufferGeometry, salt = 1) {
   if (!hasNormals) g.computeVertexNormals();
   g.computeBoundingBox();
   g.computeBoundingSphere();
-  return { geometry: g, seeds };
+  return g;
 }
 
 export interface ShardUniforms {
@@ -122,27 +121,16 @@ export interface ShardUniforms {
   uOrigin: { value: Vector3 };
   /** How far the shards fly, in the geometry's own units */
   uSpread: { value: number };
-  uSeeds: { value: Vector3[] };
-  /** 0 = no cracks, 1 = full gold cracks */
-  uCrack: { value: number };
-  /** Crack width, in the geometry's own units */
-  uCrackWidth: { value: number };
-  /** How brightly the gold glows (bloom picks it up above ~1) */
-  uGlow: { value: number };
   uRim: { value: number };
   uGold: { value: Color };
 }
 
-/** Adds shards, gold cracks and a rim light to a (marble) MeshStandardMaterial. */
+/** Adds shards and a rim light to a (marble) MeshStandardMaterial. */
 export function withShards(mat: MeshStandardMaterial, key: string): ShardUniforms {
   const u: ShardUniforms = {
     uShatter: { value: 0 },
     uOrigin: { value: new Vector3() },
     uSpread: { value: 1 },
-    uSeeds: { value: Array.from({ length: SEEDS }, () => new Vector3()) },
-    uCrack: { value: 0 },
-    uCrackWidth: { value: 0.01 },
-    uGlow: { value: 1 },
     uRim: { value: 0 },
     uGold: { value: GOLD },
   };
@@ -159,7 +147,6 @@ export function withShards(mat: MeshStandardMaterial, key: string): ShardUniform
         uniform float uShatter;
         uniform vec3 uOrigin;
         uniform float uSpread;
-        varying vec3 vRest;
         vec3 spin(vec3 v, vec3 ax, float a) {
           return v * cos(a) + cross(ax, v) * sin(a) + ax * dot(ax, v) * (1.0 - cos(a));
         }`,
@@ -167,7 +154,6 @@ export function withShards(mat: MeshStandardMaterial, key: string): ShardUniform
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vRest = transformed;
         if (uShatter > 0.0) {
           // Each shard leaves at its own moment, turns about its own axis,
           // and flies out from the centre (a little upwards, like a burst).
@@ -190,35 +176,12 @@ export function withShards(mat: MeshStandardMaterial, key: string): ShardUniform
       .replace(
         "#include <common>",
         `#include <common>
-        uniform vec3 uSeeds[${SEEDS}];
-        uniform float uCrack;
-        uniform float uCrackWidth;
-        uniform float uGlow;
         uniform float uRim;
-        uniform vec3 uGold;
-        varying vec3 vRest;
-        // Distance to the nearest border between two Voronoi shards.
-        float crackDist(vec3 x) {
-          float d1 = 1e9, d2 = 1e9;
-          int i1 = 0;
-          for (int i = 0; i < ${SEEDS}; i++) {
-            float d = distance(x, uSeeds[i]);
-            if (d < d1) { d2 = d1; d1 = d; i1 = i; }
-            else if (d < d2) { d2 = d; }
-          }
-          return (d2 - d1) * 0.5;
-        }`,
+        uniform vec3 uGold;`,
       )
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-        if (uCrack > 0.0) {
-          float w = uCrackWidth * uCrack;
-          float crack = 1.0 - smoothstep(w * 0.4, w, crackDist(vRest));
-          crack *= step(0.001, uCrack);
-          diffuseColor.rgb = mix(diffuseColor.rgb, uGold * 0.9, crack);
-          totalEmissiveRadiance += uGold * crack * uGlow;
-        }
         if (uRim > 0.0) {
           float fres = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5);
           totalEmissiveRadiance += uGold * fres * uRim;
@@ -226,6 +189,6 @@ export function withShards(mat: MeshStandardMaterial, key: string): ShardUniform
       );
   };
   const prev = mat.customProgramCacheKey.bind(mat);
-  mat.customProgramCacheKey = () => `${prev()}-kintsugi-${key}`;
+  mat.customProgramCacheKey = () => `${prev()}-shards-${key}`;
   return u;
 }

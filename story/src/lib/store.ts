@@ -20,6 +20,12 @@ interface StoryState {
   worldTitle: number;
   sound: boolean;
   lenis: Lenis | null;
+  /** Share of the 3D assets loaded, 0..1 (written by the scene) */
+  loadProgress: number;
+  /** Everything is loaded and the first frames are drawn */
+  loaded: boolean;
+  /** performance.now() when the preloader let go, for the entrance; 0 before */
+  enteredAt: number;
 }
 
 export const useStory = create<StoryState>(() => ({
@@ -34,6 +40,9 @@ export const useStory = create<StoryState>(() => ({
   caption: -1,
   sound: false,
   lenis: null,
+  loadProgress: 0,
+  loaded: false,
+  enteredAt: 0,
 }));
 
 function scrollToProgress(p: number, duration = 2.8) {
