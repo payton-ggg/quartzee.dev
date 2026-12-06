@@ -8,6 +8,7 @@ import { Atmosphere } from "./Atmosphere";
 import { Sky } from "./Sky";
 import { Land } from "./Land";
 import { City } from "./City";
+import { Landmarks } from "./Landmarks";
 import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
@@ -32,6 +33,7 @@ export default function Experience() {
       <Sky />
       <Land />
       <City />
+      <Landmarks />
       <Suspense fallback={null}>
         <Temple />
         <Cosmos />

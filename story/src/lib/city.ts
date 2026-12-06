@@ -19,7 +19,7 @@ const HILLTOP = -0.75;
 export const CITY = new Vector2(0, -280);
 
 /** The rock of the Acropolis: centre, half-sizes, turn and height above the plain. */
-export const ACROPOLIS = { x: 40, z: -360, rx: 62, rz: 30, turn: 0.18, height: 26 };
+export const ACROPOLIS = { x: 40, z: -365, rx: 78, rz: 40, turn: 0.18, height: 26 };
 
 /* Value noise ------------------------------------------------------- */
 
@@ -73,7 +73,7 @@ export function acropolisMask(x: number, z: number) {
   const s = Math.sin(turn);
   const u = (dx * c - dz * s) / rx;
   const v = (dx * s + dz * c) / rz;
-  const r = Math.sqrt(u * u + v * v) + fbm(x / 30, z / 30, 3) * 0.22;
+  const r = Math.sqrt(u * u + v * v) + fbm(x / 30, z / 30, 3) * 0.14;
   return smooth(1.05, 0.8, r);
 }
 
@@ -86,6 +86,29 @@ export function groundHeight(x: number, z: number) {
   const r0 = Math.hypot(x, z);
   const hill = smooth(130, 30, r0 + fbm(x / 60, z / 60, 3) * 18);
   h += (HILLTOP - h) * hill;
+
+  // Level ground for the Agora, the Stoa and the theatre's orchestra.
+  const { agora, stoa, theatre } = PLACES;
+  const level = PLAIN + 0.6;
+  const flat = Math.max(
+    smooth(agora.clear + 30, agora.clear, Math.hypot(x - agora.x, z - agora.z)),
+    smooth(30, 14, Math.hypot(x - stoa.x, Math.max(0, Math.abs(z - stoa.z) - stoa.length / 2))),
+    smooth(theatre.radius + 10, theatre.radius * 0.4, Math.hypot(x - theatre.x, z - theatre.z)),
+  );
+  h += (level - h) * flat;
+
+  // The slope the theatre's seats are cut into, rising towards the rock.
+  {
+    const dx = x - theatre.x;
+    const dz = z - theatre.z;
+    const r = Math.hypot(dx, dz);
+    const off = Math.abs(Math.atan2(dx, -dz)); // 0 straight up the seats
+    const fan = smooth(1.45, 1.0, off) * smooth(theatre.radius + 40, theatre.radius + 6, r);
+    // Just under the seats (26 rows, 0.55 up each, from r = 11), then on up behind them.
+    const seats = Math.min(Math.max((r - 11) / (theatre.radius - 11), 0), 1) * 14.3 - 0.8;
+    const behind = Math.max(0, r - theatre.radius) * 0.6;
+    h = Math.max(h, level + (seats + behind) * fan);
+  }
 
   // The Acropolis: a flat-topped rock with steep sides.
   const a = acropolisMask(x, z);
@@ -119,9 +142,9 @@ export const PLACES = {
   /** The open square at the heart of the city. */
   agora: { x: -40, z: -228, clear: 46 },
   /** A long colonnaded hall along the east side of the Agora. */
-  stoa: { x: 30, z: -232, clear: 26, length: 96, turn: 0.08 },
+  stoa: { x: 30, z: -210, clear: 26, length: 96, turn: 0.08 },
   /** Built into the south slope of the Acropolis, facing the temple. */
-  theatre: { x: 44, z: -318, clear: 40, radius: 34 },
+  theatre: { x: 40, z: -286, clear: 40, radius: 34 },
   /** The Parthenon on top of the rock. */
   acropolis: { x: ACROPOLIS.x, z: ACROPOLIS.z, clear: 0 },
 };

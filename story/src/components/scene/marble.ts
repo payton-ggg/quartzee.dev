@@ -77,7 +77,7 @@ export function marbleTexture(seed = 1, size = 512) {
 /**
  * Marble for scanned statues: they come without UVs, so the vein texture is
  * projected from three sides in world space (triplanar) and blended by the
- * surface normal.
+ * surface normal. Works for instanced meshes too (columns of the city).
  */
 export function statueMarble(seed = 3, scale = 0.35) {
   const map = marbleTexture(seed);
@@ -89,7 +89,15 @@ export function statueMarble(seed = 3, scale = 0.35) {
       .replace("#include <common>", "#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriN;")
       .replace(
         "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvTriPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTriN = normalize(mat3(modelMatrix) * objectNormal);",
+        `#include <worldpos_vertex>
+        vec4 triP = vec4(transformed, 1.0);
+        vec3 triN = objectNormal;
+        #ifdef USE_INSTANCING
+        triP = instanceMatrix * triP;
+        triN = mat3(instanceMatrix) * triN;
+        #endif
+        vTriPos = (modelMatrix * triP).xyz;
+        vTriN = normalize(mat3(modelMatrix) * triN);`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
