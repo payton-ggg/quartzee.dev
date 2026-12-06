@@ -88,7 +88,7 @@ function prepare(tex: Texture) {
  */
 type Bake = { light: "map" | "vertex"; stone: "baked" | "by-face" | number };
 const GROUPS = {
-  room: { light: "map", stone: "by-face" },
+  room: { light: "vertex", stone: "by-face" },
   columns: { light: "vertex", stone: 4 },
   frieze: { light: "vertex", stone: "baked" },
   statues: { light: "vertex", stone: "baked" },
@@ -99,11 +99,10 @@ const NAMES = Object.keys(GROUPS) as Group_[];
 const MAPPED = NAMES.filter((n) => GROUPS[n].light === "map");
 
 /** The stones, by the id the bake writes per face: texture, metres per tile, tint (linear). */
-const STONES = ["marble_01", "beige_wall_001", "floor_tiles_02"] as const;
+const STONES = ["marble_01", "beige_wall_001"] as const;
 const STONE_GLSL = /* glsl */ `
   uniform sampler2D uStone0;
   uniform sampler2D uStone1;
-  uniform sampler2D uStone2;
   // box projection, as Blender's: three planar looks blended by the normal
   vec3 tiled(sampler2D t, vec3 p, vec3 w) {
     return texture2D(t, p.zy).rgb * w.x + texture2D(t, p.xz).rgb * w.y + texture2D(t, p.xy).rgb * w.z;
@@ -113,7 +112,7 @@ const STONE_GLSL = /* glsl */ `
     w /= w.x + w.y + w.z;
     if (id < 0.5) return tiled(uStone0, p / 3.0, w) * vec3(0.74, 0.72, 0.70);
     if (id < 1.5) return tiled(uStone1, p / 2.0, w) * vec3(0.90, 0.84, 0.76);
-    if (id < 2.5) return tiled(uStone2, p / 2.0, w) * vec3(0.70);
+    if (id < 2.5) return tiled(uStone0, p / 1.5, w) * vec3(0.52, 0.52, 0.53); // grey marble plinths
     if (id < 3.5) return vec3(-1.0); // the glow beyond the passage
     if (id < 4.5) return tiled(uStone0, p / 3.0, w) * vec3(0.66, 0.64, 0.62);
     return vec3(0.5);
@@ -133,18 +132,19 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uFlicker: flicker,
       uStone0: { value: stones[0] },
       uStone1: { value: stones[1] },
-      uStone2: { value: stones[2] },
     },
     vertexColors: bake.light === "vertex" || bake.stone === "by-face",
     vertexShader: /* glsl */ `
       varying vec2 vUv;
-      varying vec3 vColor;
+      varying vec4 vColor;
       varying vec3 vWorld;
       varying vec3 vNormalW;
       void main() {
         vUv = uv;
-        #ifdef USE_COLOR
-          vColor = color.rgb;
+        #if defined(USE_COLOR_ALPHA)
+          vColor = color;
+        #elif defined(USE_COLOR)
+          vColor = vec4(color, 1.0);
         #endif
         vWorld = position; // the hall's meshes sit at the origin
         vNormalW = normal;
@@ -156,7 +156,7 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
       uniform float uRange;
       uniform float uFlicker;
       varying vec2 vUv;
-      varying vec3 vColor;
+      varying vec4 vColor;
       varying vec3 vWorld;
       varying vec3 vNormalW;
       ${STONE_GLSL}
@@ -164,12 +164,13 @@ function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]) {
         #ifdef LIGHT_MAP
           vec3 light = texture2D(uLightMap, vUv).rgb;
         #else
-          vec3 light = vColor;
+          vec3 light = vColor.rgb;
         #endif
         light *= uRange * uFlicker;
         vec3 c = light;
         #if defined(STONE_BY_FACE)
-          vec3 s = stone(floor(vColor.r * 8.0 + 0.5), vWorld, normalize(vNormalW));
+          // the stone's id rides in the alpha of the vertex light
+          vec3 s = stone(floor(vColor.a * 8.0 + 0.5), vWorld, normalize(vNormalW));
           c = s.r < 0.0 ? vec3(1.0, 0.5, 0.22) * 0.18 : light * s;
         #elif defined(STONE_ID)
           c = light * stone(STONE_ID, vWorld, normalize(vNormalW));
@@ -321,6 +322,55 @@ function Flame({ at, size, seed }: { at: Vector3; size: number; seed: number }) 
   return <mesh position={at} geometry={geometry} material={flameMaterial} frustumCulled={false} renderOrder={2} />;
 }
 
+/** The coals in a brazier's bowl: dark, with cracks that glow and breathe. */
+const embersMaterial = new ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: /* glsl */ `
+    varying vec2 vP;
+    void main() {
+      vP = position.xy; // the disc lies in its own XY plane
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform float uTime;
+    varying vec2 vP;
+    vec2 hash2(vec2 p) {
+      p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+      return fract(sin(p) * 43758.5453);
+    }
+    // distance to the nearest edge between cells: the cracks between coals
+    float cracks(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      float d1 = 8.0, d2 = 8.0;
+      for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(x, y);
+          float d = length(g + hash2(i + g) - f);
+          if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+        }
+      return d2 - d1;
+    }
+    void main() {
+      float r = length(vP);
+      float c = cracks(vP * 26.0);
+      float breathe = 0.75 + 0.25 * sin(uTime * 1.7 + vP.x * 9.0 + vP.y * 7.0);
+      float glow = (1.0 - smoothstep(0.0, 0.12, c)) * breathe;
+      // hotter towards the middle, under the flame
+      glow *= mix(1.0, 0.35, smoothstep(0.0, 1.0, r / 0.3));
+      vec3 col = vec3(0.025, 0.012, 0.008) + vec3(1.0, 0.32, 0.06) * glow * 2.6 + vec3(1.0, 0.55, 0.2) * glow * glow;
+      gl_FragColor = vec4(col, 1.0);
+      #include <colorspace_fragment>
+    }
+  `,
+});
+
+/** Where a fire's brazier is, from the height of its light (bake_hall.py: light at 1.45 s). */
+function brazierAt(fire: Vector3) {
+  const s = fire.y / 1.45;
+  return { s, coals: fire.clone().setY(1.2 * s), root: fire.clone().setY(1.17 * s) };
+}
+
 /** The column of moonlight from the oculus: soft-edged, faintly moving dust. */
 const beamMaterial = new ShaderMaterial({
   uniforms: { uTime: { value: 0 }, uOn: { value: 1 }, uHeight: { value: 16 } },
@@ -413,6 +463,7 @@ export function Hall() {
     const flick = 1 + Math.sin(t * 7.3) * 0.018 + Math.sin(t * 12.9 + 1.7) * 0.012 + Math.sin(t * 3.1) * 0.02;
     flicker.value = flick;
     flameMaterial.uniforms.uTime.value = t;
+    embersMaterial.uniforms.uTime.value = t;
     beamMaterial.uniforms.uTime.value = t;
     const f = (k: number) => 22 * (0.85 + Math.sin(t * 9 + k) * 0.08 + Math.sin(t * 15.7 + k * 2) * 0.06);
     if (fireA.current) fireA.current.intensity = f(0) * on;
@@ -429,7 +480,12 @@ export function Hall() {
       ))}
       <Floor map={floorTex} />
       {FIRES.map((p, i) => (
-        <Flame key={i} at={p.clone().setY(p.y + 0.02)} size={i >= FIRES.length - 2 ? 0.5 : 0.4} seed={i * 1.37} />
+        <mesh key={i} position={brazierAt(p).coals} rotation-x={-Math.PI / 2} material={embersMaterial}>
+          <circleGeometry args={[0.36 * brazierAt(p).s, 32]} />
+        </mesh>
+      ))}
+      {FIRES.map((p, i) => (
+        <Flame key={i} at={brazierAt(p).root} size={0.55 * brazierAt(p).s} seed={i * 1.37} />
       ))}
       {/* The moon beam, leaning a touch with the light */}
       <mesh
