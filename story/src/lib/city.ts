@@ -2,27 +2,18 @@ import { MathUtils, Vector2, Vector3 } from "three";
 import type { PlaceId } from "@/content/types";
 import { SUNSET_DIR } from "./sun";
 
-/**
- * The land around the temple: the temple stands on a hill above a plain;
- * the city spreads over the plain below it, around the rock of the
- * Acropolis; mountains close the horizon and the sea lies towards the
- * setting sun. Shared by the scene (terrain, houses) and the camera path.
- */
+/** The land: terrain and the four places. Shared by the scene and the camera path. */
 
-/** Height of the plain the city stands on. */
 export const PLAIN = -34;
-/** Sea level. */
 export const SEA = -37;
-/** Top of the temple hill, just under the temple's own floor. */
 const HILLTOP = -0.75;
 
-/** Centre of the city on the plain (the temple is at the origin). */
 export const CITY = new Vector2(0, -280);
 
 /** The rock of the Acropolis: centre, half-sizes, turn and height above the plain. */
 export const ACROPOLIS = { x: 40, z: -365, rx: 78, rz: 40, turn: 0.18, height: 26 };
 
-/* Value noise ------------------------------------------------------- */
+// Value noise
 
 function hash(x: number, y: number) {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -65,7 +56,6 @@ function smooth(a: number, b: number, x: number) {
 /** Flat direction towards the setting sun: the sea lies that way. */
 const SEAWARD = new Vector2(SUNSET_DIR.x, SUNSET_DIR.z).normalize();
 
-/** How far (0..1) a point is inside the Acropolis rock outline. */
 export function acropolisMask(x: number, z: number) {
   const { x: cx, z: cz, rx, rz, turn } = ACROPOLIS;
   const dx = x - cx;
@@ -78,9 +68,7 @@ export function acropolisMask(x: number, z: number) {
   return smooth(1.05, 0.8, r);
 }
 
-/** Ground height at (x, z). */
 export function groundHeight(x: number, z: number) {
-  // The plain: gentle swells.
   let h = PLAIN + fbm(x / 220, z / 220) * 5 + fbm(x / 45, z / 45, 3) * 0.8;
 
   // The temple hill: a flat top for the temple and its terrace, then slopes.
@@ -111,7 +99,6 @@ export function groundHeight(x: number, z: number) {
     h = Math.max(h, level + (seats + behind) * fan);
   }
 
-  // The Acropolis: a flat-topped rock with steep sides.
   const a = acropolisMask(x, z);
   h = Math.max(h, PLAIN + ACROPOLIS.height * a + fbm(x / 12, z / 12, 2) * 1.2 * a * (1 - a) * 4);
 
@@ -125,7 +112,6 @@ export function groundHeight(x: number, z: number) {
   const inland = 1 - smooth(-0.3, 0.35, along);
   h += smooth(520, 950, r) * (110 + fbm(x / 160, z / 160) * 90) * inland;
 
-  // The coast: the land drops under the sea towards the sun.
   const proj = x * SEAWARD.x + z * SEAWARD.y;
   const coast = 330 + fbm(x / 150, z / 150, 3) * 70;
   h -= smooth(coast, coast + 90, proj) * 26;
@@ -133,20 +119,16 @@ export function groundHeight(x: number, z: number) {
   return h;
 }
 
-/* Places -------------------------------------------------------------- */
+// Places
 
 /**
  * The four places the chapters of the story stand in, in the order the
  * camera visits them. `clear` is the radius kept free of houses.
  */
 export const PLACES = {
-  /** The open square at the heart of the city. */
   agora: { x: -40, z: -228, clear: 46 },
-  /** A long colonnaded hall along the east side of the Agora. */
   stoa: { x: 30, z: -210, clear: 26, length: 96, turn: 0.08 },
-  /** Built into the south slope of the Acropolis, facing the temple. */
   theatre: { x: 40, z: -286, clear: 40, radius: 34 },
-  /** The Parthenon on top of the rock. */
   acropolis: { x: ACROPOLIS.x, z: ACROPOLIS.z, clear: 0 },
 };
 
@@ -176,7 +158,6 @@ export function baseHeight(cx: number, cz: number, l: number, w: number, turn: n
   return h;
 }
 
-/** The Parthenon's size, and the floor of its platform. */
 export const PARTHENON = { l: 69.5, w: 30.9, colH: 10.4, steps: 3, rise: 0.55 };
 export const PARTHENON_Y = baseHeight(ACROPOLIS.x, ACROPOLIS.z, PARTHENON.l + 4, PARTHENON.w + 4, ACROPOLIS.turn);
 
@@ -195,25 +176,20 @@ function localDir(yaw: number, x: number, z: number) {
   return local(0, 0, 0, yaw, x, 0, z).normalize();
 }
 
-/** Where a chapter photo stands and which way it faces. */
 export interface PhotoSpot {
   pos: Vector3;
   facing: Vector3;
 }
 
 export interface PlaceFrame {
-  /** What the wide shot looks at */
   centre: Vector3;
-  /** Where the wide shot is taken from */
   approach: Vector3;
-  /** Spots for the chapter photos, in reading order */
   spots: PhotoSpot[];
 }
 
 /** Photo height above its ground: the photos stand on plinths at eye level. */
 export const PHOTO_Y = 4.4;
 
-/** The wide shot and the photo spots of each place. */
 export const PLACE_FRAMES: Record<PlaceId, PlaceFrame> = (() => {
   const { agora, stoa, theatre } = PLACES;
   const ground = PLAIN + 0.62;
@@ -269,5 +245,4 @@ export const PLACE_FRAMES: Record<PlaceId, PlaceFrame> = (() => {
   };
 })();
 
-/** Where the finale looks at the whole city from. */
 export const OVERVIEW = { pos: new Vector3(170, 190, 60), look: new Vector3(0, PLAIN, -270) };

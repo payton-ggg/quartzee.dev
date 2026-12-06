@@ -41,13 +41,11 @@ function makePrint(index: number, src: string | undefined, label: string): Textu
   g.addColorStop(1, `hsl(${hue + 30} 30% 14%)`);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  // soft "sun" in the print
   const s = ctx.createRadialGradient(w * 0.68, h * 0.3, 10, w * 0.68, h * 0.3, w * 0.55);
   s.addColorStop(0, "rgba(255,240,210,0.55)");
   s.addColorStop(1, "rgba(255,240,210,0)");
   ctx.fillStyle = s;
   ctx.fillRect(0, 0, w, h);
-  // grain
   const img = ctx.getImageData(0, 0, w, h);
   for (let i = 0; i < img.data.length; i += 4) {
     const n = (Math.random() - 0.5) * 22;

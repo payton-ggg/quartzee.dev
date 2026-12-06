@@ -54,19 +54,16 @@ export function steps(l: number, w: number, count: number, rise: number, inset: 
   return mergeGeometries(parts)!;
 }
 
-/** Box helper: centre (x, y, z), size (l, h, w). */
 export function block(x: number, y: number, z: number, l: number, h: number, w: number) {
   return new BoxGeometry(l, h, w).translate(x, y, z).toNonIndexed();
 }
 
-/** Merge several geometries into one. */
 export function merge(parts: BufferGeometry[]) {
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
   g.computeVertexNormals();
   return g;
 }
 
-/** Column positions along a rectangle (a peristyle), corners included. */
 export function peristyle(nx: number, nz: number, l: number, w: number) {
   const out: [number, number][] = [];
   for (let i = 0; i < nx; i++) {
@@ -80,7 +77,6 @@ export function peristyle(nx: number, nz: number, l: number, w: number) {
   return out;
 }
 
-/** Instance matrices for columns of height h standing at y on (x, z) positions. */
 export function columnMatrices(at: [number, number][], y: number, h: number) {
   return at.map(([x, z]) => new Matrix4().makeScale(h, h, h).setPosition(x, y, z));
 }

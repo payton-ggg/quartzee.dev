@@ -48,10 +48,8 @@ export const PLATO_FULL_HEIGHT = 2.3;
 /** Height of the Plato herm itself (the scan), standing on the pedestal. */
 export const PLATO_HEIGHT = HALL.plato.height;
 
-/** Point the camera at when looking at the bust's face. */
 export const BUST_FOCUS = new Vector3(0, TEMPLE.pedestalHeight + PLATO_HEIGHT * 0.68, 0);
 
-/** The fires in the braziers (two of them flank Plato). */
 export const FIRES = HALL.fires.map(([x, y, z]) => new Vector3(x, y, z));
 
 /**
@@ -60,7 +58,6 @@ export const FIRES = HALL.fires.map(([x, y, z]) => new Vector3(x, y, z));
  */
 const IN_HALL = HALL.statues.filter((s) => Math.hypot(s.pos[0], s.pos[2]) < HALL.R + 1);
 
-/** Where a statue stands, which way it faces (the centre) and where its face is. */
 export function statue(model: string) {
   const s = IN_HALL.find((x) => x.model === model)!;
   const [x, base, z] = s.pos;

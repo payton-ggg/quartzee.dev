@@ -1,6 +1,5 @@
 import { CanvasTexture, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from "three";
 
-/* Small, dependency-free value noise for generating the marble texture. */
 function hash(x: number, y: number, seed: number) {
   const h = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
   return h - Math.floor(h);

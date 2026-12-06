@@ -19,8 +19,6 @@ import { useStory } from "@/lib/store";
  *
  * Also eases the scroll into a camera stop when it comes to rest just short
  * of one (or just past it), so the frame settles where it should.
- *
- * Renders nothing.
  */
 export function StoryDriver() {
   useEffect(() => {

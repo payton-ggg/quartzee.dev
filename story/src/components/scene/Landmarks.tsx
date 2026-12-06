@@ -19,7 +19,6 @@ import {
 } from "./architecture";
 import { buildingStone } from "./marble";
 
-/** A row of instanced columns. */
 function Columns({ matrices, material }: { matrices: Matrix4[]; material: Material }) {
   const ref = useRef<InstancedMesh>(null);
   const geo = useMemo(() => doricColumn(), []);
@@ -31,7 +30,7 @@ function Columns({ matrices, material }: { matrices: Matrix4[]; material: Materi
   return <instancedMesh ref={ref} args={[geo, material, matrices.length]} castShadow receiveShadow />;
 }
 
-/* The Parthenon ------------------------------------------------------ */
+// The Parthenon
 
 function Parthenon({ marble }: { marble: Material }) {
   const { l, w, colH } = PARTHENON;
@@ -41,15 +40,11 @@ function Parthenon({ marble }: { marble: Material }) {
     const stepTop = PARTHENON.steps * PARTHENON.rise;
     const top = stepTop + colH;
     const body = merge([
-      // Foundation down into the rock, then the three steps.
       block(0, -3, 0, l + 4, 6, w + 4),
       steps(l + 3, w + 3, PARTHENON.steps, PARTHENON.rise, 0.5),
-      // The cella inside the colonnade.
       block(0, stepTop + colH / 2, 0, l - 12, colH, w - 10),
-      // Entablature: architrave and frieze, then the cornice.
       block(0, top + 1.6, 0, l + 1.2, 3.2, w + 1.2),
       block(0, top + 3.5, 0, l + 2.2, 0.6, w + 2.2),
-      // The roof with its pediments.
       gableRoof(l + 2.2, w + 2.2, 4.2).translate(0, top + 3.8, 0),
     ]);
     const columns = columnMatrices(peristyle(8, 17, w - 1.8, l - 1.8).map(([a, b]) => [b, a]), stepTop, colH);
@@ -63,7 +58,7 @@ function Parthenon({ marble }: { marble: Material }) {
   );
 }
 
-/* The Stoa ----------------------------------------------------------- */
+// The Stoa
 
 function Stoa({ marble }: { marble: Material }) {
   const { x, z, length: L } = PLACES.stoa;
@@ -75,12 +70,10 @@ function Stoa({ marble }: { marble: Material }) {
     const h2 = 5.2;
     const body = merge([
       steps(L + 2, D + 2, 2, 0.4, 0.4),
-      // Back wall, end walls and the floor of the upper storey.
       block(0, 0.8 + (h1 + h2 + 1) / 2, D / 2 - 0.5, L, h1 + h2 + 1, 1),
       block(-L / 2 + 0.5, 0.8 + (h1 + h2 + 1) / 2, 0, 1, h1 + h2 + 1, D),
       block(L / 2 - 0.5, 0.8 + (h1 + h2 + 1) / 2, 0, 1, h1 + h2 + 1, D),
       block(0, 0.8 + h1 + 0.5, 0, L, 1, D),
-      // Upper entablature and a long low roof.
       block(0, 0.8 + h1 + 1 + h2 + 0.6, 0, L + 0.8, 1.2, D + 0.8),
       gableRoof(L + 1.2, D + 1.6, 3.2).translate(0, 0.8 + h1 + 1 + h2 + 1.2, 0),
     ]);
@@ -104,7 +97,7 @@ function Stoa({ marble }: { marble: Material }) {
   );
 }
 
-/* The Agora ---------------------------------------------------------- */
+// The Agora
 
 function Agora({ marble, paving }: { marble: Material; paving: Material }) {
   const { x, z, clear } = PLACES.agora;
@@ -123,7 +116,7 @@ function Agora({ marble, paving }: { marble: Material; paving: Material }) {
   );
 }
 
-/* The theatre -------------------------------------------------------- */
+// The theatre
 
 function Theatre({ marble, paving }: { marble: Material; paving: Material }) {
   const { x, z, radius } = PLACES.theatre;
@@ -166,7 +159,6 @@ function Theatre({ marble, paving }: { marble: Material; paving: Material }) {
   );
 }
 
-/** The four places of the city: Agora, Stoa, theatre and the Parthenon. */
 export function Landmarks() {
   const { marble, paving } = useMemo(() => {
     const marble = buildingStone();

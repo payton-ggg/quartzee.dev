@@ -3,7 +3,6 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import { useStory } from "@/lib/store";
 
-/** Reports how much of the models and textures have loaded, for the preloader. */
 export function LoadProgress() {
   const progress = useProgress((p) => p.progress);
   useEffect(() => {

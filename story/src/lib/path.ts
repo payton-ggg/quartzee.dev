@@ -5,16 +5,10 @@ import { OVERVIEW, PLACE_FRAMES } from "./city";
 
 export const UP = new Vector3(0, 1, 0);
 
-/* ------------------------------------------------------------------ */
-/* Geometry helpers                                                    */
-/* ------------------------------------------------------------------ */
-
-/** The place a world (part of life) is told at, and its photo spots. */
 export function placeOf(w: World) {
   return PLACE_FRAMES[w.place];
 }
 
-/** Where a chapter's photo stands, and which way it faces. */
 export function chapterSpot(w: World, c: Chapter) {
   return placeOf(w).spots[w.chapters.indexOf(c)];
 }
@@ -25,10 +19,6 @@ function offsetLook(pos: Vector3, target: Vector3, amount: number) {
   const right = dir.clone().cross(UP).normalize();
   return target.clone().addScaledVector(right, amount);
 }
-
-/* ------------------------------------------------------------------ */
-/* Keyframes                                                           */
-/* ------------------------------------------------------------------ */
 
 export type KeyframeKind =
   | "intro"
@@ -70,15 +60,12 @@ export interface Keyframe {
   world?: number;
 }
 
-/** Scroll length of a stop: a few turns of the wheel. */
 const HOLD = 0.7;
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
 
-  /* Act I: the rotunda ----------------------------------------------- */
-  // Just inside the hall, at eye height: Plato in the moonlight, the door
-  // to the next hall behind him.
+  // Act I: the rotunda
   kf.push({
     kind: "intro",
     pos: new Vector3(0, 1.7, 6.8),
@@ -88,23 +75,16 @@ function buildKeyframes(): Keyframe[] {
     w: 1.4,
   });
 
-  // A tour of the Academy: the teacher, the statues behind Plato, the student.
-  // Each stop frames the sculpture on one side and leaves the other side to
-  // its caption (see COPY.tour).
-  // Each stop is square on and level: the camera stands in front of the face
-  // at eye height and only turns sideways, so the head is straight in frame.
+  // The tour: each stop is square on and level, the sculpture on one side, its caption on the other.
   const stop = (model: "socrates" | "aristotle", side: number, dist = 2.6) => {
     const s = statue(model);
     const facing = s.facing.clone().setY(0).normalize();
     const pos = s.focus.clone().addScaledVector(facing, dist);
     return { pos, look: offsetLook(pos, s.focus, -side * 0.55) };
   };
-  const socrates = stop("socrates", -1); // bust on the left, caption on the right
+  const socrates = stop("socrates", -1);
   kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 0 });
 
-  // Behind Plato, looking at the door to the next hall, the frieze above
-  // it: "let no one ignorant of geometry enter". Level, so the columns
-  // stand straight.
   const academy = new Vector3(-1.8, 1.9, -2.2);
   kf.push({
     kind: "academy",
@@ -116,15 +96,13 @@ function buildKeyframes(): Keyframe[] {
     caption: 1,
   });
 
-  const aristotle = stop("aristotle", 1, 2.7); // bust on the right, caption on the left
+  const aristotle = stop("aristotle", 1, 2.7);
   kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 2 });
 
   // Back to Plato, eye to eye, far enough to see him to the shoulders. The
   // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
-    // Level and square on: the camera settles here with no tilt or roll,
-    // so the columns stand straight. The quote sits above his head.
     pos: new Vector3(0, BUST_FOCUS.y + 0.3, 3.6),
     look: new Vector3(0, BUST_FOCUS.y + 0.3, 0),
     roll: 0,
@@ -133,12 +111,11 @@ function buildKeyframes(): Keyframe[] {
     hold: HOLD,
   });
 
-  /* Act II: the colonnade ------------------------------------------- */
+  // Act II: the colonnade
   // The bust shatters; the camera steps back as Plato rises whole from the
   // shards (see shatter()).
   kf.push({
     kind: "shatter",
-    // Level too: a straight-on wide shot of the shards and of him forming.
     pos: new Vector3(0, BUST_FOCUS.y + 0.4, 6.4),
     look: new Vector3(0, BUST_FOCUS.y + 0.4, 0),
     roll: 0,
@@ -155,7 +132,6 @@ function buildKeyframes(): Keyframe[] {
     v: 0.8,
     w: 1.3,
   });
-  // Up the colonnade, turning slowly, Plato drifting just ahead.
   kf.push({
     kind: "tunnel",
     pos: new Vector3(0.25, 62, 0.35),
@@ -175,7 +151,6 @@ function buildKeyframes(): Keyframe[] {
     w: 1.1,
   });
   const firstPlace = placeOf(WORLDS[0]).centre;
-  // Out over the top, turning to look down at the city.
   kf.push({
     kind: "sky",
     pos: new Vector3(0, TUNNEL.top + 24, -30),
@@ -185,11 +160,10 @@ function buildKeyframes(): Keyframe[] {
     w: 1.6,
   });
 
-  /* Act III: the city ------------------------------------------------ */
+  // Act III: the city
   let prevPos = kf[kf.length - 1].pos.clone();
   WORLDS.forEach((world, w) => {
     const place = placeOf(world);
-    // A wide shot of the place, coming down towards it.
     kf.push({
       kind: "approach",
       pos: place.approach.clone(),
@@ -233,8 +207,7 @@ function buildKeyframes(): Keyframe[] {
     });
   });
 
-  /* Finale ----------------------------------------------------------- */
-  // Rise up and back until the whole city is a map at night.
+  // Finale
   kf.push({
     kind: "depart",
     pos: prevPos.clone().add(new Vector3(30, 60, 70)),
@@ -266,7 +239,6 @@ export const POS_CURVE = new CatmullRomCurve3(
 /** All scripted dutch angles are scaled by this: tilted, but never jarring. */
 const ROLL_SCALE = 0.5;
 
-/** View direction and roll at path position s, blended between keyframes. */
 const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
 export function viewAt(s: number, dir: Vector3) {
   const k = Math.min(Math.floor(s), LAST_S - 1);
@@ -276,10 +248,6 @@ export function viewAt(s: number, dir: Vector3) {
   dir.normalize();
   return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;
 }
-
-/* ------------------------------------------------------------------ */
-/* Scroll ↔ path mapping                                               */
-/* ------------------------------------------------------------------ */
 
 /** Where each keyframe's stop starts (STOP) and its segment starts (CUM), in scroll units. */
 const STOP: number[] = [];
@@ -291,7 +259,6 @@ for (const k of KEYFRAMES) {
   CUM.push(total);
   total += k.w;
 }
-/** Total scroll length in "segment units" */
 export const TOTAL_WEIGHT = total;
 
 /** Cubic Hermite from 0 to 1 with slopes m0 / m1, keeps speed continuous. */
@@ -317,7 +284,6 @@ export function sFromProgress(p: number) {
   return k + hermite(t, m0, m1);
 }
 
-/** Inverse of sFromProgress. */
 export function progressFromS(s: number) {
   const k = Math.min(Math.floor(s), KEYFRAMES.length - 2);
   const f = s - k;
@@ -334,12 +300,10 @@ export function progressFromS(s: number) {
   return (CUM[k] + lo * KEYFRAMES[k].w) / TOTAL_WEIGHT;
 }
 
-/** The stops, as scroll progress ranges (0..1). */
 export const STOPS = KEYFRAMES.flatMap((k, i) =>
   k.hold ? [{ from: STOP[i] / TOTAL_WEIGHT, to: CUM[i] / TOTAL_WEIGHT }] : [],
 );
 
-/** How far into a stop the scroll is (0..1), or -1 outside the stops. */
 export function stopProgress(p: number) {
   for (const { from, to } of STOPS) if (p >= from && p <= to) return (p - from) / (to - from);
   return -1;
@@ -357,10 +321,6 @@ export function snapTarget(p: number) {
   }
   return -1;
 }
-
-/* ------------------------------------------------------------------ */
-/* Story phases derived from the path position                         */
-/* ------------------------------------------------------------------ */
 
 const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
 export const S_PLATO = indexOf("plato");
@@ -401,7 +361,6 @@ export function tunnelDark(s: number) {
   return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.15, S_EXIT + 0.35, s));
 }
 
-/** A short white flash over the screen as the bust breaks. */
 export function flash(s: number) {
   return smooth(S_PLATO + 0.28, S_PLATO + 0.34, s) * (1 - smooth(S_PLATO + 0.36, S_PLATO + 0.55, s)) * 0.55;
 }
@@ -416,7 +375,6 @@ export function burst(s: number) {
   return smooth(S_PLATO + 0.29, S_SHATTER + 0.6, s);
 }
 
-/** A jolt the moment the bust breaks (0..1), for the camera shake. */
 export function impact(s: number) {
   return smooth(S_PLATO + 0.26, S_PLATO + 0.31, s) * (1 - smooth(S_PLATO + 0.33, S_PLATO + 0.6, s));
 }
@@ -445,14 +403,12 @@ export function introVisible(s: number) {
   return s < 0.45;
 }
 
-/** The temple tour caption on screen, or -1. */
 const CAPTION_KEYS = KEYFRAMES.flatMap((k, i) => (k.caption !== undefined ? [{ i, c: k.caption }] : []));
 export function tourCaption(s: number) {
   for (const k of CAPTION_KEYS) if (Math.abs(s - k.i) < 0.36) return k.c;
   return -1;
 }
 
-/** The world whose big title frame is on screen as the camera arrives, or -1. */
 const APPROACHES = KEYFRAMES.flatMap((k, i) => (k.kind === "approach" ? [{ i, world: k.world! }] : []));
 export function worldTitle(s: number) {
   for (const a of APPROACHES) if (s > a.i - 0.2 && s < a.i + 0.5) return a.world;
@@ -463,7 +419,6 @@ export function bridgeVisible(s: number) {
   return s > S_PLATO - 0.4 && s < S_PLATO + 0.3;
 }
 
-/** How visible a chapter's text is at path position s (0..1). */
 export function chapterVisibility(g: number, s: number) {
   const { a, b } = CHAPTER_KEYS[g];
   return Math.min(smooth(a - 0.42, a - 0.1, s), 1 - smooth(b + 0.05, b + 0.4, s));
@@ -476,9 +431,8 @@ export function activeChapter(s: number) {
   return -1;
 }
 
-/** Path position where a chapter is read. */
 export function chapterStationS(g: number) {
-  return CHAPTER_KEYS[g].a; // its stop
+  return CHAPTER_KEYS[g].a;
 }
 
 export const OVERVIEW_FROM = LAST_S - 0.25;

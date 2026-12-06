@@ -4,8 +4,6 @@
  *   a breath of filtered air, all in a long generated reverb;
  * - a glass bell when a chapter arrives, an air swell on each warp, a tiny
  *   click for UI.
- * setMood() follows the story: bright and dry in the temple, darker and
- * wider in space.
  */
 
 let ctx: AudioContext | null = null;
@@ -59,7 +57,6 @@ function audio() {
   return { ctx, master: master!, bus: tone! };
 }
 
-/** 0 = the temple (bright, close), 1 = deep space (dark, wide). */
 export function setMood(d: number) {
   if (!ctx || !tone || !wet || !dry) return;
   const t = ctx.currentTime;
@@ -78,7 +75,6 @@ export function startPad() {
   out.gain.linearRampToValueAtTime(0.14, ctx.currentTime + 4);
   out.connect(bus);
 
-  // Six voices; each glides to the matching note of the next chord.
   const voices = CHORDS[0].map((f, i) => {
     const o = ctx.createOscillator();
     o.type = i < 2 ? "sine" : "triangle";
@@ -98,7 +94,6 @@ export function startPad() {
     return { o, lfo };
   });
 
-  // A breath of air: soft noise through a slowly moving band-pass.
   const noise = ctx.createBufferSource();
   const nb = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
   const nd = nb.getChannelData(0);
@@ -152,7 +147,6 @@ function running() {
   return ctx && ctx.state === "running" ? audio() : null;
 }
 
-/** A soft glass bell (FM), for a chapter arriving. */
 export function chime(index = 0) {
   const a = running();
   if (!a) return;
@@ -178,7 +172,6 @@ export function chime(index = 0) {
   mod.stop(t + 3.6);
 }
 
-/** A slow swell of air, for the warp between worlds. */
 export function whoosh(intensity = 1) {
   const a = running();
   if (!a) return;
@@ -204,7 +197,6 @@ export function whoosh(intensity = 1) {
   src.start(t);
 }
 
-/** A tiny soft click for UI. */
 export function blip() {
   const a = running();
   if (!a) return;

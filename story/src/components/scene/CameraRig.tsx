@@ -29,7 +29,6 @@ const BASE_FOV = 50;
 const pos = new Vector3();
 const dir = new Vector3();
 const look = new Vector3();
-/** Where the camera wants to look; the real camera eases its rotation towards it. */
 const aim = new PerspectiveCamera();
 
 /**
@@ -79,14 +78,12 @@ export function CameraRig() {
       pos.y += 2.2 * away;
     }
 
-    // Idle sway, larger out in space than inside the temple.
     const t = state.clock.elapsedTime;
     const amp = MathUtils.lerp(0.05, 0.3, darkness(sv));
     pos.x += Math.sin(t * 0.31) * amp;
     pos.y += Math.sin(t * 0.23 + 1.3) * amp * 0.7;
     pos.z += Math.sin(t * 0.27 + 2.1) * amp;
 
-    // A short shake as the bust breaks.
     const jolt = impact(sv);
     if (jolt > 0) {
       pos.x += (Math.sin(t * 61) + Math.sin(t * 37)) * 0.035 * jolt;
@@ -122,7 +119,6 @@ export function CameraRig() {
       started.current = true;
     } else camera.quaternion.slerp(aim.quaternion, 1 - Math.exp(-3.5 * dt));
 
-    // A little wider at speed.
     const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
     camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
     // The shift lens: move the frame up (or down) by the pitch we took out.
@@ -132,7 +128,6 @@ export function CameraRig() {
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
 
-    // Publish derived state; only touch the store when something changes.
     const st = useStory.getState();
     const next = {
       active: activeChapter(sv),
@@ -146,8 +141,6 @@ export function CameraRig() {
     };
     const changed = (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== st[k]);
     if (st.sound) {
-      // A bell for each new chapter, a swell of air as each place comes into
-      // view, and the ambient darkens as night falls.
       if (next.active !== st.active && next.active >= 0) chime(next.active);
       if (next.worldTitle !== st.worldTitle && next.worldTitle >= 0) whoosh();
       const mood = Math.round(darkness(sv) * 20) / 20;
