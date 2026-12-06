@@ -28,7 +28,7 @@ const e = new Vector3();
  * mouth of the tunnel he drifts on ahead, towards the first world.
  */
 export function FlyingPlato() {
-  const plato = useShardScan("plato_full", PLATO_FULL_HEIGHT, 0.012, 2.6);
+  const plato = useShardScan("plato_full", PLATO_FULL_HEIGHT, 2.6);
   const light = useRef<PointLight>(null);
   const tmp = useMemo(() => ({ q: new Quaternion() }), []);
 
@@ -40,10 +40,6 @@ export function FlyingPlato() {
     if (light.current) light.current.intensity = 0;
     if (!h.visible) return;
     plato.uniforms.uShatter.value = 1 - formed;
-    // Kintsugi: he keeps the gold seams of the shards he was made from; they
-    // burn bright as he forms, then settle. The rim light grows in the dark tunnel.
-    plato.uniforms.uCrack.value = 1;
-    plato.uniforms.uGlow.value = 0.7 + (1 - formed) * 0.8;
     for (const m of plato.meshes) m.castShadow = formed === 1;
 
     const f = flight(s);

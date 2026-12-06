@@ -451,11 +451,6 @@ export function flash(s: number) {
   return Math.max(bust * 0.55, exit);
 }
 
-/** Gold cracks spreading over the bust before it breaks (0..1). */
-export function crack(s: number) {
-  return smooth(S_PLATO + 0.02, S_PLATO + 0.28, s);
-}
-
 /** 0 = the bust is whole, 1 = its shards are gone. */
 export function shatter(s: number) {
   return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
