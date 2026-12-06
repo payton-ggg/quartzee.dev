@@ -48,10 +48,8 @@ export function FlyingPlato() {
     camera.getWorldDirection(fwd);
     up.set(0, 1, 0).applyQuaternion(camera.quaternion);
 
-    // Facing the camera, upright in the frame, centred on his middle.
     const ahead = AHEAD + release * release * 380;
     flyCentre.copy(camera.position).addScaledVector(fwd, ahead);
-    // A slow drift around the centre of the frame.
     flyCentre.addScaledVector(up, Math.sin(t * 0.5) * 0.12);
     e.set(Math.sin(t * 0.21) * 0.25, Math.sin(t * 0.17 + 1) * 0.5, Math.sin(t * 0.13) * 0.4);
     wobble.setFromAxisAngle(fwd, e.z);

@@ -46,7 +46,6 @@ export function Preloader() {
     let gone = false;
     const start = performance.now();
 
-    /** Samples the intro title, letter by letter, where the page lays it out. */
     const sample = () => {
       const w = innerWidth;
       const h = innerHeight;
@@ -110,7 +109,6 @@ export function Preloader() {
       if (shown === 1 && !done) done = now;
       if (done && !gone && now - done > (still ? 0 : 650)) finish();
 
-      // After the hand-off the dust rises off the title and fades.
       const after = gone ? (now - done) / 1000 - (still ? 0 : 0.65) : 0;
       const fade = Math.max(0, 1 - after / 1.1);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

@@ -7,16 +7,13 @@ import { SUN_NOW, SUNSET_DIR, setSunFor } from "@/lib/sun";
 import { groundHeight } from "@/lib/city";
 import { SKY_HORIZON, setSkyFor } from "./Sky";
 
-
 const SUN_WARM = new Color("#ffc98f");
 const SUN_LOW = new Color("#ff8550");
 const HEMI_DAY = new Color("#b9c0cc");
 const HEMI_NIGHT = new Color("#3a4660");
 const GROUND_DAY = new Color("#8a7460");
 const GROUND_NIGHT = new Color("#17140f");
-/** Deep warm shadow inside the tunnel */
 const TUNNEL_DARK = new Color("#0e0c0a");
-/** The night sky through the oculus */
 const HALL_NIGHT = new Color("#03050b");
 const ahead = new Vector3();
 const focus = new Vector3();
@@ -62,7 +59,6 @@ export function Atmosphere() {
     // off, and the sun's shadow map is not redrawn (nothing it covers moves).
     const h = inHall(s);
     gl.shadowMap.autoUpdate = h < 0.999;
-    // The sun sinks and the sky darkens as night falls over the city.
     setSunFor(d);
     setSkyFor(d);
     // Shadows follow the view: centred a little ahead of the camera, and
@@ -86,8 +82,6 @@ export function Atmosphere() {
     }
     bg.lerpColors(SKY_HORIZON, TUNNEL_DARK, td).lerp(HALL_NIGHT, h);
     fog.color.copy(bg);
-    // In the tunnel the haze closes in, so the storeys above sink into the
-    // dark; in space it opens up so everything is crystal clear.
     fog.near = MathUtils.lerp(140, 8, td);
     fog.far = MathUtils.lerp(2000, 75, td);
     // Sunlight reddens and goes out at dusk; the moon takes over, faint and
@@ -108,9 +102,7 @@ export function Atmosphere() {
 
   return (
     <>
-      {/* Moonlight from the other side of the sky (no shadows) */}
       <directionalLight ref={moon} position={[-120, 260, -200]} color="#9db0d4" intensity={0} />
-      {/* Cool sky in the shade, warm bounce from the floor */}
       <hemisphereLight ref={hemi} args={["#b9c0cc", "#8a7460", 1.7]} />
       <directionalLight
         ref={sun}

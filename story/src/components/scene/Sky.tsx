@@ -20,7 +20,6 @@ export const SKY_ZENITH = PALETTE[0].zenith.clone();
 export const SKY_HORIZON = PALETTE[0].horizon.clone();
 const SKY_SUN = PALETTE[0].sun.clone();
 
-/** Set the sky colours for a nightfall of d (0..1). */
 export function setSkyFor(d: number) {
   let i = 0;
   while (i < PALETTE.length - 2 && d > PALETTE[i + 1].at) i++;
@@ -68,14 +67,11 @@ export function Sky() {
           void main() {
             vec3 d = normalize(vDir);
             float h = clamp(d.y, -1.0, 1.0);
-            // Horizon band, a little wider on the sun's side.
             float toSun = max(dot(d, uSun), 0.0);
             float band = exp(-max(h, 0.0) * mix(5.0, 2.2, toSun));
             vec3 c = mix(uZenith, uHorizon, band);
-            // Glow around the sun and the disc itself.
             c = mix(c, uSunColor, pow(toSun, 12.0) * 0.75);
             c = mix(c, vec3(1.0), smoothstep(0.9993, 0.9997, toSun));
-            // Below the horizon: the haze colour.
             c = mix(c, uHorizon, smoothstep(0.0, -0.05, h));
             gl_FragColor = vec4(c, uFade);
             #include <colorspace_fragment>

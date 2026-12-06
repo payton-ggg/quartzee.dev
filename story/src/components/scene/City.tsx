@@ -16,7 +16,6 @@ import { CITY, buildable, fbm, groundHeight } from "@/lib/city";
 import { darkness } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
-/** Small deterministic PRNG so the city is the same on every load. */
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
@@ -48,7 +47,6 @@ function layoutHouses() {
   const R = 190;
   for (let gx = -R; gx <= R; gx += cell) {
     for (let gz = -R; gz <= R; gz += cell) {
-      // Every fourth row and column is a street.
       if (Math.round(gx / cell) % 5 === 0 || Math.round(gz / cell) % 6 === 0) continue;
       const turn = fbm(gx / 200, gz / 200, 2) * 0.5;
       const c = Math.cos(turn);
@@ -59,7 +57,6 @@ function layoutHouses() {
       if (rand() > 1.05 - r * r * 1.05) continue;
       if (!buildable(x, z)) continue;
       const y = groundHeight(x, z);
-      // Not on steep ground.
       if (Math.abs(groundHeight(x + 4, z) - y) > 2.5 || Math.abs(groundHeight(x, z + 4) - y) > 2.5) continue;
       houses.push({
         x,
@@ -94,7 +91,6 @@ function layoutTrees() {
     if (r0 < 30) continue; // the temple terrace
     if (!buildable(x, z)) continue;
     const rc = Math.hypot(x - CITY.x, z - CITY.y);
-    // Groves: clumps of trees, more of them around the hill and outside the city.
     const grove = fbm(x / 60, z / 60, 3);
     const want = (rc > 150 ? 0.35 : 0.05) + (r0 < 140 ? 0.35 : 0) + grove * 0.6;
     if (rand() > want) continue;
@@ -108,7 +104,6 @@ function layoutTrees() {
 const WALL = new Color("#cfc5b4");
 const ROOF = new Color("#8c6450");
 
-/** Lamplit windows: one or two on some of the houses, on a random wall. */
 function layoutWindows(houses: House[]) {
   const rand = mulberry32(23);
   const o = new Object3D();
@@ -135,7 +130,6 @@ function layoutWindows(houses: House[]) {
   return out;
 }
 
-/** The city on the plain: whitewashed houses with tiled roofs, and trees; lamplit windows at night. */
 export function City() {
   const windows = useRef<InstancedMesh>(null);
   const walls = useRef<InstancedMesh>(null);
@@ -145,7 +139,6 @@ export function City() {
   const { houses, trees, geo, mat } = useMemo(() => {
     const box = new BoxGeometry(1, 1, 1);
     box.translate(0, 0.5, 0);
-    // A low hipped roof: a four-sided pyramid turned to sit square on the walls.
     const roof = new ConeGeometry(Math.SQRT1_2, 1, 4, 1);
     roof.rotateY(Math.PI / 4);
     roof.translate(0, 0.5, 0);
