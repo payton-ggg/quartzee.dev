@@ -21,7 +21,7 @@ import pyoidn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 256
-VSAMPLES = 1024  # per-vertex bakes are cheap: many samples, little noise
+VSAMPLES = 512  # per-vertex bakes are cheap: many samples, little noise
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 OUT = os.path.join(HERE, "out")
 os.makedirs(OUT, exist_ok=True)
@@ -325,6 +325,14 @@ for group, (how, res, dec) in GROUPS.items():
         continue
     print(f"== {group} ({how})", flush=True)
     ob = join_group(group)
+    if how in ("vertex", "vlight"):
+        # the scans come in as loose triangles: weld them first, or the
+        # decimation pulls each triangle in on its own and opens gaps
+        select_only([ob])
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=0.0005)
+        bpy.ops.object.mode_set(mode="OBJECT")
     if dec < 1:
         md = ob.modifiers.new("dec", "DECIMATE")
         md.ratio = dec
@@ -332,13 +340,6 @@ for group, (how, res, dec) in GROUPS.items():
         bpy.ops.object.modifier_apply(modifier="dec")
     print(f"   {len(ob.data.polygons)} faces, {len(ob.data.vertices)} verts", flush=True)
     if how in ("vertex", "vlight", "vroom"):
-        if how != "vroom":
-            # scans can come as loose triangles: weld them, so light flows across
-            select_only([ob])
-            bpy.ops.object.mode_set(mode="EDIT")
-            bpy.ops.mesh.select_all(action="SELECT")
-            bpy.ops.mesh.remove_doubles(threshold=0.0005)
-            bpy.ops.object.mode_set(mode="OBJECT")
         # long thin triangles (a column shaft) have vertices only at their
         # ends, buried in the base and the capital: cut them so there is a
         # vertex every 25 cm to carry the light
