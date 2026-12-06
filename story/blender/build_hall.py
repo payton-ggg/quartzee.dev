@@ -35,14 +35,11 @@ NICHE_TOP = 5.2    # top of the niche's half-dome
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
-
 def angle_of(i):
     return math.pi / 2 + i * 2 * math.pi / NICHES  # niche 0 at +Y
 
-
 def polar(r, a, z=0.0):
     return Vector((math.cos(a) * r, math.sin(a) * r, z))
-
 
 # ------------------------------------------------------------------ materials
 def img(path, non_color=False):
@@ -50,7 +47,6 @@ def img(path, non_color=False):
     if non_color:
         im.colorspace_settings.name = "Non-Color"
     return im
-
 
 def pbr(name, tex_id, scale=2.5, tint=(1, 1, 1), rough_mul=1.0, bump=1.0, spec=0.5):
     """Poly Haven texture set, box-projected in object space (scale = metres per tile)."""
@@ -95,7 +91,6 @@ def pbr(name, tex_id, scale=2.5, tint=(1, 1, 1), rough_mul=1.0, bump=1.0, spec=0
     bsdf.inputs["Specular IOR Level"].default_value = spec
     return m
 
-
 def statue_marble():
     m = bpy.data.materials.new("statue_marble")
     m.use_nodes = True
@@ -120,7 +115,6 @@ def statue_marble():
     b.inputs["Subsurface Scale"].default_value = 0.05
     return m
 
-
 def flat(name, color, rough=0.5, metal=0.0, emit=None, strength=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -132,7 +126,6 @@ def flat(name, color, rough=0.5, metal=0.0, emit=None, strength=0.0):
         b.inputs["Emission Color"].default_value = (*emit, 1)
         b.inputs["Emission Strength"].default_value = strength
     return m
-
 
 M_WALL = pbr("travertine", "marble_01", scale=3.0, tint=(0.74, 0.72, 0.7), bump=0.6)
 M_COLUMN = pbr("travertine_col", "marble_01", scale=3.0, tint=(0.66, 0.64, 0.62), bump=0.5)
@@ -175,7 +168,6 @@ def dark_marble():
     b.inputs["Specular IOR Level"].default_value = 0.6
     return m
 
-
 def porphyry():
     """Imperial red porphyry for the floor discs."""
     m = bpy.data.materials.new("porphyry")
@@ -192,7 +184,6 @@ def porphyry():
     l.new(ramp.outputs["Color"], b.inputs["Base Color"])
     b.inputs["Roughness"].default_value = 0.14
     return m
-
 
 M_FLOOR = dark_marble()
 M_PORPHYRY = porphyry()
@@ -244,17 +235,14 @@ def fire_material():
     l.new(mix.outputs["Shader"], out.inputs["Surface"])
     return m
 
-
 M_FIRE = fire_material()
 M_EMBER = flat("embers", (0.05, 0.02, 0.01), rough=0.9, emit=(1.0, 0.25, 0.04), strength=6)
 M_BEYOND = flat("beyond", (0.02, 0.015, 0.01), emit=(1.0, 0.5, 0.22), strength=0.18)
-
 
 # ------------------------------------------------------------------ helpers
 def link(obj):
     scene.collection.objects.link(obj)
     return obj
-
 
 def mesh_obj(name, bm, mat, smooth=False):
     me = bpy.data.meshes.new(name)
@@ -266,7 +254,6 @@ def mesh_obj(name, bm, mat, smooth=False):
     ob = bpy.data.objects.new(name, me)
     ob.data.materials.append(mat)
     return link(ob)
-
 
 def lathe(name, profile, mat, segs=96, smooth=True, loc=(0, 0, 0)):
     """Spins a profile [(r, z), ...] around Z."""
@@ -281,7 +268,6 @@ def lathe(name, profile, mat, segs=96, smooth=True, loc=(0, 0, 0)):
     ob.location = loc
     return ob
 
-
 def box(name, size, loc, mat, bevel=0.0):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
@@ -295,7 +281,6 @@ def box(name, size, loc, mat, bevel=0.0):
         md.limit_method = "ANGLE"
     return ob
 
-
 def boolean(target, cutter, op="DIFFERENCE"):
     md = target.modifiers.new("bool", "BOOLEAN")
     md.object = cutter
@@ -305,12 +290,10 @@ def boolean(target, cutter, op="DIFFERENCE"):
     cutter.hide_render = True
     cutter.hide_viewport = True
 
-
 def apply_all(ob):
     bpy.context.view_layer.objects.active = ob
     for md in list(ob.modifiers):
         bpy.ops.object.modifier_apply(modifier=md.name)
-
 
 # ------------------------------------------------------------------ the drum
 def build_drum():
@@ -366,7 +349,6 @@ def build_drum():
     md.limit_method = "ANGLE"
     return wall
 
-
 def build_entablature():
     # architrave, frieze, cornice: a profile spun around the hall
     z0 = H
@@ -377,7 +359,6 @@ def build_entablature():
         (R + 0.2, ENT + z0),
     ]
     return lathe("entablature", prof, M_WALL, segs=160, smooth=False)
-
 
 def build_dome():
     """Coffered hemisphere with an oculus: each quad inset and pushed into the dome."""
@@ -427,7 +408,6 @@ def build_dome():
     bev.limit_method = "ANGLE"
     return ob
 
-
 def build_floor():
     lathe("floor", [(0, 0), (R + 0.2, 0)], M_FLOOR, segs=128, smooth=False)
     # a band of grey marble squares with porphyry discs, framed by brass rings
@@ -441,7 +421,6 @@ def build_floor():
         lathe("porphyry_disc", [(0.27, 0.005), (0.0, 0.005)], M_PORPHYRY, segs=48, smooth=False, loc=(p.x, p.y, 0))
         lathe("disc_rim", [(0.3, 0.0045), (0.27, 0.0045)], M_BRASS, segs=48, smooth=False, loc=(p.x, p.y, 0))
     lathe("inlay_disc", [(1.3, 0.003), (0.0, 0.003)], M_PORPHYRY, segs=128, smooth=False)
-
 
 # ------------------------------------------------------------------ props
 def import_model(name, height, loc, yaw_deg=0.0, mat=None):
@@ -470,7 +449,6 @@ def import_model(name, height, loc, yaw_deg=0.0, mat=None):
         p.use_smooth = True
     return ob
 
-
 def plinth(loc, w, h, d=None):
     d = d or w
     x, y, z = loc
@@ -479,9 +457,7 @@ def plinth(loc, w, h, d=None):
     box("plinth_cap", (w + 0.12, d + 0.12, 0.18), (x, y, z + h - 0.09), M_INLAY, bevel=0.02)
     return z + h
 
-
 FLAMES = []
-
 
 def brazier(loc, scale=1.0):
     x, y, z = loc
@@ -524,7 +500,6 @@ def brazier(loc, scale=1.0):
     lo.location = (x, y, z + 1.45 * s)
     link(lo)
     FLAMES.append(lo)
-
 
 # ------------------------------------------------------------------ assemble
 build_floor()
@@ -605,7 +580,6 @@ for i in range(NICHES):
     tgt = polar(R - 0.1, a + 0.35, (NICHE_TOP + H) / 2)
     go.rotation_euler = (tgt - go.location).to_track_quat("-Z", "Y").to_euler()
 
-# Plato in the middle
 top = plinth((0, 0, 0), 0.85, 1.65)
 import_model("plato", 1.25, (0, 0, top), 0)
 for a in (math.radians(140), math.radians(40)):
@@ -635,7 +609,6 @@ lamp.shadow_soft_size = 0.4
 lo = link(bpy.data.objects.new("beyond_fire", lamp))
 lo.location = polar(far - 0.6, a, 2.2)  # behind the statue: a rim of light around it
 
-# moonlight through the oculus
 sun = bpy.data.lights.new("moon", "SUN")
 sun.color = (0.55, 0.68, 1.0)
 sun.energy = 10.0
@@ -643,7 +616,6 @@ sun.angle = math.radians(1.2)
 so = link(bpy.data.objects.new("moon", sun))
 so.rotation_euler = (math.radians(5), 0, 0)  # through the oculus, onto Plato's face
 
-# world: almost black night
 world = bpy.data.worlds.new("night")
 world.use_nodes = True
 world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.006, 0.01, 0.024, 1)
@@ -700,7 +672,6 @@ if SHOT != "build":
         "up": dict(pos=(0.0, -1.5, 1.6), look=(0.0, 0.6, 14.0), lens=16),
     }
 
-
     def camera(shot):
         c = SHOTS[shot]
         if shot == "socrates":
@@ -722,7 +693,6 @@ if SHOT != "build":
         if shot == "socrates":
             cam.dof.focus_distance = d.length
         scene.camera = co
-
 
     camera(SHOT)
 
