@@ -1,9 +1,9 @@
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Group, Vector3 } from "three";
+import { Group, MathUtils, MeshBasicMaterial, PointLight, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { chapterSpot, chapterVisibility, placeOf } from "@/lib/path";
+import { chapterSpot, chapterVisibility, darkness, placeOf } from "@/lib/path";
 import { PHOTO_Y } from "@/lib/city";
 import { flyToChapter, useStory } from "@/lib/store";
 import { blip } from "@/lib/sound";
@@ -13,6 +13,43 @@ import { photoTexture } from "./photo";
 
 const PHOTO_W = 3;
 const PHOTO_H = PHOTO_W / 0.8; // 4:5 portrait prints
+
+/** A bronze torch on a stand beside a stele: it lights the photo as night falls. */
+function Torch({ seed }: { seed: number }) {
+  const light = useRef<PointLight>(null);
+  const flame = useMemo(
+    () => new MeshBasicMaterial({ color: "#ffb15e", toneMapped: false, transparent: true, opacity: 0 }),
+    [],
+  );
+  const flameMesh = useRef<Group>(null);
+  useFrame(({ clock }) => {
+    const on = MathUtils.smoothstep(darkness(useStory.getState().s), 0.12, 0.5);
+    const t = clock.elapsedTime * 7 + seed * 13;
+    const flicker = 0.85 + Math.sin(t) * 0.06 + Math.sin(t * 2.3 + 1) * 0.05 + Math.sin(t * 5.1) * 0.04;
+    if (light.current) light.current.intensity = on * 70 * flicker;
+    flame.opacity = on;
+    if (flameMesh.current) flameMesh.current.scale.set(1, flicker * 1.1, 1);
+  });
+  return (
+    <group position={[-PHOTO_W / 2 - 1.3, -PHOTO_Y, 0.6]}>
+      <mesh position-y={1.6}>
+        <cylinderGeometry args={[0.05, 0.08, 3.2, 8]} />
+        <meshStandardMaterial color="#5b4630" roughness={0.5} metalness={0.6} />
+      </mesh>
+      <mesh position-y={3.25}>
+        <cylinderGeometry args={[0.22, 0.1, 0.18, 12]} />
+        <meshStandardMaterial color="#5b4630" roughness={0.5} metalness={0.6} />
+      </mesh>
+      <group ref={flameMesh} position-y={3.38}>
+        <mesh material={flame} position-y={0.2}>
+          <coneGeometry args={[0.16, 0.5, 10]} />
+        </mesh>
+      </group>
+      {/* Hangs in front of the stele, so the light falls on the print. */}
+      <pointLight ref={light} position={[1.6, 3.6, 2.2]} color="#ffad5c" intensity={0} distance={26} decay={1.7} />
+    </group>
+  );
+}
 
 /** A chapter photo on a marble stele at eye level, with its text beside it. */
 function ChapterSite({
@@ -55,6 +92,7 @@ function ChapterSite({
       <mesh position={[0, 0.1, -0.2]} material={stone} castShadow receiveShadow>
         <boxGeometry args={[PHOTO_W + 0.5, PHOTO_H + 0.7, 0.3]} />
       </mesh>
+      <Torch seed={index} />
       {/* hairline gold frame behind the print */}
       <mesh position-z={-0.03}>
         <planeGeometry args={[PHOTO_W * 1.04, PHOTO_H * 1.035]} />

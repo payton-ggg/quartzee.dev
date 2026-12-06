@@ -436,7 +436,12 @@ button {
 
 .chapter {
   width: 380px;
+  padding: 28px 34px 30px;
+  margin: -28px -34px -30px;
   color: #ecebe6;
+  text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
+  /* A soft pool of shade behind the text, so it reads over sky and stone. */
+  background: radial-gradient(ellipse 70% 62% at 42% 50%, rgba(10, 9, 8, 0.6), rgba(10, 9, 8, 0) 100%);
   transform: translateY(calc((1 - var(--vis, 1)) * 16px));
 }
 .chapter-meta {

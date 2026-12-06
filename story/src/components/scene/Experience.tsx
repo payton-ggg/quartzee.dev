@@ -11,7 +11,7 @@ import { City } from "./City";
 import { Landmarks } from "./Landmarks";
 import { Temple } from "./Temple";
 import { Places } from "./Places";
-import { Cosmos } from "./Environment";
+import { NightSky } from "./Environment";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
 import { Flash } from "./Flash";
@@ -35,7 +35,7 @@ export default function Experience() {
       <Landmarks />
       <Suspense fallback={null}>
         <Temple />
-        <Cosmos />
+        <NightSky />
         <Places />
         <Tunnel />
         <FlyingPlato />

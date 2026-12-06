@@ -154,7 +154,8 @@ export const PLACES = {
 export function buildable(x: number, z: number) {
   const { agora, stoa, theatre } = PLACES;
   if (Math.hypot(x - agora.x, z - agora.z) < agora.clear) return false;
-  if (Math.abs(x - stoa.x) < 14 && Math.abs(z - stoa.z) < stoa.length / 2 + 8) return false;
+  // The Stoa and a strip of open ground in front of it (to the west), where its photos stand.
+  if (x > stoa.x - 30 && x < stoa.x + 14 && Math.abs(z - stoa.z) < stoa.length / 2 + 8) return false;
   if (Math.hypot(x - theatre.x, z - theatre.z) < theatre.clear) return false;
   if (acropolisMask(x, z) > 0.01 || acropolisMask(x, z - 12) > 0.01) return false;
   return true;

@@ -1,20 +1,42 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { BackSide, Color, Mesh, ShaderMaterial } from "three";
-import { darkness, tunnelDark } from "@/lib/path";
+import { tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
-import { SUNSET_DIR } from "@/lib/sun";
+import { SUN_NOW } from "@/lib/sun";
 
-/** Warm, light sky at the top, so the dark text of the temple still reads. */
-export const SKY_ZENITH = new Color("#d6cec2");
-/** The band at the horizon (also the colour of the haze). */
-export const SKY_HORIZON = new Color("#efc79a");
-const SKY_SUN = new Color("#fff0d2");
+/**
+ * Sky colours from sunset (d = 0) through dusk to night (d = 1): the zenith,
+ * the band at the horizon (also the colour of the haze) and the sun's glow.
+ * The sunset zenith stays light so the dark text of the temple still reads.
+ */
+const PALETTE = [
+  { at: 0, zenith: "#d6cec2", horizon: "#efc79a", sun: "#fff0d2" },
+  { at: 0.45, zenith: "#4f5466", horizon: "#c4805a", sun: "#ffb27a" },
+  { at: 1, zenith: "#05060a", horizon: "#141720", sun: "#3a2a26" },
+].map((p) => ({ at: p.at, zenith: new Color(p.zenith), horizon: new Color(p.horizon), sun: new Color(p.sun) }));
+
+export const SKY_ZENITH = PALETTE[0].zenith.clone();
+export const SKY_HORIZON = PALETTE[0].horizon.clone();
+const SKY_SUN = PALETTE[0].sun.clone();
+
+/** Set the sky colours for a nightfall of d (0..1). */
+export function setSkyFor(d: number) {
+  let i = 0;
+  while (i < PALETTE.length - 2 && d > PALETTE[i + 1].at) i++;
+  const a = PALETTE[i];
+  const b = PALETTE[i + 1];
+  const t = Math.min(Math.max((d - a.at) / (b.at - a.at), 0), 1);
+  SKY_ZENITH.lerpColors(a.zenith, b.zenith, t);
+  SKY_HORIZON.lerpColors(a.horizon, b.horizon, t);
+  SKY_SUN.lerpColors(a.sun, b.sun, t);
+}
 
 /**
  * Sunset sky over the temple: a soft gradient from a pale zenith to a warm
  * horizon, brightest around the low sun, with a small sun disc that the bloom
- * turns into a glow. Fades away in the dark tunnel and in space.
+ * turns into a glow. Fades away in the dark tunnel; over the city it darkens
+ * into night (see setSkyFor, driven by Atmosphere).
  */
 export function Sky() {
   const mesh = useRef<Mesh>(null);
@@ -25,7 +47,7 @@ export function Sky() {
           uZenith: { value: SKY_ZENITH },
           uHorizon: { value: SKY_HORIZON },
           uSunColor: { value: SKY_SUN },
-          uSun: { value: SUNSET_DIR },
+          uSun: { value: SUN_NOW },
           uFade: { value: 1 },
         },
         vertexShader: /* glsl */ `
@@ -70,7 +92,7 @@ export function Sky() {
   useFrame(({ camera }) => {
     mesh.current?.position.copy(camera.position); // the sky is infinitely far away
     const s = useStory.getState().s;
-    material.uniforms.uFade.value = (1 - tunnelDark(s)) * (1 - darkness(s));
+    material.uniforms.uFade.value = 1 - tunnelDark(s);
   });
 
   return (

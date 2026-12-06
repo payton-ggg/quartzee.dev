@@ -1,3 +1,4 @@
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
@@ -5,10 +6,15 @@ import {
   Color,
   IcosahedronGeometry,
   InstancedMesh,
+  MathUtils,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
+  PlaneGeometry,
 } from "three";
 import { CITY, buildable, fbm, groundHeight } from "@/lib/city";
+import { darkness } from "@/lib/path";
+import { useStory } from "@/lib/store";
 
 /** Small deterministic PRNG so the city is the same on every load. */
 function mulberry32(seed: number) {
@@ -102,8 +108,36 @@ function layoutTrees() {
 const WALL = new Color("#cfc5b4");
 const ROOF = new Color("#8c6450");
 
-/** The city on the plain: whitewashed houses with tiled roofs, and trees. */
+/** Lamplit windows: one or two on some of the houses, on a random wall. */
+function layoutWindows(houses: House[]) {
+  const rand = mulberry32(23);
+  const o = new Object3D();
+  const out: Object3D["matrix"][] = [];
+  for (const h of houses) {
+    if (rand() > 0.5) continue;
+    const count = rand() < 0.3 ? 2 : 1;
+    for (let k = 0; k < count; k++) {
+      const side = Math.floor(rand() * 4);
+      const across = side % 2 === 0 ? h.w : h.d;
+      const depth = side % 2 === 0 ? h.d : h.w;
+      const yaw = h.turn + (side * Math.PI) / 2;
+      const u = (rand() - 0.5) * (across - 2.4);
+      const c = Math.cos(yaw);
+      const s = Math.sin(yaw);
+      // On the wall facing (sin yaw, cos yaw), just in front of it.
+      const n = depth / 2 + 0.03;
+      o.position.set(h.x + u * c + n * s, h.y + 1.3 + rand() * Math.max(0, h.h - 2.8), h.z - u * s + n * c);
+      o.rotation.set(0, yaw, 0);
+      o.updateMatrix();
+      out.push(o.matrix.clone());
+    }
+  }
+  return out;
+}
+
+/** The city on the plain: whitewashed houses with tiled roofs, and trees; lamplit windows at night. */
 export function City() {
+  const windows = useRef<InstancedMesh>(null);
   const walls = useRef<InstancedMesh>(null);
   const roofs = useRef<InstancedMesh>(null);
   const cypresses = useRef<InstancedMesh>(null);
@@ -131,6 +165,20 @@ export function City() {
     };
   }, []);
 
+  const lit = useMemo(
+    () => ({
+      matrices: layoutWindows(houses),
+      geo: new PlaneGeometry(1.1, 1.3),
+      // Plain warm light, under 1 so the grain pass keeps it; bloom adds the glow.
+      mat: new MeshBasicMaterial({ color: "#ffb468", toneMapped: false, transparent: true, opacity: 0 }),
+    }),
+    [houses],
+  );
+  useFrame(() => {
+    const on = MathUtils.smoothstep(darkness(useStory.getState().s), 0.3, 0.75);
+    lit.mat.opacity = on;
+    if (windows.current) windows.current.visible = on > 0.01;
+  });
   const cypressList = useMemo(() => trees.filter((t) => t.cypress), [trees]);
   const oliveList = useMemo(() => trees.filter((t) => !t.cypress), [trees]);
 
@@ -161,11 +209,12 @@ export function City() {
       o.updateMatrix();
       olives.current!.setMatrixAt(i, o.matrix);
     });
-    for (const m of [walls, roofs, cypresses, olives]) {
+    lit.matrices.forEach((m, i) => windows.current!.setMatrixAt(i, m));
+    for (const m of [walls, roofs, cypresses, olives, windows]) {
       m.current!.instanceMatrix.needsUpdate = true;
       m.current!.computeBoundingSphere();
     }
-  }, [houses, cypressList, oliveList]);
+  }, [houses, cypressList, oliveList, lit]);
 
   return (
     <group>
@@ -173,6 +222,7 @@ export function City() {
       <instancedMesh ref={roofs} args={[geo.roof, mat.roof, houses.length]} castShadow receiveShadow />
       <instancedMesh ref={cypresses} args={[geo.cypress, mat.cypress, cypressList.length]} castShadow />
       <instancedMesh ref={olives} args={[geo.olive, mat.olive, oliveList.length]} castShadow />
+      <instancedMesh ref={windows} args={[lit.geo, lit.mat, lit.matrices.length]} visible={false} />
     </group>
   );
 }
