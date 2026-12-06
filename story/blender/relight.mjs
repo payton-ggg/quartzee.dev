@@ -52,7 +52,8 @@ for (const mesh of doc.getRoot().listMeshes())
       c = out;
     }
     const rgba = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) { rgba.set([c[i * 3], c[i * 3 + 1], c[i * 3 + 2], 1], i * 4); }
+    // the alpha (the stone's id on the walls) is kept as it was
+    for (let i = 0; i < n; i++) rgba.set([c[i * 3], c[i * 3 + 1], c[i * 3 + 2], w === 4 ? raw[i * 4 + 3] / scale : 1], i * 4);
     p.setAttribute('COLOR_0', doc.createAccessor().setArray(rgba).setType('VEC4').setBuffer(ca.getBuffer()));
     console.log(n, 'verts relit');
   }
