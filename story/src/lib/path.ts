@@ -96,12 +96,21 @@ export interface Keyframe {
   v: number;
   /** Scroll length of the segment that starts here */
   w: number;
+  /**
+   * A stop: scroll length (before the segment) over which the camera holds
+   * this frame, only easing in a touch. Set v near 0 on a stop, so the
+   * camera settles into it and leaves it gently.
+   */
+  hold?: number;
   /** Index into COPY.tour (temple tour stops only) */
   caption?: number;
   /** Global chapter index (chapter keyframes only) */
   chapter?: number;
   world?: number;
 }
+
+/** Scroll length of a stop: a few turns of the wheel. */
+const HOLD = 0.7;
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
@@ -119,18 +128,16 @@ function buildKeyframes(): Keyframe[] {
   // A tour of the Academy: the teacher, the statues behind Plato, the student.
   // Each stop frames the sculpture on one side and leaves the other side to
   // its caption (see COPY.tour).
+  // Each stop is square on and level: the camera stands in front of the face
+  // at eye height and only turns sideways, so the head is straight in frame.
   const stop = (model: "socrates" | "aristotle", side: number, dist = 2.3) => {
     const s = statue(model);
-    const right = new Vector3().crossVectors(s.facing, UP).normalize();
-    const pos = s.focus
-      .clone()
-      .addScaledVector(s.facing, dist)
-      .addScaledVector(right, side * 0.35)
-      .add(new Vector3(0, 0.15, 0));
+    const facing = s.facing.clone().setY(0).normalize();
+    const pos = s.focus.clone().addScaledVector(facing, dist);
     return { pos, look: offsetLook(pos, s.focus, -side * 0.55) };
   };
   const socrates = stop("socrates", -1); // bust on the left, caption on the right
-  kf.push({ kind: "socrates", ...socrates, roll: 0.06, v: 0.4, w: 1.7, caption: 0 });
+  kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 0 });
 
   // Behind Plato, low, looking at the Discobolus between the muse and the caryatid.
   const disc = statue("discobolus").focus;
@@ -146,7 +153,7 @@ function buildKeyframes(): Keyframe[] {
   });
 
   const aristotle = stop("aristotle", 1, 2.7); // bust on the right, caption on the left
-  kf.push({ kind: "aristotle", ...aristotle, roll: -0.05, v: 0.4, w: 1.7, caption: 2 });
+  kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 2 });
 
   // Back to Plato, eye to eye, far enough to see him to the shoulders. The
   // aim sits above his head so the quote has room at the top of the frame.
@@ -157,8 +164,9 @@ function buildKeyframes(): Keyframe[] {
     pos: new Vector3(0, BUST_FOCUS.y + 0.3, 3.6),
     look: new Vector3(0, BUST_FOCUS.y + 0.3, 0),
     roll: 0,
-    v: 0.35,
+    v: 0.06,
     w: 1.7,
+    hold: HOLD,
   });
 
   /* Act II: the wormhole -------------------------------------------- */
@@ -272,8 +280,9 @@ function buildKeyframes(): Keyframe[] {
         pos: a,
         look: offsetLook(a, site, R * 0.17),
         roll,
-        v: 0.45,
+        v: 0.06,
         w: 1.9,
+        hold: HOLD,
         chapter: g,
         world: w,
       });
@@ -360,9 +369,13 @@ export function viewAt(s: number, dir: Vector3) {
 /* Scroll ↔ path mapping                                               */
 /* ------------------------------------------------------------------ */
 
+/** Where each keyframe's stop starts (STOP) and its segment starts (CUM), in scroll units. */
+const STOP: number[] = [];
 const CUM: number[] = [];
 let total = 0;
 for (const k of KEYFRAMES) {
+  STOP.push(total);
+  total += k.hold ?? 0;
   CUM.push(total);
   total += k.w;
 }
@@ -385,7 +398,8 @@ function slopes(k: number) {
 export function sFromProgress(p: number) {
   const x = Math.min(Math.max(p, 0), 1) * TOTAL_WEIGHT;
   let k = 0;
-  while (k < KEYFRAMES.length - 2 && x >= CUM[k + 1]) k++;
+  while (k < KEYFRAMES.length - 2 && x >= STOP[k + 1]) k++;
+  if (x < CUM[k]) return k; // holding at a stop
   const t = Math.min(Math.max((x - CUM[k]) / KEYFRAMES[k].w, 0), 1);
   const [m0, m1] = slopes(k);
   return k + hermite(t, m0, m1);
@@ -395,6 +409,8 @@ export function sFromProgress(p: number) {
 export function progressFromS(s: number) {
   const k = Math.min(Math.floor(s), KEYFRAMES.length - 2);
   const f = s - k;
+  // On a stop: the middle of its hold.
+  if (f < 1e-6 && KEYFRAMES[k].hold) return (STOP[k] + CUM[k]) / 2 / TOTAL_WEIGHT;
   const [m0, m1] = slopes(k);
   let lo = 0;
   let hi = 1;
@@ -404,6 +420,30 @@ export function progressFromS(s: number) {
     else hi = mid;
   }
   return (CUM[k] + lo * KEYFRAMES[k].w) / TOTAL_WEIGHT;
+}
+
+/** The stops, as scroll progress ranges (0..1). */
+export const STOPS = KEYFRAMES.flatMap((k, i) =>
+  k.hold ? [{ from: STOP[i] / TOTAL_WEIGHT, to: CUM[i] / TOTAL_WEIGHT }] : [],
+);
+
+/** How far into a stop the scroll is (0..1), or -1 outside the stops. */
+export function stopProgress(p: number) {
+  for (const { from, to } of STOPS) if (p >= from && p <= to) return (p - from) / (to - from);
+  return -1;
+}
+
+/**
+ * Scroll progress to settle at when the scroll comes to rest near a stop,
+ * or -1. Just short of a stop or just past it, the camera eases into its frame.
+ */
+const SNAP = 0.55 / TOTAL_WEIGHT;
+export function snapTarget(p: number) {
+  for (const { from, to } of STOPS) {
+    if (p > from - SNAP && p < from) return from + (to - from) * 0.2;
+    if (p > to && p < to + SNAP * 0.6) return to - (to - from) * 0.2;
+  }
+  return -1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -523,7 +563,7 @@ export function activeChapter(s: number) {
 
 /** Path position where a chapter is read. */
 export function chapterStationS(g: number) {
-  return CHAPTER_KEYS[g].a + 0.35;
+  return CHAPTER_KEYS[g].a; // its stop
 }
 
 export const OVERVIEW_FROM = LAST_S - 0.25;

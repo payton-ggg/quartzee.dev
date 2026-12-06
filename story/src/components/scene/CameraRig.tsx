@@ -12,6 +12,7 @@ import {
   impact,
   introVisible,
   sFromProgress,
+  stopProgress,
   tourCaption,
   viewAt,
   warp,
@@ -41,6 +42,7 @@ export function CameraRig() {
   const mouseTarget = useRef(new Vector2());
   const started = useRef(false);
   const audio = useRef({ mood: -1, warping: false });
+  const dolly = useRef(0);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development") Object.assign(window, { __cam: camera });
@@ -67,6 +69,11 @@ export function CameraRig() {
 
     POS_CURVE.getPoint(sv / LAST_S, pos);
     const roll = viewAt(sv, dir);
+
+    // On a stop the frame holds and only eases in a little as you scroll on.
+    const hold = stopProgress(useStory.getState().progress);
+    dolly.current = MathUtils.damp(dolly.current, hold < 0 ? 0 : hold * 0.22, 2.4, dt);
+    pos.addScaledVector(dir, dolly.current);
 
     // Idle sway, larger out in space than inside the temple.
     const t = state.clock.elapsedTime;

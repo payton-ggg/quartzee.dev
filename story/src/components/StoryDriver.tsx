@@ -2,6 +2,7 @@
 
 import Lenis from "lenis";
 import { useEffect } from "react";
+import { snapTarget } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
 /**
@@ -16,6 +17,9 @@ import { useStory } from "@/lib/store";
  * - .is-on on [data-caption="n"]               the temple tour caption
  * - data-ready                once the client runs, starts the text reveals
  *
+ * Also eases the scroll into a camera stop when it comes to rest just short
+ * of one (or just past it), so the frame settles where it should.
+ *
  * Renders nothing.
  */
 export function StoryDriver() {
@@ -26,7 +30,17 @@ export function StoryDriver() {
     if (process.env.NODE_ENV === "development") {
       Object.assign(window, { __story: useStory });
     }
-    const update = () => useStory.setState({ progress: lenis.progress || 0 });
+    let idle = 0;
+    const settle = () => {
+      if (lenis.isScrolling) return;
+      const to = snapTarget(lenis.progress || 0);
+      if (to >= 0) lenis.scrollTo(to * lenis.limit, { duration: 1.2 });
+    };
+    const update = () => {
+      useStory.setState({ progress: lenis.progress || 0 });
+      clearTimeout(idle);
+      idle = window.setTimeout(settle, 260);
+    };
     lenis.on("scroll", update);
 
     const sync = (st: ReturnType<typeof useStory.getState>, prev?: ReturnType<typeof useStory.getState>) => {
@@ -58,6 +72,7 @@ export function StoryDriver() {
 
     return () => {
       unsub();
+      clearTimeout(idle);
       lenis.destroy();
       useStory.setState({ lenis: null });
     };
