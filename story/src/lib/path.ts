@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TUNNEL, statue } from "./temple";
+import { BUST_FOCUS, TEMPLE, TUNNEL, statue } from "./temple";
 import { OVERVIEW, PLACE_FRAMES } from "./city";
 
 export const UP = new Vector3(0, 1, 0);
@@ -76,11 +76,13 @@ const HOLD = 0.7;
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
 
-  /* Act I: the temple ------------------------------------------------ */
+  /* Act I: the rotunda ----------------------------------------------- */
+  // Just inside the hall, at eye height: Plato in the moonlight, the door
+  // to the next hall behind him.
   kf.push({
     kind: "intro",
-    pos: new Vector3(0, 3.1, 15),
-    look: BUST_FOCUS.clone().setY(BUST_FOCUS.y + 0.6),
+    pos: new Vector3(0, 1.7, 6.8),
+    look: new Vector3(0, 2.5, -4),
     roll: 0,
     v: 0.3,
     w: 1.4,
@@ -91,7 +93,7 @@ function buildKeyframes(): Keyframe[] {
   // its caption (see COPY.tour).
   // Each stop is square on and level: the camera stands in front of the face
   // at eye height and only turns sideways, so the head is straight in frame.
-  const stop = (model: "socrates" | "aristotle", side: number, dist = 2.3) => {
+  const stop = (model: "socrates" | "aristotle", side: number, dist = 2.6) => {
     const s = statue(model);
     const facing = s.facing.clone().setY(0).normalize();
     const pos = s.focus.clone().addScaledVector(facing, dist);
@@ -100,14 +102,14 @@ function buildKeyframes(): Keyframe[] {
   const socrates = stop("socrates", -1); // bust on the left, caption on the right
   kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 0 });
 
-  // Behind Plato, low, looking at the Discobolus between the muse and the caryatid.
-  const disc = statue("discobolus").focus;
-  // Level, so the columns stand straight.
-  const academy = new Vector3(1.6, 2.9, -2.9);
+  // Behind Plato, looking at the door to the next hall, the frieze above
+  // it: "let no one ignorant of geometry enter". Level, so the columns
+  // stand straight.
+  const academy = new Vector3(-1.8, 1.9, -2.2);
   kf.push({
     kind: "academy",
     pos: academy,
-    look: offsetLook(academy, disc.clone().setY(academy.y), 0.9),
+    look: offsetLook(academy, new Vector3(0, academy.y, -TEMPLE.radius), -0.9),
     roll: 0,
     v: 0.45,
     w: 1.8,
@@ -143,11 +145,12 @@ function buildKeyframes(): Keyframe[] {
     v: 0.45,
     w: 1.5,
   });
-  // He lifts off; the camera drops under him and looks up into the tunnel.
+  // He lifts off; the camera rises under him and looks up through the
+  // oculus into the colonnade above the dome.
   kf.push({
     kind: "liftoff",
-    pos: new Vector3(1.3, 6.8, 3.6),
-    look: new Vector3(0, 8, 0.4),
+    pos: new Vector3(0.3, 8.5, 0.7),
+    look: new Vector3(0, 30, 0),
     roll: 0.2,
     v: 0.8,
     w: 1.3,
@@ -383,6 +386,14 @@ export function smooth(a: number, b: number, x: number) {
  */
 export function darkness(s: number) {
   return smooth(S_SKY - 0.2, LAST_S - 0.6, s);
+}
+
+/**
+ * 1 inside the rotunda, 0 once the camera has risen through the oculus into
+ * the colonnade: the hall's fires and moonlight hand over to the outdoors.
+ */
+export function inHall(s: number) {
+  return 1 - smooth(S_LIFTOFF + 0.15, S_LIFTOFF + 0.55, s);
 }
 
 /** The tunnel dims as it rises, so only the light at its end is bright (0..1). */
