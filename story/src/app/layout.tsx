@@ -58,7 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      data-theme="light"
+      data-theme="dark"
       data-intro=""
       className={`${serif.variable} ${sans.variable} antialiased`}
     >

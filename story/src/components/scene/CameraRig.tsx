@@ -9,6 +9,7 @@ import {
   activeChapter,
   bridgeVisible,
   darkness,
+  inHall,
   impact,
   introVisible,
   sFromProgress,
@@ -137,8 +138,8 @@ export function CameraRig() {
       active: activeChapter(sv),
       intro: introVisible(sv),
       bridge: bridgeVisible(sv),
-      // Light text in the dark tunnel and over the city from dusk on.
-      dark: darkness(sv) > 0.12 || tunnelDark(sv) > 0.5,
+      // Light text in the night rotunda, the dark tunnel and over the city from dusk on.
+      dark: inHall(sv) > 0.5 || darkness(sv) > 0.12 || tunnelDark(sv) > 0.5,
       overview: sv > OVERVIEW_FROM,
       worldTitle: worldTitle(sv),
       caption: tourCaption(sv),

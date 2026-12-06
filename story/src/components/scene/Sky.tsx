@@ -1,7 +1,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { BackSide, Color, Mesh, ShaderMaterial } from "three";
-import { tunnelDark } from "@/lib/path";
+import { inHall, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { SUN_NOW } from "@/lib/sun";
 
@@ -92,7 +92,7 @@ export function Sky() {
   useFrame(({ camera }) => {
     mesh.current?.position.copy(camera.position); // the sky is infinitely far away
     const s = useStory.getState().s;
-    material.uniforms.uFade.value = 1 - tunnelDark(s);
+    material.uniforms.uFade.value = (1 - tunnelDark(s)) * (1 - inHall(s));
   });
 
   return (
