@@ -7,6 +7,7 @@ import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
 import { Sky } from "./Sky";
 import { Land } from "./Land";
+import { City } from "./City";
 import { Temple } from "./Temple";
 import { Worlds } from "./Worlds";
 import { Cosmos } from "./Environment";
@@ -30,6 +31,7 @@ export default function Experience() {
       <Atmosphere />
       <Sky />
       <Land />
+      <City />
       <Suspense fallback={null}>
         <Temple />
         <Cosmos />

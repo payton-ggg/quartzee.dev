@@ -108,3 +108,30 @@ export function groundHeight(x: number, z: number) {
 
   return h;
 }
+
+/* Places -------------------------------------------------------------- */
+
+/**
+ * The four places the chapters of the story stand in, in the order the
+ * camera visits them. `clear` is the radius kept free of houses.
+ */
+export const PLACES = {
+  /** The open square at the heart of the city. */
+  agora: { x: -40, z: -228, clear: 46 },
+  /** A long colonnaded hall along the east side of the Agora. */
+  stoa: { x: 30, z: -232, clear: 26, length: 96, turn: 0.08 },
+  /** Built into the south slope of the Acropolis, facing the temple. */
+  theatre: { x: 44, z: -318, clear: 40, radius: 34 },
+  /** The Parthenon on top of the rock. */
+  acropolis: { x: ACROPOLIS.x, z: ACROPOLIS.z, clear: 0 },
+};
+
+/** Whether a house may stand at (x, z): not on a place, not on the rock. */
+export function buildable(x: number, z: number) {
+  const { agora, stoa, theatre } = PLACES;
+  if (Math.hypot(x - agora.x, z - agora.z) < agora.clear) return false;
+  if (Math.abs(x - stoa.x) < 14 && Math.abs(z - stoa.z) < stoa.length / 2 + 8) return false;
+  if (Math.hypot(x - theatre.x, z - theatre.z) < theatre.clear) return false;
+  if (acropolisMask(x, z) > 0.01 || acropolisMask(x, z - 12) > 0.01) return false;
+  return true;
+}

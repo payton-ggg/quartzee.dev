@@ -1,9 +1,10 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, DirectionalLight, Fog, HemisphereLight, MathUtils } from "three";
+import { Color, DirectionalLight, Fog, HemisphereLight, MathUtils, OrthographicCamera, Vector3 } from "three";
 import { darkness, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { SUNSET_DIR } from "@/lib/sun";
+import { groundHeight } from "@/lib/city";
 import { SKY_HORIZON } from "./Sky";
 
 /** Haze at the horizon: the same warm colour as the sky there. */
@@ -11,6 +12,8 @@ const PAPER = SKY_HORIZON.clone();
 const NIGHT = new Color("#020202");
 /** Deep warm shadow inside the tunnel */
 const TUNNEL_DARK = new Color("#0e0c0a");
+const ahead = new Vector3();
+const focus = new Vector3();
 
 /**
  * Sunset in the temple: a low warm sun with long shadows, cool fill in the
@@ -26,6 +29,14 @@ export function Atmosphere() {
     return { bg, fog: new Fog(PAPER.clone(), 140, 2000) };
   }, []);
 
+  // The sun's target has to be in the scene for the light to follow it.
+  useEffect(() => {
+    const t = sun.current?.target;
+    if (!t) return;
+    scene.add(t);
+    return () => void scene.remove(t);
+  }, [scene]);
+
   useEffect(() => {
     scene.background = bg;
     scene.fog = fog;
@@ -35,7 +46,26 @@ export function Atmosphere() {
     };
   }, [scene, bg, fog]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    // Shadows follow the view: centred a little ahead of the camera, and
+    // wider the higher it flies, so the city below has shadows too.
+    const light = sun.current;
+    if (light) {
+      camera.getWorldDirection(ahead);
+      focus.copy(camera.position).addScaledVector(ahead, 20);
+      const above = Math.max(0, camera.position.y - groundHeight(camera.position.x, camera.position.z));
+      const half = MathUtils.clamp(34 + above * 0.9, 34, 180);
+      focus.x = Math.round(focus.x / 4) * 4; // steady texels: no shimmer as the camera moves
+      focus.z = Math.round(focus.z / 4) * 4;
+      light.target.position.copy(focus);
+      light.position.copy(focus).addScaledVector(SUNSET_DIR, 250);
+      const cam = light.shadow.camera as OrthographicCamera;
+      if (Math.abs(cam.right - half) > 2) {
+        cam.left = cam.bottom = -half;
+        cam.right = cam.top = half;
+        cam.updateProjectionMatrix();
+      }
+    }
     const s = useStory.getState().s;
     const d = darkness(s);
     const td = tunnelDark(s);
@@ -65,7 +95,7 @@ export function Atmosphere() {
         shadow-camera-top={34}
         shadow-camera-bottom={-34}
         shadow-camera-near={1}
-        shadow-camera-far={130}
+        shadow-camera-far={500}
         shadow-bias={-0.0004}
         shadow-normalBias={0.02}
       />
