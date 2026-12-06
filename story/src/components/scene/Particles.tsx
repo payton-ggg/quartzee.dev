@@ -30,7 +30,6 @@ function Burst() {
     const dir = new Float32Array(n * 3);
     const seed = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
-      // Mostly sideways and up, like a burst from a pedestal.
       const a = r() * Math.PI * 2;
       const up = r() * 1.3 - 0.35;
       const len = Math.hypot(1, up);
@@ -54,7 +53,6 @@ function Burst() {
         varying float vGold;
         varying float vFade;
         void main() {
-          // Fast out, then hanging in the air and slowly settling.
           float t = 1.0 - pow(1.0 - uT, 3.0);
           float speed = mix(1.5, 7.0, aSeed.x) * (aSeed.y > 0.5 ? 1.3 : 1.0);
           vec3 p = uOrigin + position * speed * t - vec3(0.0, 1.2 * uT * uT, 0.0);
@@ -141,7 +139,6 @@ function Motes() {
           float h = position.z + sin(uTime * 0.3 + position.x * 5.0) * 0.4;
           vec3 p = vec3(cos(a) * position.y, h, sin(a) * position.y);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
-          // Brighter nearer the light at the top.
           vLight = 0.25 + 0.75 * smoothstep(uBottom, uTop, h);
           vTw = 0.5 + 0.5 * sin(uTime * (1.0 + fract(position.x * 13.0) * 2.0) + position.x * 50.0);
           gl_PointSize = (1.5 + fract(position.x * 31.0) * 2.5) * uPixel * (10.0 / max(-mv.z, 0.5));

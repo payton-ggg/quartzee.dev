@@ -45,7 +45,6 @@ function Torch({ seed }: { seed: number }) {
           <coneGeometry args={[0.16, 0.5, 10]} />
         </mesh>
       </group>
-      {/* Hangs in front of the stele, so the light falls on the print. */}
       <pointLight ref={light} position={[1.6, 3.6, 2.2]} color="#ffad5c" intensity={0} distance={26} decay={1.7} />
     </group>
   );
@@ -85,7 +84,6 @@ function ChapterSite({
 
   return (
     <group ref={group} position={pos}>
-      {/* the stele: a plinth from the ground and a slab behind the print */}
       <mesh position={[0, -PHOTO_Y + plinth / 2, -0.2]} material={stone} castShadow receiveShadow>
         <boxGeometry args={[PHOTO_W + 0.5, plinth, 0.7]} />
       </mesh>
@@ -93,7 +91,6 @@ function ChapterSite({
         <boxGeometry args={[PHOTO_W + 0.5, PHOTO_H + 0.7, 0.3]} />
       </mesh>
       <Torch seed={index} />
-      {/* hairline gold frame behind the print */}
       <mesh position-z={-0.03}>
         <planeGeometry args={[PHOTO_W * 1.04, PHOTO_H * 1.035]} />
         <meshBasicMaterial color="#c9a45c" toneMapped={false} />
@@ -189,7 +186,6 @@ function MapProjector() {
   return null;
 }
 
-/** The chapter photos at the places of the city, and the clickable final map. */
 export function Places() {
   // drei's <Html> leaves its first instance empty when it mounts before the
   // canvas is attached to the page, so the cards mount one frame later.

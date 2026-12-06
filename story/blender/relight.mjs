@@ -16,7 +16,6 @@ for (const mesh of doc.getRoot().listMeshes())
     const n = ca.getCount(), w = ca.getElementSize();
     let c = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = raw[i * w + k] / scale;
-    // neighbours from the triangles
     const idx = p.getIndices().getArray();
     const deg = new Uint32Array(n);
     for (let t = 0; t < idx.length; t++) deg[idx[t]] += 2;

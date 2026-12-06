@@ -50,7 +50,6 @@ function clamp01(x: number) {
   return Math.min(Math.max(x, 0), 1);
 }
 
-/** Hills, the plain, the mountains and the sea around the temple. */
 export function Land() {
   const { geometry, ground, sea } = useMemo(
     () => ({
