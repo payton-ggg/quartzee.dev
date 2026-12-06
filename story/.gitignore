@@ -46,6 +46,7 @@ blender/tex
 blender/models
 blender/out
 blender/dl
+blender/node_modules
 blender/*.blend*
 blender/render_*.png
 blender/__pycache__/
