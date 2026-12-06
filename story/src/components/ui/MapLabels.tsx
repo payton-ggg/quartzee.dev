@@ -2,8 +2,8 @@ import { CHAPTERS, WORLDS } from "@/content";
 import { FlyTo } from "./FlyTo";
 
 /**
- * Names and chapter links over each planet in the finale map. Rendered on
- * the server; the scene moves them into place (see MapProjector in Worlds).
+ * Names and chapter links over each place in the finale map. Rendered on
+ * the server; the scene moves them into place (see MapProjector in Places).
  */
 export function MapLabels() {
   return (

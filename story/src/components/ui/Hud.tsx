@@ -1,6 +1,8 @@
 import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
+import { Cursor } from "./Cursor";
 import { FlyTo } from "./FlyTo";
 import { MapLabels } from "./MapLabels";
+import { Preloader } from "./Preloader";
 import { ProgressCount } from "./ProgressCount";
 import { Reveal } from "./Reveal";
 import { SoundToggle } from "./SoundToggle";
@@ -74,7 +76,9 @@ export function Hud() {
 
       {WORLDS.map((world, w) => (
         <section key={world.id} className="world-title" data-world-title={w} aria-hidden>
-          <span className="numeral">{world.numeral}</span>
+          <span className="numeral">
+            {world.numeral} · {world.placeName}
+          </span>
           <span className="name">
             <Reveal text={world.name.toUpperCase()} by="char" />
           </span>
@@ -95,6 +99,9 @@ export function Hud() {
           {COPY.outro.cta}
         </a>
       </section>
+
+      <Preloader />
+      <Cursor />
 
       <footer className="hud-bottom">
         <SoundToggle />

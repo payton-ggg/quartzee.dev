@@ -45,7 +45,7 @@ export function Temple() {
     const map = marbleTexture(1);
     const marble = new MeshStandardMaterial({ map, roughness: 0.42, metalness: 0 });
     const floorTex = marbleTexture(2).clone();
-    floorTex.repeat.set(6, 6);
+    floorTex.repeat.set(1.3, 1.3);
     floorTex.needsUpdate = true;
     const floorMat = new MeshStandardMaterial({ map: floorTex, roughness: 0.22, metalness: 0 });
     const stone = statueMarble(3, 0.35);
@@ -75,9 +75,9 @@ export function Temple() {
 
   return (
     <group>
-      {/* Ground: a vast polished marble floor that fades into the haze */}
+      {/* A polished marble terrace on top of the hill (see Land) */}
       <mesh rotation-x={-Math.PI / 2} position-y={-0.6} material={floorMat} receiveShadow>
-        <circleGeometry args={[220, 96]} />
+        <circleGeometry args={[24, 96]} />
       </mesh>
 
       {/* Stylobate: three stepped platforms */}

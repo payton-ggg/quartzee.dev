@@ -5,14 +5,18 @@ import { BlendFunction } from "postprocessing";
 import { Suspense } from "react";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
+import { Sky } from "./Sky";
+import { Land } from "./Land";
+import { City } from "./City";
+import { Landmarks } from "./Landmarks";
 import { Temple } from "./Temple";
-import { Worlds } from "./Worlds";
-import { Cosmos } from "./Environment";
-import { Warp } from "./Warp";
+import { Places, hoverPlace } from "./Places";
+import { NightSky } from "./Environment";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
 import { Flash } from "./Flash";
 import { Particles } from "./Particles";
+import { LoadProgress, Ready } from "./Loading";
 
 export default function Experience() {
   const fx = typeof window === "undefined" || !new URLSearchParams(location.search).has("nofx");
@@ -23,25 +27,30 @@ export default function Experience() {
       dpr={[1, 1.75]}
       camera={{ fov: 50, near: 0.1, far: 8000, position: [0, 2.6, 24] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
-      onPointerMissed={() => (document.body.style.cursor = "")}
+      onPointerMissed={() => hoverPlace(null)}
     >
+      <LoadProgress />
       <Atmosphere />
+      <Sky />
+      <Land />
+      <City />
+      <Landmarks />
       <Suspense fallback={null}>
         <Temple />
-        <Cosmos />
-        <Worlds />
+        <NightSky />
+        <Places />
         <Tunnel />
         <FlyingPlato />
         <Particles />
-        <Warp />
         <Flash />
+        <Ready />
       </Suspense>
       <CameraRig />
       <AdaptiveDpr pixelated={false} />
       {fx && (
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur intensity={0.45} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
-          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.35} />
+          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.08} />
           <Vignette eskil={false} offset={0.25} darkness={0.55} />
         </EffectComposer>
       )}

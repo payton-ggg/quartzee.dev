@@ -1,43 +1,46 @@
-# Concept: from Antiquity to the Cosmos
+# Concept: from the Temple to the City
 
-A scroll-driven film about Platon's life, in three acts.
+A scroll-driven film about Platon's life, in three acts, all in one ancient
+world: no cuts, one continuous flight from sunset to night.
 
-## Act I: The Temple (white)
-- A bright white temple: marble columns, a polished floor, soft daylight and haze.
+## Act I: The Temple (sunset)
+- A marble tholos on a hill, lit low and warm by the setting sun.
 - A realistic marble bust of Plato in the centre.
-- Two or three scrolls: the camera drifts between the columns, the title appears.
-- A line of text bridges antiquity and the sky. Plato's own idea that souls
-  come from the stars (Timaeus 41d–42b) fits well here.
+- The camera **stops** at each philosopher (Socrates, the statues of the
+  Academy, Aristotle): level, square on, for a few turns of the wheel, with a
+  quote beside it. A scroll that comes to rest nearby settles into the stop.
 
-## Act II: The Ascent
-- The camera rises along a column into the sky.
-- At the top the columns fly apart, the white fades to black and stars appear.
+## Act II: The Colonnade
+- The bust shatters and Plato forms whole from the shards.
+- He floats up an endless marble colonnade with photos on its walls.
+- At the top the colonnade opens like petals and falls away into the dusk.
+  No flash: the city is simply there below.
 
-## Act III: The Cosmos (black)
-- A star field and four realistic monochrome planets (moon-photo look: relief,
-  hard sidelight, thin atmosphere rim).
-- **Planet = theme, stop = chapter** (about 7 chapters):
+## Act III: The City (dusk → night)
+- An ancient city on a plain by the sea, under the Acropolis.
+- **Place = theme, stop = chapter** (about 7 chapters):
 
-| Planet | Theme | Chapters |
+| Place | Theme | Chapters |
 |---|---|---|
-| I | Sport | 2 |
-| II | School | 2 |
-| III | Code | 2 |
-| IV | Business | 1 |
+| Agora | Sport | 2 |
+| Stoa | School | 2 |
+| Theatre of Dionysus | Code | 2 |
+| Acropolis / Parthenon | Business | 1 |
 
-- Each chapter stop has a photo in 3D space with restrained text beside it.
-- The camera moves at unexpected angles: dutch tilts, swings over the poles,
-  sudden changes of scale.
-- Finale: the camera pulls back to a map of all planets and chapters. Every
-  item is clickable, and there is an exit to platon.best.
+- Each chapter is a photo on a marble stele with a short text; the camera
+  stops in front of it.
+- Night falls place by place: lamplit windows, torches by the photos, stars.
+- Finale: the camera rises to a map of the whole city. Every place is
+  clickable, and there is an exit to platon.best.
 
 ## Look
-- Black and white. Colour only in the photos, plus one warm accent (gold) for
-  details and the UI.
+- Marble and stone, warm sunset light turning to moonlight. Colour mostly in
+  the photos, plus one warm accent (gold) for details and the UI.
 - Type: Cormorant Garamond (headings) and Inter (text). Restrained, like a
-  museum or a magazine. No cyberpunk.
+  museum or a magazine.
 
 ## Later (separate tasks)
+- Preloader intro and a custom cursor.
+- Music.
 - Performance and mobile pass.
-- Analytics (chapter reached, time per chapter, map usage).
 - Real photos and texts.

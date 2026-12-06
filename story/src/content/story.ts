@@ -19,9 +19,9 @@ export const STORY: StoryContent = {
   site: {
     url: "https://story.platon.best",
     name: "Platon — Story",
-    title: "Platon — from the temple to the stars",
+    title: "Platon — from the temple to the city",
     description:
-      "The life of Platon as an interactive 3D journey: from a white marble temple up into the cosmos, where every planet is a part of life — sport, school, code and business.",
+      "The life of Platon as an interactive 3D journey: from a marble temple at sunset, through a colonnade, down into an ancient city at nightfall, where every place is a part of life — sport, school, code and business.",
     keywords: [
       "Platon",
       "portfolio",
@@ -54,13 +54,13 @@ export const STORY: StoryContent = {
 
   copy: {
     intro: {
-      kicker: "A life, told from the temple to the stars",
+      kicker: "A life, told from the temple to the city",
       subtitle: "named after the philosopher",
       hint: "Scroll",
     },
     bridge: {
-      text: "…and having made it he divided the whole mixture into souls equal in number to the stars, and assigned each soul to a star.",
-      cite: "Plato · Timaeus 41d",
+      text: "The beginning is the most important part of the work.",
+      cite: "Plato · Republic II, 377a",
     },
     tour: [
       {
@@ -89,18 +89,18 @@ export const STORY: StoryContent = {
       },
     ],
     outro: {
-      kicker: "Every soul has its star",
+      kicker: "Night over the city",
       title: "The map of a life",
-      subtitle: "choose a chapter to return to it",
-      cta: "Return to Earth — platon.best",
+      subtitle: "choose a place to return to it",
+      cta: "Back to today — platon.best",
     },
-    ogTagline: "From the temple to the stars",
+    ogTagline: "From the temple to the city",
   },
 
   /**
-   * Planet = theme of life, chapter = a stop on it.
-   * `lat` / `lon` place the photo on the planet (lon 0 faces the sun, keep
-   * within about ±60°). Position / radius / surface shape the planet itself.
+   * A part of life = a place in the ancient city, chapter = a photo there
+   * (two fit each place). The camera visits the places in this order:
+   * Agora, Stoa, theatre, Acropolis.
    */
   worlds: [
     {
@@ -108,25 +108,20 @@ export const STORY: StoryContent = {
       numeral: "I",
       name: "Sport",
       tagline: "discipline, body, will",
-      position: [70, 190, -130],
-      radius: 26,
-      surface: { map: "/planets/moon.webp", seed: 1.7, craters: 0.85, bands: 0, albedo: 0.62 },
+      place: "agora",
+      placeName: "The Agora",
       chapters: [
         {
           id: "sport-1",
           title: "First training",
           years: "20XX",
           body: "Placeholder. How sport entered life: the first coach, the first early mornings.",
-          lat: 18,
-          lon: -35,
         },
         {
           id: "sport-2",
           title: "Competition",
           years: "20XX — 20XX",
           body: "Placeholder. Tournaments, medals, losses, and what they taught.",
-          lat: -28,
-          lon: 35,
         },
       ],
     },
@@ -135,25 +130,20 @@ export const STORY: StoryContent = {
       numeral: "II",
       name: "School",
       tagline: "the academy",
-      position: [-120, 270, -70],
-      radius: 21,
-      surface: { map: "/planets/mercury.webp", seed: 4.2, craters: 0.35, bands: 0.15, albedo: 0.78 },
+      place: "stoa",
+      placeName: "The Stoa",
       chapters: [
         {
           id: "school-1",
           title: "Olympiads",
           years: "20XX",
           body: "Placeholder. School achievements, olympiads and the teachers who believed.",
-          lat: 25,
-          lon: -25,
         },
         {
           id: "school-2",
           title: "Graduation",
           years: "20XX",
           body: "Placeholder. Results, awards and the end of one academy.",
-          lat: -12,
-          lon: 40,
         },
       ],
     },
@@ -162,26 +152,20 @@ export const STORY: StoryContent = {
       numeral: "III",
       name: "Code",
       tagline: "learning to speak to machines",
-      position: [-30, 380, 130],
-      radius: 34,
-      surface: { map: "/planets/saturn.webp", seed: 7.9, craters: 0.05, bands: 1, albedo: 0.7 },
-      ring: true,
+      place: "theatre",
+      placeName: "The Theatre",
       chapters: [
         {
           id: "code-1",
           title: "Hello, world",
           years: "20XX",
           body: "Placeholder. The first lines of code and the first thing that worked.",
-          lat: 38,
-          lon: -40,
         },
         {
           id: "code-2",
           title: "Engineer",
           years: "2025 — now",
           body: "Placeholder. Frontend and full-stack engineering, shipping real products.",
-          lat: 58,
-          lon: 15,
         },
       ],
     },
@@ -190,17 +174,14 @@ export const STORY: StoryContent = {
       numeral: "IV",
       name: "Business",
       tagline: "trade and risk",
-      position: [130, 470, 40],
-      radius: 22,
-      surface: { map: "/planets/mars.webp", seed: 12.3, craters: 0.6, bands: 0, albedo: 0.5 },
+      place: "acropolis",
+      placeName: "The Acropolis",
       chapters: [
         {
           id: "business-1",
           title: "First trade",
           years: "20XX",
           body: "Placeholder. Starting a product-reselling business: suppliers, margins, first profit.",
-          lat: -18,
-          lon: 10,
         },
       ],
     },
