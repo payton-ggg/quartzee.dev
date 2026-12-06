@@ -176,7 +176,7 @@ M_STATUE = statue_marble()
 M_FRIEZE = flat("frieze_marble", (0.42, 0.38, 0.34), rough=0.6)
 M_BRASS = flat("brass", (0.55, 0.4, 0.2), rough=0.25, metal=1.0)
 M_BRONZE = flat("bronze", (0.32, 0.2, 0.11), rough=0.35, metal=1.0)
-def fire_material():
+def fire_material(root=(1.0, 0.82, 0.55), tip=(0.9, 0.22, 0.03)):
     m = bpy.data.materials.new("fire")
     nt = m.node_tree
     n = nt.nodes
@@ -191,9 +191,9 @@ def fire_material():
     l.new(coord.outputs["Generated"], sep.inputs["Vector"])
     # hotter at the root, thinning to the tip; softer at grazing angles
     ramp = n.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].color = (1.0, 0.82, 0.55, 1)
+    ramp.color_ramp.elements[0].color = (*root, 1)
     ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (0.9, 0.22, 0.03, 1)
+    ramp.color_ramp.elements[1].color = (*tip, 1)
     l.new(sep.outputs["Z"], ramp.inputs["Fac"])
     em = n.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 14
@@ -316,7 +316,7 @@ def plinth(loc, w, h, d=None):
 
 FLAMES = []
 
-def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220):
+def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220, fire=None):
     x, y, z = loc
     s = scale
     # tripod-ish stand: a lathe of a bronze column with a foot, and a wide bowl
@@ -345,7 +345,7 @@ def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220):
             v.co.y = v.co.y * narrow + math.cos(t * 4.0 + k * 2) * 0.15 * t
             v.co.z = t
         bmesh.ops.scale(bm, vec=(w, w, h), verts=bm.verts)
-        ob = mesh_obj("flame", bm, M_FIRE, smooth=True)
+        ob = mesh_obj("flame", bm, fire or M_FIRE, smooth=True)
         ob.location = (x + math.cos(a) * r0, y + math.sin(a) * r0, z + 1.17 * s)
         ob.rotation_euler = (rnd.uniform(-0.12, 0.12), rnd.uniform(-0.12, 0.12), rnd.uniform(0, 6.28))
         ob.visible_shadow = False
