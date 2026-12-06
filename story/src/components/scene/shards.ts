@@ -20,7 +20,6 @@ function rand(i: number, k: number) {
   return x - Math.floor(x);
 }
 
-/** Read a (possibly quantized) geometry into plain non-indexed float arrays. */
 function unpack(src: BufferGeometry) {
   const pos = src.getAttribute("position");
   const nrm = src.getAttribute("normal");
@@ -63,10 +62,6 @@ function pickSeeds(p: Float32Array, count: number, salt: number) {
   return seeds;
 }
 
-/**
- * Non-indexed copy of a geometry with, per vertex, its shard's centre and a
- * random seed.
- */
 export function shardGeometry(src: BufferGeometry, salt = 1) {
   const { p, n, count, hasNormals } = unpack(src);
   const seeds = pickSeeds(p, count, salt);
@@ -125,7 +120,6 @@ export interface ShardUniforms {
   uGold: { value: Color };
 }
 
-/** Adds shards and a rim light to a (marble) MeshStandardMaterial. */
 export function withShards(mat: MeshStandardMaterial, key: string): ShardUniforms {
   const u: ShardUniforms = {
     uShatter: { value: 0 },

@@ -33,7 +33,6 @@ const PHOTO_W = 1.75;
 const PHOTO_TILT = 0.85;
 const PHOTO_H = PHOTO_W / 0.8;
 
-/** A slim fluted Ionic-ish column: base, 24 flutes, a simple capital. */
 function columnGeometry(): BufferGeometry {
   const shaft = new CylinderGeometry(COL_R * 0.92, COL_R, COL_H - 0.5, 96, 1, true);
   const p = shaft.getAttribute("position");
@@ -54,7 +53,6 @@ function columnGeometry(): BufferGeometry {
   return geo;
 }
 
-/** Pseudo-random but stable per index. */
 const rand = (i: number, k: number) => {
   const x = Math.sin(i * 91.7 + k * 13.3) * 43758.5453;
   return x - Math.floor(x);
@@ -89,18 +87,14 @@ function place(id: number, base: Vector3, yaw: number, grow: number, e: number, 
   return target.compose(pos, q, scl);
 }
 
-/** Storey k grows in from below as the tunnel builds, a beat after the one beneath it. */
 function growth(k: number, build: number) {
   const step = 0.7 / K;
   return smooth(k * step, k * step + 0.3, build);
 }
 
 /**
- * The colonnade: an endless-looking colonnade rising above the temple. Each
- * storey is a ring of columns under a marble band, turned a little against
- * the one below, so the camera looking up sees a slow spiral. Photos hang
- * between the columns. The storeys build up from the temple as Plato lifts
- * off and open up at the top into the dusk over the city, crumbling away.
+ * The colonnade rising above the hall: rings of columns under marble bands,
+ * each turned against the one below, so looking up reads as a slow spiral.
  */
 export function Tunnel() {
   const group = useRef<Group>(null);
@@ -123,8 +117,6 @@ export function Tunnel() {
       const a = ((i % N) / N) * Math.PI * 2 + k * twist;
       return { k, base: new Vector3(Math.cos(a) * RT, Y0 + k * SH, Math.sin(a) * RT), yaw: -a };
     });
-    // Photos: one every storey or two, alternating around the ring, in the
-    // gap between two columns, facing the centre.
     const photoSlots = TUNNEL_PHOTOS.map((_, i) => {
       const k = Math.min(K - 2, 1 + Math.round((i * (K - 3)) / Math.max(1, TUNNEL_PHOTOS.length - 1)));
       const j = (i * 3) % N;
@@ -143,7 +135,6 @@ export function Tunnel() {
     if (!g) return;
     g.visible = build > 0.001 && e < 0.999;
     if (!g.visible) return;
-    // In the dark the marble edges catch the warm light from above.
     rim.value = tunnelDark(s) * 0.9;
     // Photos turn about their own normal to stay upright in the frame
     // (seen from below, "up the tunnel" is a different way on every wall).
@@ -171,7 +162,6 @@ export function Tunnel() {
     // first columns stand on (index 0).
     for (let k = -1; k < K; k++) {
       const grow = k < 0 ? growth(0, build) : growth(k, build);
-      // Bands and soffits sit on top of the columns: they ride up as the storey grows.
       const b = new Vector3(0, k < 0 ? Y0 - BAND : Y0 + k * SH + COL_H * grow, 0);
       const id = 1000 + k;
       // Rings widen and sink a little as they crumble away, so none crosses the camera.
@@ -254,12 +244,10 @@ function LightAtTheEnd() {
         varying vec3 vView;
         void main() {
           float a = vUv.x * 6.2831853;
-          // Thin shafts of different widths, slowly turning.
           float s1 = pow(0.5 + 0.5 * sin(a * 7.0 + uTime * 0.15), 18.0);
           float s2 = pow(0.5 + 0.5 * sin(a * 13.0 - uTime * 0.1 + 1.3), 30.0);
           float s3 = pow(0.5 + 0.5 * sin(a * 3.0 + uTime * 0.05 + 4.0), 8.0);
           float rays = s1 * 0.6 + s2 * 0.5 + s3 * 0.35;
-          // Strong near the top (vUv.y = 1), fading as they fall.
           float fall = pow(vUv.y, 2.6);
           // Soft at grazing angles so the shafts read as volume, not a surface.
           float soft = 1.0 - pow(abs(dot(normalize(vN), vView)), 0.6);
