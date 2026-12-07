@@ -1,11 +1,6 @@
 import { CanvasTexture, SRGBColorSpace, TextureLoader, type Texture } from "three";
 import type { Chapter } from "@/content";
 
-/**
- * Texture for a chapter photo. Until real photos are added this draws a
- * warm placeholder print, so the "colour lives only in the photos" idea is
- * already visible.
- */
 const cache = new Map<string, Texture>();
 
 export function photoTexture(chapter: Chapter, index: number): Texture {

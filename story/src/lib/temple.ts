@@ -6,9 +6,6 @@ import HALL_DATA from "./hall.json";
  * and lit in Blender (see the `hall` scripts) and baked into textures. This
  * file is its layout as the scene and the camera path need it; the numbers
  * come from the bake (hall.json), so the two always match.
- *
- * Plato's pedestal stands in the centre; the door to the next hall is at
- * -z, the camera comes in from +z.
  */
 export const HALL = HALL_DATA;
 
@@ -17,18 +14,12 @@ export const TEMPLE = {
   radius: HALL.R,
   /** Height of the drum wall; the dome springs above it */
   wallHeight: HALL.wall,
-  /** Top of the dome, where the oculus opens to the sky */
   domeTop: HALL.domeZ + HALL.R,
   oculus: HALL.oculus,
   /** Top of the bust's pedestal */
   pedestalHeight: HALL.plato.pos[1],
 };
 
-/**
- * The colonnade: it rises above the dome, storey after storey, each one
- * turned a little further (a slow spiral). Plato flies up into it through
- * the oculus.
- */
 export const TUNNEL = {
   radius: 4.6,
   columnsPerStorey: 8,
@@ -52,10 +43,6 @@ export const BUST_FOCUS = new Vector3(0, TEMPLE.pedestalHeight + PLATO_HEIGHT * 
 
 export const FIRES = HALL.fires.map(([x, y, z]) => new Vector3(x, y, z));
 
-/**
- * The sculptures in the niches of the drum (baked into the hall). Only
- * those inside the rotunda; the one glimpsed down the passage is scenery.
- */
 const IN_HALL = HALL.statues.filter((s) => Math.hypot(s.pos[0], s.pos[2]) < HALL.R + 1);
 
 export function statue(model: string) {

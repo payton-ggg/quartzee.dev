@@ -4,10 +4,7 @@ import { TUNNEL } from "./temple";
 
 /**
  * The enfilade above the colonnade, built and baked in Blender like the
- * rotunda (blender/build_halls.py); the numbers come from that bake. The
- * colonnade rises into a well in the floor of the first hall; from there the
- * halls run one after another towards -z, through arches, to the doors out
- * into the dawn. Everything here is in world space.
+ * rotunda (blender/build_halls.py); the numbers come from that bake.
  */
 export const ENFILADE = DATA;
 
@@ -59,7 +56,6 @@ export function nichesOf(hall: HallId) {
 export const HALL_FIRES = DATA.fires.map((f) => new Vector3(f.pos[0], f.pos[1], f.pos[2]));
 export const HALL_FIRE_COLOURS = DATA.fires.map((f) => f.color);
 
-/** The round hall at the end, and the doors out of it. */
 export const BUSINESS = { centre: at(DATA.business.centre), r: DATA.business.r, h: DATA.business.h };
 export const EXIT = at(DATA.exit);
 export const DOORS = {
@@ -68,5 +64,4 @@ export const DOORS = {
   leaves: DATA.door.leaves.map((p) => at(p)),
 };
 
-/** Where the colonnade opens into the first hall. */
 export const WELL = { radius: DATA.well, centre: new Vector3(0, BASE, 0) };

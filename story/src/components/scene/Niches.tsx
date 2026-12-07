@@ -12,12 +12,6 @@ import { photoTexture } from "./photo";
 const PHOTO_W = 1.7;
 const PHOTO_H = PHOTO_W / 0.8; // 4:5 portrait prints
 
-/**
- * Plato's cave: before the photo there is only its shadow, thrown on the
- * back of the niche by the fire beside it, trembling with the flame. Once the
- * camera comes to rest at the niche, the photo develops out of the shadow by
- * itself, like a print in the darkroom, and a thin gold frame comes up around it.
- */
 function shadowPhotoMaterial() {
   return new ShaderMaterial({
     uniforms: {
@@ -53,7 +47,6 @@ function shadowPhotoMaterial() {
       void main() {
         // the panel is bigger than the print: the shadow spills past it
         vec2 p = (vUv - 0.5) * 1.3 + 0.5;
-        // the shadow: the print's dark shapes, blurred, swaying with the flame
         float t = uTime;
         vec2 sway = vec2(sin(t * 1.7) * 0.012 + sin(t * 4.3) * 0.005, sin(t * 2.3) * 0.006);
         vec2 sp = (p - vec2(0.5, 0.0)) * (1.0 + 0.025 * sin(t * 1.1)) + vec2(0.5, 0.0) + sway + vec2(0.04, 0.0);
@@ -62,7 +55,6 @@ function shadowPhotoMaterial() {
         float edge = smoothstep(0.0, 0.06, sp.x) * smoothstep(1.0, 0.94, sp.x) * smoothstep(0.0, 0.04, sp.y) * smoothstep(1.0, 0.9, sp.y);
         float shadow = dark * edge * inside * (0.78 + 0.08 * sin(t * 9.0)) * (1.0 - uReveal);
 
-        // the print, developing: the darks come first, then the midtones, then the lights
         float inPrint = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
         vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb;
         float grain = noise(p * 180.0) * 0.18 + noise(p * 9.0 + t * 0.05) * 0.2;

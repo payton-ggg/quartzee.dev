@@ -25,14 +25,6 @@ const hallCentre = new Vector3();
 const hallQuat = new Quaternion();
 const yaw = new Vector3(0, 1, 0);
 
-/**
- * Plato in full: he forms out of the bust's shards on the pedestal, lifts
- * off and floats weightless just ahead of the camera all the way up the
- * tunnel, facing it and slowly swaying, like a diver in open water. In the
- * halls he leads the way down the middle, a few steps ahead, upright and
- * turned back to us (so he never stands in front of a niche); at the end he
- * drifts out through the doors into the dawn.
- */
 export function FlyingPlato() {
   const plato = useShardScan("plato_full", PLATO_FULL_HEIGHT, 2.6);
   const light = useRef<PointLight>(null);
@@ -78,8 +70,6 @@ export function FlyingPlato() {
     h.visible = release < 0.98;
     plato.uniforms.uRim.value = 0.15 + f * 0.55;
 
-    // A soft light rides with the camera so his front (facing down the
-    // tunnel, away from the sun) still reads.
     if (light.current) {
       light.current.position.copy(camera.position).addScaledVector(up, 1.5);
       light.current.intensity = f * MathUtils.lerp(28, 5, hall) * (1 - release);

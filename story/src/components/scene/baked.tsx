@@ -15,11 +15,6 @@ import {
 } from "three";
 import { useMemo } from "react";
 
-/*
- * What the baked spaces (the rotunda, the enfilade) share: reading the baked
- * meshes, their materials, and the live fire in the braziers.
- */
-/** The firelight flicker, shared by every baked material and the floor shaders. */
 export const flicker = { value: 1 };
 
 /**
@@ -98,7 +93,6 @@ export type BakeScale = {
   range: number;
   /** Light baked per vertex is stored at 1/vrange (16-bit) */
   vrange: number;
-  /** The fires that shade the scans live */
   fires: Vector3[];
 };
 
@@ -166,8 +160,6 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
           c = light * stone(STONE_ID, vWorld, normalize(vNormalW));
         #endif
         #ifdef FIRE_SHADE
-          // the form, from the fires: each lights the side that faces it,
-          // the near ones most; the baked light sets how bright it all is
           vec3 n = normalize(vNormalW) * (gl_FrontFacing ? 1.0 : -1.0);
           float lit = 0.0, sum = 0.0;
           for (int i = 0; i < ${scale.fires.length}; i++) {
@@ -187,10 +179,6 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
   });
 }
 
-/**
- * The braziers are bronze, and a metal has no diffuse light to bake: they
- * are the one thing in the hall lit live (by the fires and the warm fill).
- */
 export const bronze = new MeshStandardMaterial({ color: "#8a5a30", metalness: 0.85, roughness: 0.38 });
 
 export const flameMaterial = new ShaderMaterial({
@@ -210,7 +198,6 @@ export const flameMaterial = new ShaderMaterial({
       vUv = uv;
       vSeed = aSeed;
       vCold = aCold;
-      // cylindrical billboard: the sheet turns about Y to face the camera
       vec3 centre = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
       vec3 toCam = cameraPosition - centre;
       toCam.y = 0.0;
@@ -252,7 +239,7 @@ export const flameMaterial = new ShaderMaterial({
 export function Flame({ at, size, seed, cold = 0 }: { at: Vector3; size: number; seed: number; cold?: number }) {
   const geometry = useMemo(() => {
     const g = new PlaneGeometry(size, size * 1.3);
-    g.translate(0, size * 0.65, 0); // the root of the flame sits in the bowl
+    g.translate(0, size * 0.65, 0);
     g.setAttribute("aSeed", new Float32BufferAttribute(new Array(4).fill(seed), 1));
     g.setAttribute("aCold", new Float32BufferAttribute(new Array(4).fill(cold), 1));
     return g;

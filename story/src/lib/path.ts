@@ -5,7 +5,6 @@ import { BASE, BUSINESS, EXIT, EYE, HALLS, nichesOf } from "./enfilade";
 
 export const UP = new Vector3(0, 1, 0);
 
-/** The niche a chapter's photo stands in. */
 export function chapterNiche(w: World, c: Chapter) {
   return nichesOf(w.hall)[w.chapters.indexOf(c)];
 }
@@ -38,7 +37,6 @@ export interface Keyframe {
   kind: KeyframeKind;
   pos: Vector3;
   look: Vector3;
-  /** Camera roll (dutch angle), radians */
   roll: number;
   /** Speed at this keyframe, in keyframes per path unit */
   v: number;
@@ -64,7 +62,6 @@ function buildKeyframes(): Keyframe[] {
     w: 1.4,
   });
 
-  // The tour: each stop is square on and level, the sculpture on one side, its caption on the other.
   const stop = (model: "socrates" | "aristotle", side: number, dist = 2.6) => {
     const s = statue(model);
     const facing = s.facing.clone().setY(0).normalize();
@@ -88,8 +85,6 @@ function buildKeyframes(): Keyframe[] {
   const aristotle = stop("aristotle", 1, 2.7);
   kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, caption: 2 });
 
-  // Back to Plato, eye to eye, far enough to see him to the shoulders. The
-  // aim sits above his head so the quote has room at the top of the frame.
   kf.push({
     kind: "plato",
     pos: new Vector3(0, BUST_FOCUS.y + 0.3, 3.6),
@@ -100,8 +95,6 @@ function buildKeyframes(): Keyframe[] {
   });
 
   // Act II: the colonnade
-  // The bust shatters; the camera steps back as Plato rises whole from the
-  // shards (see shatter()).
   kf.push({
     kind: "shatter",
     pos: new Vector3(0, BUST_FOCUS.y + 0.4, 6.4),
@@ -110,8 +103,6 @@ function buildKeyframes(): Keyframe[] {
     v: 0.45,
     w: 1.5,
   });
-  // He lifts off; the camera rises under him and looks up through the
-  // oculus into the colonnade above the dome.
   kf.push({
     kind: "liftoff",
     pos: new Vector3(0.3, 8.5, 0.7),
@@ -128,8 +119,6 @@ function buildKeyframes(): Keyframe[] {
     v: 1.25,
     w: 2.3,
   });
-  // The top of the colonnade opens into the floor of the first hall: the
-  // camera rises out of the well, tipping forward to look down the halls.
   kf.push({
     kind: "exit",
     pos: new Vector3(0, BASE - 7, 0.2),
@@ -147,9 +136,6 @@ function buildKeyframes(): Keyframe[] {
     w: 1.3,
   });
 
-  // Act III: the halls, one part of life each. In each, a wide look down the
-  // hall as its title comes up, then a stop square on to each chapter's niche:
-  // the photo on the left of the frame, its text on the right.
   const along = new Vector3(0, 0, -1);
   WORLDS.forEach((world, w) => {
     const hall = HALLS[world.hall];
@@ -200,8 +186,6 @@ function buildKeyframes(): Keyframe[] {
     });
   });
 
-  // Finale: the doors at the end swing open onto the dawn, and the camera
-  // walks out into the light.
   kf.push({
     kind: "doors",
     pos: new Vector3(0, BASE + EYE, BUSINESS.centre.z + 2.5),
@@ -243,7 +227,6 @@ export function viewAt(s: number, dir: Vector3) {
   return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;
 }
 
-/** Where each keyframe's segment starts, in path units. */
 const CUM: number[] = [];
 let total = 0;
 for (const k of KEYFRAMES) {
@@ -315,30 +298,22 @@ export function smooth(a: number, b: number, x: number) {
   return t * t * (3 - 2 * t);
 }
 
-/** 0 below the halls, 1 once the camera is coming up into them. */
 export function inEnfilade(s: number) {
   return smooth(S_EXIT - 0.35, S_EXIT + 0.05, s);
 }
 
-/** The doors at the end of the halls: 0 shut, 1 wide open onto the dawn. */
 export function doorsOpen(s: number) {
   return smooth(S_DOORS - 0.6, S_DOORS, s);
 }
 
-/** The light of the dawn filling the screen as the camera walks out (0..1). */
 export function dawnLight(s: number) {
   return smooth(S_DOORS - 0.3, LAST_S, s);
 }
 
-/**
- * 1 inside the rotunda, 0 once the camera has risen through the oculus into
- * the colonnade: the hall's fires and moonlight hand over to the outdoors.
- */
 export function inHall(s: number) {
   return 1 - smooth(S_LIFTOFF + 0.15, S_LIFTOFF + 0.55, s);
 }
 
-/** The tunnel dims as it rises, so only the light at its end is bright (0..1). */
 export function tunnelDark(s: number) {
   return smooth(S_SHATTER + 0.4, S_TUNNEL - 0.2, s) * (1 - smooth(S_EXIT + 0.2, S_RISE, s));
 }
@@ -352,7 +327,6 @@ export function shatter(s: number) {
   return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
 }
 
-/** The burst of dust and sparks as the bust breaks (0..1, 0 and 1 = gone). */
 export function burst(s: number) {
   return smooth(S_PLATO + 0.29, S_SHATTER + 0.6, s);
 }
@@ -371,7 +345,6 @@ export function flight(s: number) {
   return smooth(S_SHATTER + 0.1, S_LIFTOFF + 0.2, s);
 }
 
-/** How far the tunnel has built itself up from the temple (0..1). */
 export function tunnelBuild(s: number) {
   return smooth(S_SHATTER - 0.2, S_LIFTOFF + 0.3, s);
 }
@@ -412,5 +385,4 @@ export function chapterStationS(g: number) {
   return CHAPTER_KEYS[g].a;
 }
 
-/** From here on the closing words are on screen. */
 export const OUTRO_FROM = S_DOORS - 0.15;

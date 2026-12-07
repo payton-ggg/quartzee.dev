@@ -76,8 +76,6 @@ const basis = new Matrix4();
  */
 function place(id: number, base: Vector3, yaw: number, grow: number, e: number, target: Matrix4, tilt = 0) {
   out.set(base.x, 0, base.z).normalize();
-  // The storeys open outwards like petals and crumble into dust on the way
-  // (they shrink away), so nothing falls on the city below.
   pos.copy(base).addScaledVector(out, e * (14 + rand(id, 1) * 22));
   pos.y -= e * (4 + rand(id, 2) * 10);
   eul.set(tilt + e * (rand(id, 3) - 0.5) * 2, yaw + e * (rand(id, 4) - 0.5) * 1.5, e * (rand(id, 5) - 0.5) * 2, "YXZ");
@@ -92,10 +90,6 @@ function growth(k: number, build: number) {
   return smooth(k * step, k * step + 0.3, build);
 }
 
-/**
- * The colonnade rising above the hall: rings of columns under marble bands,
- * each turned against the one below, so looking up reads as a slow spiral.
- */
 export function Tunnel() {
   const group = useRef<Group>(null);
   const cols = useRef<InstancedMesh>(null);
@@ -130,7 +124,7 @@ export function Tunnel() {
   useFrame(({ camera }) => {
     const s = useStory.getState().s;
     const build = tunnelBuild(s);
-    const e = 0; // ease-in: the storeys start slowly, then fly
+    const e = 0;
     const g = group.current;
     if (!g) return;
     g.visible = build > 0.001 && e < 0.999;
@@ -149,7 +143,6 @@ export function Tunnel() {
       p.quaternion.setFromRotationMatrix(basis.makeBasis(x, u, n));
       p.scale.setScalar(growth(slot.k, build));
     });
-    // Only touch the instance matrices while something moves.
     if (build === last.current.build && e === last.current.e) return;
     last.current = { build, e };
 
@@ -212,15 +205,8 @@ function TunnelPrint({ index }: { index: number }) {
   return <mesh geometry={printGeo} material={mat} />;
 }
 
-/**
- * The light at the end of the tunnel: a blinding disc over the top storey
- * and soft shafts of light falling down the walls, drifting slowly. Neither
- * takes fog, so they shine through the dark from far below.
- */
 function LightAtTheEnd() {
   const { disc, shafts } = useMemo(() => {
-    // Warm white, the colour of the evening sky above: bloom makes it blaze
-    // (values over 1 upset the grain pass). It fades as the real sky opens.
     const disc = new MeshBasicMaterial({ color: "#fff1dc", toneMapped: false, fog: false, transparent: true });
     const shafts = new ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uAmount: { value: 0 } },
@@ -249,7 +235,6 @@ function LightAtTheEnd() {
           float s3 = pow(0.5 + 0.5 * sin(a * 3.0 + uTime * 0.05 + 4.0), 8.0);
           float rays = s1 * 0.6 + s2 * 0.5 + s3 * 0.35;
           float fall = pow(vUv.y, 2.6);
-          // Soft at grazing angles so the shafts read as volume, not a surface.
           float soft = 1.0 - pow(abs(dot(normalize(vN), vView)), 0.6);
           float i = rays * fall * (0.35 + soft) * uAmount;
           gl_FragColor = vec4(vec3(1.0, 0.92, 0.78) * i, i);

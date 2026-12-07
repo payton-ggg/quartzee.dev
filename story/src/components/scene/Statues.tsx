@@ -55,10 +55,6 @@ export function useShardScan(name: string, height: number, spread: number) {
   }, [scene, name, height, spread]);
 }
 
-/**
- * Plato on his pedestal in the centre of the rotunda (the pedestal is part of
- * the baked hall); the bust shatters as he takes flight.
- */
 export function Plato() {
   const herm = useShardScan("plato", PLATO_HEIGHT, 3.2);
   useFrame(() => {
@@ -66,7 +62,6 @@ export function Plato() {
     const t = shatter(s);
     herm.uniforms.uShatter.value = t;
     herm.holder.visible = t < 0.999;
-    // The shadow pass draws the unshattered shape, so drop it once he breaks.
     for (const m of herm.meshes) m.castShadow = t === 0;
   });
   return <primitive object={herm.holder} position-y={TEMPLE.pedestalHeight} />;

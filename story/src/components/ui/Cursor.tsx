@@ -5,15 +5,7 @@ import { useStory } from "@/lib/store";
 
 const LINKS = "a, button, [role='button'], label";
 
-/**
- * A dot that follows the pointer and a ring that trails it. The ring opens
- * over links and over the places on the final map (where it shows the
- * place's name), and stretches with the speed of the flight. Mouse and
- * trackpad only: touch screens keep their own behaviour.
- *
- * Places in the 3D scene say they're hovered through data-hover and
- * data-hover-label on <html>.
- */
+/** A dot that follows the pointer and a ring that trails it, opening over links. Mouse and trackpad only. */
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
