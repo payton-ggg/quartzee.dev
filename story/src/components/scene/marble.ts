@@ -68,7 +68,8 @@ export function marbleTexture(seed = 1, size = 512) {
   return tex;
 }
 
-export function statueMarble(seed = 3, scale = 0.35) {
+// local: the veins ride on the model itself, so parts that move carry their veins with them
+export function statueMarble(seed = 3, scale = 0.35, local = false) {
   const map = marbleTexture(seed);
   const mat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.5, metalness: 0 });
   mat.onBeforeCompile = (shader) => {
@@ -85,8 +86,8 @@ export function statueMarble(seed = 3, scale = 0.35) {
         triP = instanceMatrix * triP;
         triN = mat3(instanceMatrix) * triN;
         #endif
-        vTriPos = (modelMatrix * triP).xyz;
-        vTriN = normalize(mat3(modelMatrix) * triN);`,
+        vTriPos = ${local ? "triP.xyz * 0.97" : "(modelMatrix * triP).xyz"};
+        vTriN = ${local ? "normalize(triN)" : "normalize(mat3(modelMatrix) * triN)"};`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -102,7 +103,7 @@ export function statueMarble(seed = 3, scale = 0.35) {
         diffuseColor *= veins;`,
       );
   };
-  mat.customProgramCacheKey = () => `statue-marble-${seed}`;
+  mat.customProgramCacheKey = () => `statue-marble-${seed}${local ? "-local" : ""}`;
   return mat;
 }
 
