@@ -74,3 +74,13 @@ export const DOORS = {
 };
 
 export const WELL = { radius: DATA.well, centre: new Vector3(0, BASE, 0) };
+
+// the side of a niche (along the viewer's right, looking in) that its fire is not on: the text goes there
+export function clearSide(n: Niche): 1 | -1 {
+  const right = new Vector3().crossVectors(n.normal.clone().negate(), new Vector3(0, 1, 0)).normalize();
+  const clearance = (side: number) => {
+    const p = n.face.clone().addScaledVector(right, side * 1.2).addScaledVector(n.normal, 1.7);
+    return Math.min(...HALL_FIRES.map((f) => Math.hypot(f.x - p.x, f.z - p.z)));
+  };
+  return clearance(1) >= clearance(-1) ? 1 : -1;
+}

@@ -1,7 +1,7 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import { BUST_FOCUS, TEMPLE, statue } from "./temple";
-import { BASE, BUSINESS, EXIT, EYE, HALLS, stationsOf } from "./enfilade";
+import { BASE, clearSide, BUSINESS, EXIT, EYE, HALLS, stationsOf } from "./enfilade";
 
 export const UP = new Vector3(0, 1, 0);
 
@@ -155,12 +155,12 @@ function buildKeyframes(): Keyframe[] {
         lookB = b.clone().addScaledVector(along, 6).setY(BASE + EYE + 0.3);
       } else {
         const inBay = world.hall === "sport";
-        const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
+        const dist = inBay ? 4.1 : Math.min(4.6, hall.w - 1.4);
         a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
-        lookA = offsetLook(a, n.back, world.hall === "business" ? 0.1 : 1.15);
+        lookA = offsetLook(a, n.back, world.hall === "business" ? 0.1 : 1.15 * (inBay ? clearSide(n) : 1));
         b = n.face
           .clone()
-          .addScaledVector(n.normal, inBay ? 3.6 : dist * 0.8)
+          .addScaledVector(n.normal, inBay ? 4.3 : dist * 0.8)
           .addScaledVector(along, 1.6)
           .setY(BASE + EYE + 0.1);
         lookB = offsetLook(b, n.back, 0.9).addScaledVector(along, 1.2);
