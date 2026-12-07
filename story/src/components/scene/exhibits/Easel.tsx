@@ -1,10 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { type Group, Matrix4, type Mesh, Quaternion, ShaderMaterial, type Texture, Vector3 } from "three";
+import { ExtrudeGeometry, Matrix4, type Mesh, MeshStandardMaterial, Path, Quaternion, ShaderMaterial, Shape, type Texture, Vector3 } from "three";
 import type { Chapter, World } from "@/content";
 import { BASE, type Niche } from "@/lib/enfilade";
 import { UP, smooth } from "@/lib/path";
-import { bronze, flicker, gold } from "../baked";
+import { bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
@@ -13,6 +13,55 @@ const MAX_H = 1.5;
 const LEDGE = 0.95;
 const PLATE_W = 1.0;
 const PLATE_H = 0.74;
+
+function frameGeometry(w: number, h: number) {
+  const m = 0.12;
+  const outer = new Shape();
+  outer.moveTo(-w / 2 - m, -m).lineTo(w / 2 + m, -m).lineTo(w / 2 + m, h + m).lineTo(-w / 2 - m, h + m).closePath();
+  const hole = new Path();
+  hole.moveTo(-w / 2, 0).lineTo(-w / 2, h).lineTo(w / 2, h).lineTo(w / 2, 0).closePath();
+  outer.holes.push(hole);
+  const g = new ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.045, bevelSegments: 4, curveSegments: 1 });
+  g.translate(0, 0, -0.03);
+  return g;
+}
+
+const wood = new MeshStandardMaterial({ color: "#2a160b", roughness: 0.55, metalness: 0.05 });
+// gilding lit by the room's fire from above and the left: its bevels catch the light and the hollows go brown
+const gilt = new ShaderMaterial({
+  uniforms: { uFlicker: flicker },
+  vertexShader: /* glsl */ `
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    void main() {
+      vP = position;
+      vN = normalize(normalMatrix * normal);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform float uFlicker;
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    ${grainGlsl}
+    void main() {
+      vec3 n = normalize(vN);
+      vec3 l = normalize(vec3(-0.5, 0.7, 0.5));
+      float diff = max(dot(n, l), 0.0);
+      float spec = pow(max(dot(reflect(-l, n), vV), 0.0), 18.0);
+      vec3 c = vec3(0.05, 0.028, 0.006) + vec3(0.32, 0.18, 0.035) * diff * diff * 1.6 + vec3(0.85, 0.58, 0.2) * spec;
+      // worn gilding: the gold rubbed thin in places, a little texture of the gesso under it
+      c *= 0.82 + 0.3 * noise(vP.xy * 70.0) * noise(vP.xy * 9.0 + 3.0);
+      gl_FragColor = vec4(c * (0.85 + 0.15 * uFlicker), 1.0);
+      #include <colorspace_fragment>
+    }
+  `,
+});
+const liner = new MeshStandardMaterial({ color: "#140806", roughness: 0.9 });
 
 const pictureMaterial = (map: Texture) =>
   new ShaderMaterial({
@@ -76,7 +125,7 @@ function plateText(chapter: Chapter, world: World, index: number) {
     ctx.fillText(kicker(chapter, world, index), W / 2, y);
     ctx.letterSpacing = "2px";
     y += 96;
-    ctx.font = `italic 500 76px ${serif}`;
+    ctx.font = `italic 600 84px ${serif}`;
     for (const l of wrap(ctx, chapter.title, W * 0.8)) {
       ctx.fillText(l, W / 2, y);
       y += 78;
@@ -85,10 +134,10 @@ function plateText(chapter: Chapter, world: World, index: number) {
     ctx.fillText(chapter.years, W / 2, y);
     y += 70;
     ctx.letterSpacing = "0px";
-    ctx.font = `500 34px ${serif}`;
+    ctx.font = `600 40px ${serif}`;
     for (const l of wrap(ctx, chapter.body, W * 0.78)) {
       ctx.fillText(l, W / 2, y);
-      y += 46;
+      y += 52;
     }
   });
 }
@@ -104,7 +153,7 @@ const brassMaterial = (mask: Texture) =>
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 brass = vec3(0.3, 0.17, 0.045) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
+        vec3 brass = vec3(0.3, 0.17, 0.045) * (0.92 + 0.08 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
         brass *= 0.7 + 0.35 * (1.0 - vUv.y) + 0.08 * uFlicker;
         float bevel = smoothstep(0.0, 0.025, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
         brass *= 0.75 + 0.25 * bevel;
@@ -138,8 +187,10 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     return { at, q, plateAt };
   }, [n, camera]);
 
-  const frame = useRef<Group>(null);
+  const frame = useRef<Mesh>(null);
+  const size = useRef("");
   const picMesh = useRef<Mesh>(null);
+  const linerMesh = useRef<Mesh>(null);
   const cloth = useRef<Mesh>(null);
   const develop = useDevelop(index, 3.2);
   useFrame(() => {
@@ -147,15 +198,14 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     picMesh.current?.scale.set(w, h, 1);
     cloth.current?.scale.set(w + 0.24, h + 0.24, 1);
     const f = frame.current;
-    if (f) {
-      const [l, r, t, b] = f.children;
-      l.position.set(-w / 2 - 0.06, h / 2, 0);
-      r.position.set(w / 2 + 0.06, h / 2, 0);
-      l.scale.y = r.scale.y = h + 0.24;
-      t.position.set(0, h + 0.06, 0);
-      b.position.set(0, -0.06, 0);
-      t.scale.x = b.scale.x = w + 0.24;
+    const key = `${w.toFixed(3)}x${h.toFixed(3)}`;
+    if (f && size.current !== key) {
+      size.current = key;
+      f.geometry.dispose();
+      f.geometry = frameGeometry(w, h);
     }
+    linerMesh.current?.scale.set(w + 0.06, h + 0.06, 1);
+    if (linerMesh.current) linerMesh.current.position.y = h / 2;
     if (picMesh.current) picMesh.current.position.y = h / 2;
     if (cloth.current) cloth.current.position.y = h / 2;
     velvet.uniforms.uFall.value = smooth(0, 0.55, develop.current);
@@ -166,31 +216,23 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     <>
       <group position={place.at} quaternion={place.q}>
         {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * 0.42, 1.15, -0.05]} rotation-z={s * 0.12} rotation-x={-0.06} material={bronze}>
-            <boxGeometry args={[0.05, 2.35, 0.05]} />
+          <mesh key={s} position={[s * 0.42, 1.15, -0.05]} rotation-z={s * 0.12} rotation-x={-0.06} material={wood}>
+            <boxGeometry args={[0.06, 2.35, 0.05]} />
           </mesh>
         ))}
-        <mesh position={[0, 1.05, -0.45]} rotation-x={0.32} material={bronze}>
+        <mesh position={[0, 1.05, -0.45]} rotation-x={0.32} material={wood}>
           <boxGeometry args={[0.05, 2.2, 0.05]} />
         </mesh>
-        <mesh position={[0, LEDGE - 0.04, 0.02]} material={bronze}>
+        <mesh position={[0, LEDGE - 0.17, 0.02]} material={wood}>
           <boxGeometry args={[1.0, 0.05, 0.14]} />
         </mesh>
         <group position={[0, LEDGE, 0.03]}>
-          <group ref={frame}>
-            <mesh material={gold}>
-              <boxGeometry args={[0.12, 1, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[0.12, 1, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[1, 0.12, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[1, 0.12, 0.09]} />
-            </mesh>
-          </group>
+          <mesh ref={frame} material={gilt}>
+            <boxGeometry args={[0.01, 0.01, 0.01]} />
+          </mesh>
+          <mesh ref={linerMesh} position-z={-0.005} material={liner}>
+            <planeGeometry args={[1, 1]} />
+          </mesh>
           <mesh ref={picMesh} position-z={0.01} material={picture}>
             <planeGeometry args={[1, 1]} />
           </mesh>

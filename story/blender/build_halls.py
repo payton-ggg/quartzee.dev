@@ -174,7 +174,7 @@ BOOK_TILT = math.radians(35)
 PAGE_W, PAGE_H = 0.7, 1.0
 M_PAGE = flat("page", (0.8, 0.72, 0.56), rough=0.85)
 M_LEATHER = flat("leather", (0.16, 0.05, 0.03), rough=0.55)
-M_WAX = flat("wax", (0.85, 0.78, 0.62), rough=0.6)
+M_WAX = flat("wax", (0.42, 0.34, 0.22), rough=0.6)
 
 
 def quad(bm, pts, want):
@@ -246,14 +246,27 @@ def lectern(x, y, yaw):
                                    (0.2, 1.02), (0.0, 1.02)], M_INLAY, segs=48))
     desk_c = Vector((0, 0.05, 1.2))
     tilt = Matrix.Translation(desk_c) @ Matrix.Rotation(BOOK_TILT, 4, "X")
-    for name, size, z, mat in (("desk", (1.62, 1.18, 0.08), -0.04, M_INLAY),
-                               ("book_cover", (2 * PAGE_W + 0.14, PAGE_H + 0.1, 0.03), 0.015, M_LEATHER)):
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-        bmesh.ops.translate(bm, vec=(0, 0, z), verts=bm.verts)
-        parts.append(mesh_obj(name, bm, mat))
-        parts[-1].matrix_world = tilt
+    def part(name, size, loc, mat, bevel=0.0):
+        ob = box(name, size, (0, 0, 0), mat, bevel=bevel)
+        ob.matrix_world = tilt @ Matrix.Translation(loc)
+        parts.append(ob)
+
+    # a dark wooden desk with a rest along its foot for the book to lean on
+    part("desk", (1.7, 1.24, 0.07), (0, 0, -0.045), M_WOOD, bevel=0.012)
+    part("desk", (1.7, 0.06, 0.07), (0, -0.6, 0.02), M_WOOD, bevel=0.01)
+    # boards in leather, overhanging the pages, the spine rounded under the fold
+    cw = PAGE_W + 0.06
+    for side in (-1, 1):
+        part("book_cover", (cw, PAGE_H + 0.1, 0.03), (side * (cw / 2 + 0.03), 0, 0.012), M_LEATHER, bevel=0.008)
+    spine = lathe("book_cover", [(0.0, -(PAGE_H + 0.1) / 2), (0.05, -(PAGE_H + 0.1) / 2),
+                                 (0.05, (PAGE_H + 0.1) / 2), (0.0, (PAGE_H + 0.1) / 2)], M_LEATHER, segs=16)
+    spine.matrix_world = tilt @ Matrix.Translation((0, 0, -0.02)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+    parts.append(spine)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ob = box("book_gold", (0.1, 0.1, 0.038), (0, 0, 0), M_GOLD, bevel=0.006)
+            ob.matrix_world = tilt @ Matrix.Translation((sx * (cw + 0.03 - 0.045), sy * ((PAGE_H + 0.1) / 2 - 0.045), 0.012))
+            parts.append(ob)
     for side in (-1, 1):
         bm = bmesh.new()
         n = 10
@@ -283,7 +296,7 @@ def lectern(x, y, yaw):
     lathe("candle", [(0, 1.36), (0.04, 1.36), (0.04, 1.58), (0, 1.58)], M_WAX, segs=16, loc=(cx, cy, 0))
     lamp = bpy.data.lights.new("candle", "POINT")
     lamp.color = CANDLE
-    lamp.energy = 22
+    lamp.energy = 9
     lamp.shadow_soft_size = 0.03
     lo = link(bpy.data.objects.new("candle", lamp))
     lo.location = (cx, cy, 1.66)
@@ -304,8 +317,10 @@ def build_school():
     yc = d["y0"] + 6.5                 # the centre of the orchestra
     ys = d["y0"] + 1.2                 # where the steps begin, just in from the door
     floor("school", M_INLAY)
-    lathe("school_disc", [(2.6, 0.004), (0.0, 0.004)], M_PORPHYRY, segs=96, smooth=False, loc=(0, yc, 0))
-    lathe("school_ring", [(2.75, 0.0045), (2.6, 0.0045)], M_GOLD, segs=96, smooth=False, loc=(0, yc, 0))
+    for r0, r1 in ((2.15, 2.6), (0.0, 0.55)):
+        lathe("school_disc", [(r1, 0.004), (r0, 0.004)], M_PORPHYRY, segs=96, smooth=False, loc=(0, yc, 0))
+    for r0 in (2.6, 2.05, 0.55):
+        lathe("school_ring", [(r0 + 0.07, 0.0045), (r0, 0.0045)], M_GOLD, segs=96, smooth=False, loc=(0, yc, 0))
     walls = side_walls("school", d["h"])
     for k in range(TIERS):
         tier(k, ys, yc)
@@ -313,12 +328,12 @@ def build_school():
     back = arc_wall("school_exedra", yc, d["w"] / 2, d["w"] / 2 + T, d["h"], M_WALL)
     cut_arch(back, yc + d["w"] / 2 + T / 2)
     for side in (-1, 1):
-        box("passage", (T, d["y1"] - yc - d["w"] / 2, DOOR_H + 0.6),
-            (side * (DOOR_W / 2 + T / 2), (yc + d["w"] / 2 + d["y1"]) / 2, (DOOR_H + 0.6) / 2), M_WALL)
+        box("passage", (T, d["y1"] - yc - d["w"] / 2 - T, DOOR_H + 0.6),
+            (side * (DOOR_W / 2 + T / 2), (yc + d["w"] / 2 + T + d["y1"]) / 2, (DOOR_H + 0.6) / 2), M_WALL)
         box("aisle_wall", (0.2, yc + d["w"] / 2 - (yc + TIER_R0), top + 0.25),
-            (side * (AISLE + 0.1), (yc + TIER_R0 + yc + d["w"] / 2) / 2, (top + 0.25) / 2), M_INLAY)
-    box("passage_top", (DOOR_W + 2 * T, d["y1"] - yc - d["w"] / 2, 0.6),
-        (0, (yc + d["w"] / 2 + d["y1"]) / 2, DOOR_H + 0.3), M_WALL)
+            (side * (AISLE + 0.07), (yc + TIER_R0 + yc + d["w"] / 2) / 2, (top + 0.25) / 2), M_INLAY)
+    box("passage_top", (DOOR_W + 2 * T, d["y1"] - yc - d["w"] / 2 - T, 0.6),
+        (0, (yc + d["w"] / 2 + T + d["y1"]) / 2, DOOR_H + 0.3), M_WALL)
     for k in range(9):
         t = math.pi * (0.06 + 0.88 * k / 8)
         r = d["w"] / 2 - 0.55
@@ -380,9 +395,12 @@ def build_code():
         cut_niche(walls[(side + 1) // 2], side, x_face, yy)
         niche_fire(side, x_face, yy, COLD, M_COLD_FIRE, energy=170)
         CHAPTERS.append(("code", side, yy))
+    niches = [(side, yy) for h, side, yy in CHAPTERS if h == "code"]
     for side in (-1, 1):
         for k in range(5):
             yy = d["y0"] + 0.8 + k * 3.6
+            if any(s == side and abs(yy - ny) < NICHE_W / 2 + 0.5 for s, ny in niches):
+                continue
             box("pilaster", (0.22, 0.5, d["h"] - 0.6), (side * (d["w"] / 2 - 0.11), yy, (d["h"] - 0.6) / 2), M_COLUMN)
     box("code_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T - 0.04, 0.6), (0, (d["y0"] + d["y1"]) / 2, d["h"] + 0.3),
         M_PLASTER)
@@ -402,12 +420,14 @@ def build_business():
     floor_ob = lathe("business_floor", [(0, -0.4), (BIZ_R + T, -0.4), (BIZ_R + T, 0), (0, 0)], M_FLOOR, segs=96,
                      smooth=False, loc=(0, c, 0))
     floor_ob.name = "business_floor"
-    lathe("biz_disc", [(2.2, 0.004), (0.0, 0.004)], M_PORPHYRY, segs=96, smooth=False, loc=(0, c, 0))
-    lathe("biz_ring", [(2.35, 0.0045), (2.2, 0.0045)], M_GOLD, segs=96, smooth=False, loc=(0, c, 0))
+    for r0, r1 in ((1.7, 2.2), (0.0, 0.7)):
+        lathe("biz_disc", [(r1, 0.004), (r0, 0.004)], M_PORPHYRY, segs=96, smooth=False, loc=(0, c, 0))
+    for r0 in (2.2, 1.6, 0.7):
+        lathe("biz_ring", [(r0 + 0.08, 0.0045), (r0, 0.0045)], M_GOLD, segs=96, smooth=False, loc=(0, c, 0))
     prof = [(BIZ_R + T, 0), (BIZ_R - 0.12, 0), (BIZ_R - 0.12, 0.35), (BIZ_R, 0.45), (BIZ_R, BIZ_H),
             (BIZ_R + T, BIZ_H)]
     drum = lathe("business_drum", prof + [prof[0]], M_WALL, segs=128, smooth=False, loc=(0, c, 0))
-    cut_arch(drum, c - BIZ_R - T / 2)                  # in from Code
+    cut_arch(drum, c - BIZ_R - T / 2, w=DOOR_W + 0.04, h=DOOR_H + 0.02)
     big = prism("exit_cut", arch_outline(4.4, 6.0), 6 * T)  # out into the dawn
     big.location = (0, c + BIZ_R - 2 * T, 0)
     boolean(drum, big)
@@ -460,9 +480,6 @@ def build_business():
         sk = ob.modifiers.new("skin", "SKIN")
         for sv in ob.data.skin_vertices[0].data:
             sv.radius = (0.09, 0.09)
-    for side in (-1, 1):
-        box("passage", (T, 2.4, DOOR_H + 0.6), (side * (DOOR_W / 2 + T / 2), c - BIZ_R - 0.2, (DOOR_H + 0.6) / 2), M_WALL)
-    box("passage_top", (DOOR_W + 2 * T, 2.4, 0.6), (0, c - BIZ_R - 0.2, DOOR_H + 0.3), M_WALL)
     # the doors: shut for the bake (the site swings them open in the finale), open for a still
     for side in (-1, 1):
         if BUILD:

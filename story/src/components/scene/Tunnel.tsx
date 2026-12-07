@@ -2,200 +2,172 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import {
   AdditiveBlending,
-  CylinderGeometry,
   DoubleSide,
-  Euler,
-  Group,
-  InstancedMesh,
+  type Group,
   Matrix4,
   MeshBasicMaterial,
   PlaneGeometry,
-  Quaternion,
-  RingGeometry,
   ShaderMaterial,
+  type Texture,
   Vector3,
-  type BufferGeometry,
 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TUNNEL_PHOTOS } from "@/content";
 import { inEnfilade, smooth, tunnelBuild, tunnelDark } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { TUNNEL } from "@/lib/temple";
-import { statueMarble, withRim } from "./marble";
 import { printTexture } from "./photo";
 
-const { radius: RT, columnsPerStorey: N, storeyHeight: SH, bottom: Y0, storeys: K, twist } = TUNNEL;
-const BAND = 0.55;
-const COL_H = SH - BAND;
-const COL_R = 0.3;
-const PHOTO_W = 1.75;
-const PHOTO_TILT = 0.85;
+// the way up is dark; the photos of a life drift round the climb like lit prints, in a slow spiral
+const { radius: RT, bottom: Y0 } = TUNNEL;
+const SPAN = TUNNEL.top - Y0;
+const REAL = TUNNEL_PHOTOS.filter((p) => p.src);
+const POOL = REAL.length ? REAL : TUNNEL_PHOTOS;
+// few real photos repeat less if there are fewer, larger prints
+const COUNT = REAL.length ? Math.min(26, Math.max(10, REAL.length * 5)) : 26;
+const PHOTO_W = 1.6;
 const PHOTO_H = PHOTO_W / 0.8;
-
-function columnGeometry(): BufferGeometry {
-  const shaft = new CylinderGeometry(COL_R * 0.92, COL_R, COL_H - 0.5, 96, 1, true);
-  const p = shaft.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const z = p.getZ(i);
-    const a = Math.atan2(z, x);
-    const k = 1 - 0.07 * Math.pow(0.5 + 0.5 * Math.cos(a * 24), 2);
-    p.setXYZ(i, x * k, p.getY(i), z * k);
-  }
-  shaft.translate(0, 0.25 + (COL_H - 0.5) / 2, 0);
-  const base1 = new CylinderGeometry(COL_R * 1.35, COL_R * 1.4, 0.14, 40).translate(0, 0.07, 0);
-  const base2 = new CylinderGeometry(COL_R * 1.15, COL_R * 1.25, 0.11, 40).translate(0, 0.195, 0);
-  const echinus = new CylinderGeometry(COL_R * 1.3, COL_R * 0.95, 0.16, 40).translate(0, COL_H - 0.23, 0);
-  const abacus = new CylinderGeometry(COL_R * 1.55, COL_R * 1.55, 0.09, 4, 1).rotateY(Math.PI / 4).translate(0, COL_H - 0.045, 0);
-  const geo = mergeGeometries([shaft, base1, base2, echinus, abacus].map((g) => g.toNonIndexed()))!;
-  geo.computeVertexNormals();
-  return geo;
-}
+const PAD = 1.3;
 
 const rand = (i: number, k: number) => {
   const x = Math.sin(i * 91.7 + k * 13.3) * 43758.5453;
   return x - Math.floor(x);
 };
 
+function memoryMaterial(map: Texture) {
+  return new ShaderMaterial({
+    uniforms: { uMap: { value: map }, uFade: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0 }, uImg: { value: 0.8 } },
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    toneMapped: false,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform float uFade;
+      uniform float uTime;
+      uniform float uSeed;
+      uniform float uImg;
+      varying vec2 vUv;
+      void main() {
+        // the quad is the print plus a margin for its glow
+        vec2 p = (vUv - 0.5) * ${PAD.toFixed(2)} + 0.5;
+        vec2 q = abs(p - 0.5) - 0.5;
+        float out_ = max(q.x, q.y);
+        vec2 cover = vec2(min(1.0, ${(PHOTO_W / PHOTO_H).toFixed(3)} / uImg), min(1.0, uImg / ${(PHOTO_W / PHOTO_H).toFixed(3)}));
+        vec3 c = texture2D(uMap, (clamp(p, 0.0, 1.0) - 0.5) * cover + 0.5).rgb;
+        // warm, a little faded, like a print held up to a lamp
+        c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.15) * vec3(1.05, 0.95, 0.82);
+        float edge = smoothstep(-0.03, 0.0, out_);
+        vec3 gold = vec3(1.0, 0.76, 0.4);
+        c = mix(c, gold * 0.9, edge * step(out_, 0.008));
+        float inside = step(out_, 0.008);
+        float glow = (1.0 - inside) * exp(-max(out_, 0.0) * 28.0) * 0.45;
+        float breathe = 0.9 + 0.1 * sin(uTime * 0.8 + uSeed * 6.0);
+        vec3 col = c * inside * breathe + gold * glow;
+        float a = max(inside, glow) * uFade;
+        gl_FragColor = vec4(col, a);
+      }
+    `,
+  });
+}
+
+const quad = new PlaneGeometry(PHOTO_W * PAD, PHOTO_H * PAD);
 const m4 = new Matrix4();
-const q = new Quaternion();
-const eul = new Euler();
 const pos = new Vector3();
-const scl = new Vector3();
-const out = new Vector3();
 const camUp = new Vector3();
 const n = new Vector3();
 const u = new Vector3();
 const x = new Vector3();
-const basis = new Matrix4();
-
-function place(id: number, base: Vector3, yaw: number, grow: number, e: number, target: Matrix4, tilt = 0) {
-  out.set(base.x, 0, base.z).normalize();
-  pos.copy(base).addScaledVector(out, e * (14 + rand(id, 1) * 22));
-  pos.y -= e * (4 + rand(id, 2) * 10);
-  eul.set(tilt + e * (rand(id, 3) - 0.5) * 2, yaw + e * (rand(id, 4) - 0.5) * 1.5, e * (rand(id, 5) - 0.5) * 2, "YXZ");
-  q.setFromEuler(eul);
-  const k = Math.max(1 - e * (1 + rand(id, 6) * 0.4), 1e-3);
-  scl.set(k, Math.max(grow, 1e-3) * k, k);
-  return target.compose(pos, q, scl);
-}
-
-function growth(k: number, build: number) {
-  const step = 0.7 / K;
-  return smooth(k * step, k * step + 0.3, build);
-}
 
 export function Tunnel() {
   const group = useRef<Group>(null);
-  const cols = useRef<InstancedMesh>(null);
-  const bands = useRef<InstancedMesh>(null);
-  const soffits = useRef<InstancedMesh>(null);
-  const photos = useRef<Group[]>([]);
-  const last = useRef({ build: -1, e: -1 });
+  const prints = useRef<Group[]>([]);
 
-  const { colGeo, bandGeo, soffitGeo, stone, rim, frame, colSlots, photoSlots } = useMemo(() => {
-    const colGeo = columnGeometry();
-    const bandGeo = new CylinderGeometry(RT + 0.5, RT + 0.5, BAND, 64, 1, true);
-    const soffitGeo = new RingGeometry(RT - 0.42, RT + 0.5, 64, 1).rotateX(Math.PI / 2);
-    const stone = statueMarble(5, 0.35);
-    stone.side = DoubleSide;
-    const rim = withRim(stone, "tunnel");
-    const frame = new MeshBasicMaterial({ color: "#c9a45c", toneMapped: false });
-    const colSlots = Array.from({ length: K * N }, (_, i) => {
-      const k = Math.floor(i / N);
-      const a = ((i % N) / N) * Math.PI * 2 + k * twist;
-      return { k, base: new Vector3(Math.cos(a) * RT, Y0 + k * SH, Math.sin(a) * RT), yaw: -a };
-    });
-    const photoSlots = TUNNEL_PHOTOS.map((_, i) => {
-      const k = Math.min(K - 2, 1 + Math.round((i * (K - 3)) / Math.max(1, TUNNEL_PHOTOS.length - 1)));
-      const j = (i * 3) % N;
-      const a = ((j + 0.5) / N) * Math.PI * 2 + k * twist;
-      const r = RT * Math.cos(Math.PI / N) - 0.35;
-      return { k, base: new Vector3(Math.cos(a) * r, Y0 + k * SH + COL_H * 0.5, Math.sin(a) * r), yaw: -a - Math.PI / 2 };
-    });
-    return { colGeo, bandGeo, soffitGeo, stone, rim, frame, colSlots, photoSlots };
-  }, []);
+  const slots = useMemo(
+    () =>
+      Array.from({ length: COUNT }, (_, i) => {
+        const t = (i + 0.5) / COUNT;
+        return {
+          t,
+          y: Y0 + 6 + t * (SPAN - 12),
+          a: i * 2.399963,
+          r: RT * 0.45 + rand(i, 1) * RT * 0.5,
+          size: 1.2 + rand(i, 2) * 0.7,
+          spin: (rand(i, 3) - 0.5) * 0.25,
+        };
+      }),
+    [],
+  );
+  const materials = useMemo(
+    () =>
+      slots.map((_, i) => {
+        const k = i % Math.max(1, POOL.length);
+        const photo = POOL[k];
+        const m = memoryMaterial(printTexture(`tunnel-${k}`, k, photo?.src, "M E M O R Y"));
+        m.uniforms.uSeed.value = rand(i, 4);
+        return m;
+      }),
+    [slots],
+  );
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, clock }) => {
     const s = useStory.getState().s;
     const build = tunnelBuild(s);
-    const e = 0;
     const g = group.current;
     if (!g) return;
-    g.visible = build > 0.001 && e < 0.999;
+    g.visible = build > 0.001 && inEnfilade(s) < 1;
     if (!g.visible) return;
-    rim.value = tunnelDark(s) * 0.9;
-    // Photos turn about their own normal to stay upright in the frame
-    // (seen from below, "up the tunnel" is a different way on every wall).
+    const time = clock.elapsedTime;
+    const camY = camera.position.y;
     camUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
-    photoSlots.forEach((slot, i) => {
-      const p = photos.current[i];
+    slots.forEach((slot, i) => {
+      const p = prints.current[i];
       if (!p) return;
-      place(2000 + i, slot.base, slot.yaw, 1, e, m4, PHOTO_TILT).decompose(p.position, p.quaternion, p.scale);
-      n.set(0, 0, 1).applyQuaternion(p.quaternion);
+      // each one arrives from the dark as the climb begins, then turns slowly round the axis
+      const arrive = smooth(slot.t * 0.5, slot.t * 0.5 + 0.35, build);
+      const a = slot.a + time * 0.035 + slot.spin * time * 0.1;
+      const r = slot.r * (1 + (1 - arrive) * 2.5);
+      pos.set(Math.cos(a) * r, slot.y + Math.sin(time * 0.4 + i) * 0.25 - (1 - arrive) * 6, Math.sin(a) * r);
+      p.position.copy(pos);
+      // facing the camera, upright in the frame
+      n.copy(camera.position).sub(pos).normalize();
       u.copy(camUp).addScaledVector(n, -n.dot(camUp)).normalize();
       x.crossVectors(u, n);
-      p.quaternion.setFromRotationMatrix(basis.makeBasis(x, u, n));
-      p.scale.setScalar(growth(slot.k, build));
+      p.quaternion.setFromRotationMatrix(m4.makeBasis(x, u, n));
+      p.scale.setScalar(slot.size * Math.max(arrive, 1e-3));
+      // seen only near the camera: they come out of the dark above and fall away below
+      const dy = slot.y - camY;
+      const near = smooth(-6, 2, dy) * (1 - smooth(16, 34, dy));
+      const m = materials[i];
+      m.uniforms.uFade.value = arrive * near;
+      m.uniforms.uTime.value = time;
+      const img = (m.uniforms.uMap.value as Texture).image as { width?: number; height?: number } | undefined;
+      if (img?.width && img.height) m.uniforms.uImg.value = img.width / img.height;
+      p.visible = m.uniforms.uFade.value > 0.003;
     });
-    if (build === last.current.build && e === last.current.e) return;
-    last.current = { build, e };
-
-    const c = cols.current;
-    if (c) {
-      colSlots.forEach((slot, i) => c.setMatrixAt(i, place(i, slot.base, slot.yaw, growth(slot.k, build), e, m4)));
-      c.instanceMatrix.needsUpdate = true;
-    }
-    for (let k = -1; k < K; k++) {
-      const grow = k < 0 ? growth(0, build) : growth(k, build);
-      const b = new Vector3(0, k < 0 ? Y0 - BAND : Y0 + k * SH + COL_H * grow, 0);
-      const id = 1000 + k;
-      // Rings widen and sink a little as they crumble away, so none crosses the camera.
-      pos.copy(b);
-      pos.y -= e * (6 + rand(id, 2) * 10);
-      eul.set(e * (rand(id, 3) - 0.5) * 0.8, k * twist, e * (rand(id, 5) - 0.5) * 0.8);
-      q.setFromEuler(eul);
-      const shrink = Math.max(1 - e * 1.2, 1e-3);
-      scl.set(1 + e * 1.4, shrink, 1 + e * 1.4);
-      bands.current?.setMatrixAt(k + 1, m4.compose(pos.clone().setY(pos.y + BAND / 2), q, scl));
-      soffits.current?.setMatrixAt(k + 1, m4.compose(pos, q, scl));
-    }
-    if (bands.current) bands.current.instanceMatrix.needsUpdate = true;
-    if (soffits.current) soffits.current.instanceMatrix.needsUpdate = true;
   });
 
   return (
     <group ref={group} visible={false}>
       <LightAtTheEnd />
-      <instancedMesh ref={cols} args={[colGeo, stone, colSlots.length]} frustumCulled={false} />
-      <instancedMesh ref={bands} args={[bandGeo, stone, K + 1]} frustumCulled={false} />
-      <instancedMesh ref={soffits} args={[soffitGeo, stone, K + 1]} frustumCulled={false} />
-      {photoSlots.map((slot, i) => (
+      {slots.map((_, i) => (
         <group
           key={i}
           ref={(el) => {
-            if (el) photos.current[i] = el;
+            if (el) prints.current[i] = el;
           }}
         >
-          <mesh position-z={-0.02} material={frame}>
-            <planeGeometry args={[PHOTO_W * 1.05, PHOTO_H * 1.04]} />
-          </mesh>
-          <TunnelPrint index={i} />
+          <mesh geometry={quad} material={materials[i]} renderOrder={2} />
         </group>
       ))}
     </group>
   );
-}
-
-const printGeo = new PlaneGeometry(PHOTO_W, PHOTO_H);
-
-function TunnelPrint({ index }: { index: number }) {
-  const mat = useMemo(() => {
-    const photo = TUNNEL_PHOTOS[index];
-    const map = printTexture(`tunnel-${index}`, index, photo.src, "M E M O R Y");
-    return new MeshBasicMaterial({ map, toneMapped: false });
-  }, [index]);
-  return <mesh geometry={printGeo} material={mat} />;
 }
 
 function LightAtTheEnd() {
@@ -229,8 +201,8 @@ function LightAtTheEnd() {
           float rays = s1 * 0.6 + s2 * 0.5 + s3 * 0.35;
           float fall = pow(vUv.y, 2.6);
           float soft = 1.0 - pow(abs(dot(normalize(vN), vView)), 0.6);
-          float i = rays * fall * (0.35 + soft) * uAmount;
-          gl_FragColor = vec4(vec3(1.0, 0.92, 0.78) * i, i);
+          float i = rays * fall * (0.35 + soft) * uAmount * 0.22;
+          gl_FragColor = vec4(vec3(1.0, 0.8, 0.52) * i * 0.4, i);
         }
       `,
       transparent: true,

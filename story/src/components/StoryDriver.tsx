@@ -2,7 +2,8 @@
 
 import { useEffect } from "react";
 import { goToStep, nextStep, prevStep } from "@/lib/steps";
-import { STEPS } from "@/lib/path";
+import { BASE } from "@/lib/enfilade";
+import { STEPS, progressFromS } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
 const GESTURE_GAP = 220;
@@ -15,7 +16,7 @@ export function StoryDriver() {
   useEffect(() => {
     const root = document.documentElement;
     if (process.env.NODE_ENV === "development") {
-      Object.assign(window, { __story: useStory, __goToStep: goToStep, __steps: STEPS });
+      Object.assign(window, { __story: useStory, __goToStep: goToStep, __steps: STEPS, __base: BASE, __pOf: progressFromS });
     }
     const can = () => {
       const st = useStory.getState();

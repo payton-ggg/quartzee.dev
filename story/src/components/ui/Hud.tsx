@@ -1,6 +1,7 @@
 import { CHAPTERS, COPY, PERSON, WORLDS, hostOf } from "@/content";
 import { Cursor } from "./Cursor";
 import { FlyTo } from "./FlyTo";
+import { Mark } from "./Mark";
 import { Preloader } from "./Preloader";
 import { ProgressCount } from "./ProgressCount";
 import { Reveal } from "./Reveal";
@@ -10,9 +11,10 @@ export function Hud() {
   return (
     <>
       <header className="hud-top">
-        <FlyTo to="start" className="brand">
-          {PERSON.displayName}
-          <span>story</span>
+        <FlyTo to="start" className="brand" aria-label={`${PERSON.displayName} story`}>
+          <Mark className="brand-mark" />
+          <span className="brand-name">{PERSON.displayName}</span>
+          <span className="brand-tag">story</span>
         </FlyTo>
         <nav className="hud-links">
           <FlyTo to="end">Exit</FlyTo>
