@@ -7,7 +7,6 @@ import {
   type Group,
   type Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
   ShaderMaterial,
   SRGBColorSpace,
   type Texture,
@@ -170,28 +169,46 @@ export const gold = new MeshStandardMaterial({ color: "#b8893a", metalness: 0.9,
 
 export const bronze = new MeshStandardMaterial({ color: "#8a5a30", metalness: 0.85, roughness: 0.38 });
 
+const fireNoise = /* glsl */ `
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 1.7; a *= 0.5; }
+    return v;
+  }
+  // blackbody-ish: dull red, orange, yellow, a near-white root
+  vec3 heat(float t) {
+    vec3 c = mix(vec3(0.35, 0.03, 0.0), vec3(1.0, 0.28, 0.02), smoothstep(0.0, 0.35, t));
+    c = mix(c, vec3(1.0, 0.62, 0.12), smoothstep(0.3, 0.65, t));
+    return mix(c, vec3(1.0, 0.9, 0.62), smoothstep(0.65, 1.0, t));
+  }
+`;
+
 export const flameMaterial = new ShaderMaterial({
   uniforms: { uTime: { value: 0 }, uOn: { value: 1 } },
   transparent: true,
   depthWrite: false,
   blending: AdditiveBlending,
   side: DoubleSide,
+  toneMapped: false,
   vertexShader: /* glsl */ `
-    uniform float uTime;
-    attribute float aSeed;
-    attribute float aCold;
+    attribute vec3 aLayer;
     varying vec2 vUv;
-    varying float vSeed;
-    varying float vCold;
+    varying vec3 vLayer;
     void main() {
       vUv = uv;
-      vSeed = aSeed;
-      vCold = aCold;
+      vLayer = aLayer;
       vec3 centre = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
       vec3 toCam = cameraPosition - centre;
-      toCam.y = 0.0;
-      vec3 side = normalize(vec3(toCam.z, 0.0, -toCam.x));
-      vec3 world = centre + side * position.x + vec3(0.0, position.y, 0.0);
+      vec3 facing = normalize(vec3(toCam.x, 0.0, toCam.z));
+      vec3 side = vec3(facing.z, 0.0, -facing.x);
+      // a touch towards the camera, so the flame sits in front of the brazier's rim
+      vec3 world = centre + side * position.x + vec3(0.0, position.y, 0.0) + facing * position.z;
       gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
     }
   `,
@@ -199,41 +216,120 @@ export const flameMaterial = new ShaderMaterial({
     uniform float uTime;
     uniform float uOn;
     varying vec2 vUv;
-    varying float vSeed;
-    varying float vCold;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
-    }
+    varying vec3 vLayer;
+    ${fireNoise}
     void main() {
-      float t = uTime * 1.6 + vSeed * 10.0;
+      float seed = vLayer.x;
       vec2 uv = vUv;
-      float n = noise(vec2(uv.x * 3.0, uv.y * 4.0 - t * 2.2)) * 2.0 - 1.0;
-      float n2 = noise(vec2(uv.x * 7.0 + 3.0, uv.y * 9.0 - t * 3.4));
-      uv.x += n * 0.16 * uv.y;
-      float x = (uv.x - 0.5) * 2.0;
-      float width = mix(0.62, 0.02, pow(uv.y, 0.75));
-      float body = 1.0 - smoothstep(width * 0.55, width, abs(x));
-      body *= smoothstep(0.0, 0.08, uv.y) * (1.0 - smoothstep(0.55 + n2 * 0.35, 1.0, uv.y));
-      vec3 hot = mix(vec3(1.0, 0.86, 0.6), vec3(0.82, 0.93, 1.0), vCold);
-      vec3 cool = mix(vec3(1.0, 0.36, 0.06), vec3(0.12, 0.32, 1.0), vCold);
-      vec3 c = mix(hot, cool, smoothstep(0.1, 0.8, uv.y + abs(x) * 0.4));
-      gl_FragColor = vec4(c * body * 3.2 * uOn, body * uOn);
+      if (vLayer.y > 0.5) {
+        // the glow round the fire
+        vec2 d = (uv - vec2(0.5, 0.38)) * vec2(1.0, 1.25);
+        float g = pow(max(0.0, 1.0 - length(d) * 2.0), 2.6) * (0.85 + 0.15 * noise(vec2(uTime * 3.0, seed)));
+        gl_FragColor = vec4(vec3(1.0, 0.42, 0.1) * g * 0.22 * uOn, 1.0);
+        return;
+      }
+      float t = uTime + seed * 7.3;
+      // the flame licks upwards: the noise scrolls up faster than the flame grows
+      vec2 q = vec2(uv.x * 2.2, uv.y * 1.6 - t * 1.9);
+      float warp = fbm(q + vec2(seed, 0.0)) - 0.5;
+      float x = (uv.x - 0.5) * 2.0 + warp * 0.7 * uv.y + sin(t * 2.3 + uv.y * 3.0) * 0.06 * uv.y;
+      float y = uv.y;
+      // a teardrop: round at the root, drawn up to a point
+      float width = 0.75 * pow(1.0 - y, 0.85) * smoothstep(-0.05, 0.22, y) + 0.02;
+      float shape = 1.0 - smoothstep(0.0, width, abs(x));
+      float tear = fbm(vec2(uv.x * 4.0, uv.y * 3.2 - t * 2.6) + seed * 3.1);
+      float f = shape - tear * (0.35 + 0.9 * y) + 0.25 * (1.0 - y);
+      f = clamp(f * 1.6, 0.0, 1.0) * smoothstep(0.0, 0.07, y);
+      float temp = f * (1.05 - 0.75 * y);
+      vec3 c = heat(temp) * f;
+      gl_FragColor = vec4(c * vLayer.z * uOn, 1.0);
     }
   `,
 });
 
-export function Flame({ at, size, seed, cold = 0 }: { at: Vector3; size: number; seed: number; cold?: number }) {
+/** The fire: a main flame, two smaller tongues beside it, and its glow. */
+export function Flame({ at, size, seed }: { at: Vector3; size: number; seed: number }) {
   const geometry = useMemo(() => {
-    const g = new PlaneGeometry(size, size * 1.3);
-    g.translate(0, size * 0.65, 0);
-    g.setAttribute("aSeed", new Float32BufferAttribute(new Array(4).fill(seed), 1));
-    g.setAttribute("aCold", new Float32BufferAttribute(new Array(4).fill(cold), 1));
+    const quads: [number, number, number, number, number, number, number][] = [
+      // x offset, width, height, seed, kind, strength, towards camera
+      [0, size * 2.6, size * 2.4, seed + 3.3, 1, 1, -0.02],
+      [-size * 0.22, size * 0.75, size * 1.3, seed + 1.1, 0, 0.8, 0.01],
+      [size * 0.24, size * 0.7, size * 1.15, seed + 2.2, 0, 0.8, 0.02],
+      [0, size * 1.15, size * 2.0, seed, 0, 1.1, 0.03],
+    ];
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const layer: number[] = [];
+    const idx: number[] = [];
+    quads.forEach(([ox, w, h, sd, kind, k, z], i) => {
+      const y0 = kind ? -h * 0.3 : -size * 0.05;
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+        pos.push(ox + (u - 0.5) * w, y0 + v * h, z * size * 4);
+        uv.push(u, v);
+        layer.push(sd, kind, k);
+      }
+      idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+    g.setAttribute("aLayer", new Float32BufferAttribute(layer, 3));
+    g.setIndex(idx);
     return g;
-  }, [size, seed, cold]);
+  }, [size, seed]);
   return <mesh position={at} geometry={geometry} material={flameMaterial} frustumCulled={false} renderOrder={2} />;
+}
+
+export const sparksMaterial = new ShaderMaterial({
+  uniforms: { uTime: { value: 0 } },
+  transparent: true,
+  depthWrite: false,
+  blending: AdditiveBlending,
+  toneMapped: false,
+  vertexShader: /* glsl */ `
+    uniform float uTime;
+    attribute vec4 aSpark;
+    varying float vLife;
+    void main() {
+      // each spark rises from the coals, drifting and swaying, and dies out
+      float life = fract(uTime * aSpark.w + aSpark.z);
+      vec3 p = position;
+      p.y += life * life * 1.1 + life * 0.5;
+      p.x += sin(uTime * 2.0 + aSpark.z * 20.0) * 0.08 * life + aSpark.x * life * 0.4;
+      p.z += cos(uTime * 1.7 + aSpark.z * 13.0) * 0.08 * life + aSpark.y * life * 0.4;
+      vLife = life;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      gl_PointSize = (1.0 - life) * 26.0 / -mv.z;
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    varying float vLife;
+    void main() {
+      float d = length(gl_PointCoord - 0.5);
+      float a = smoothstep(0.5, 0.0, d) * (1.0 - vLife) * smoothstep(0.0, 0.05, vLife);
+      gl_FragColor = vec4(mix(vec3(1.0, 0.75, 0.35), vec3(1.0, 0.25, 0.03), vLife) * a * 1.4, 1.0);
+    }
+  `,
+});
+
+/** Sparks off a brazier's coals. */
+export function Sparks({ at, scale, seed, count = 18 }: { at: Vector3; scale: number; seed: number; count?: number }) {
+  const geometry = useMemo(() => {
+    let r = seed * 9301 + 49297;
+    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+    const pos: number[] = [];
+    const spark: number[] = [];
+    for (let i = 0; i < count; i++) {
+      pos.push((rnd() - 0.5) * 0.3, 0, (rnd() - 0.5) * 0.3);
+      spark.push(rnd() - 0.5, rnd() - 0.5, rnd(), 0.25 + rnd() * 0.35);
+    }
+    const g = new BufferGeometry();
+    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+    g.setAttribute("aSpark", new Float32BufferAttribute(spark, 4));
+    return g;
+  }, [seed, count]);
+  return <points position={at} scale={scale} geometry={geometry} material={sparksMaterial} frustumCulled={false} renderOrder={2} />;
 }
 
 export const embersMaterial = new ShaderMaterial({
@@ -265,9 +361,9 @@ export const embersMaterial = new ShaderMaterial({
     }
     void main() {
       float r = length(vP);
-      float c = cracks(vP * 26.0);
+      float c = cracks(vP * 40.0 + vec2(sin(vP.y * 30.0), cos(vP.x * 27.0)) * 0.6);
       float breathe = 0.75 + 0.25 * sin(uTime * 1.7 + vP.x * 9.0 + vP.y * 7.0);
-      float glow = (1.0 - smoothstep(0.0, 0.12, c)) * breathe;
+      float glow = (1.0 - smoothstep(0.0, 0.09, c)) * breathe * (0.6 + 0.4 * sin(uTime * 0.9 + vP.x * 31.0 - vP.y * 23.0));
       glow *= mix(1.0, 0.35, smoothstep(0.0, 1.0, r / 0.3));
       vec3 col = vec3(0.025, 0.012, 0.008) + vec3(1.0, 0.32, 0.06) * glow * 2.6 + vec3(1.0, 0.55, 0.2) * glow * glow;
       gl_FragColor = vec4(col, 1.0);

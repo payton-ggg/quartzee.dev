@@ -29,6 +29,7 @@ import {
   bronze,
   embersMaterial,
   flameMaterial,
+  sparksMaterial,
   flicker,
   prepare,
 } from "./baked";
@@ -223,6 +224,7 @@ export function Hall() {
     const flick = 1 + Math.sin(t * 7.3) * 0.018 + Math.sin(t * 12.9 + 1.7) * 0.012 + Math.sin(t * 3.1) * 0.02;
     flicker.value = flick;
     flameMaterial.uniforms.uTime.value = t;
+    sparksMaterial.uniforms.uTime.value = t;
     embersMaterial.uniforms.uTime.value = t;
     beamMaterial.uniforms.uTime.value = t;
     const f = (k: number) => 22 * (0.85 + Math.sin(t * 9 + k) * 0.08 + Math.sin(t * 15.7 + k * 2) * 0.06);
