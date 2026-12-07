@@ -27,20 +27,10 @@ export const STORY: StoryContent = {
     ],
   },
 
-  /** Photos on the walls of the tunnel, bottom to top. Add `src` to each. */
+  /** Photos in the swarm around Plato on the way up. */
   tunnel: [
-    { alt: "Placeholder memory 1" },
-    { alt: "Placeholder memory 2" },
-    { alt: "Placeholder memory 3" },
-    { alt: "Placeholder memory 4" },
-    { alt: "Placeholder memory 5" },
-    { alt: "Placeholder memory 6" },
-    { alt: "Placeholder memory 7" },
-    { alt: "Placeholder memory 8" },
-    { alt: "Placeholder memory 9" },
-    { alt: "Placeholder memory 10" },
-    { alt: "Placeholder memory 11" },
-    { alt: "Placeholder memory 12" },
+    { src: "/photos/tunnel-1.webp", alt: "Platon behind a bouquet of lilac chrysanthemums" },
+    { src: "/photos/tunnel-2.webp", alt: "Platon in a gym mirror" },
   ],
 
   copy: {
@@ -99,12 +89,14 @@ export const STORY: StoryContent = {
       chapters: [
         {
           id: "sport-1",
+          photo: "/photos/sport-1.webp",
           title: "First training",
           years: "20XX",
           body: "Placeholder. How sport entered life: the first coach, the first early mornings.",
         },
         {
           id: "sport-2",
+          photo: "/photos/sport-2.webp",
           title: "Competition",
           years: "20XX — 20XX",
           body: "Placeholder. Tournaments, medals, losses, and what they taught.",
@@ -121,12 +113,14 @@ export const STORY: StoryContent = {
       chapters: [
         {
           id: "school-1",
+          photo: "/photos/school-1.webp",
           title: "Olympiads",
           years: "20XX",
           body: "Placeholder. School achievements, olympiads and the teachers who believed.",
         },
         {
           id: "school-2",
+          photo: "/photos/school-2.webp",
           title: "Graduation",
           years: "20XX",
           body: "Placeholder. Results, awards and the end of one academy.",

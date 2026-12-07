@@ -20,7 +20,10 @@ import { printTexture } from "./photo";
 // the way up is dark; the photos of a life drift round the climb like lit prints, in a slow spiral
 const { radius: RT, bottom: Y0 } = TUNNEL;
 const SPAN = TUNNEL.top - Y0;
-const COUNT = Math.max(26, TUNNEL_PHOTOS.length * 2);
+const REAL = TUNNEL_PHOTOS.filter((p) => p.src);
+const POOL = REAL.length ? REAL : TUNNEL_PHOTOS;
+// few real photos repeat less if there are fewer, larger prints
+const COUNT = REAL.length ? Math.min(26, Math.max(10, REAL.length * 5)) : 26;
 const PHOTO_W = 1.6;
 const PHOTO_H = PHOTO_W / 0.8;
 const PAD = 1.3;
@@ -32,7 +35,7 @@ const rand = (i: number, k: number) => {
 
 function memoryMaterial(map: Texture) {
   return new ShaderMaterial({
-    uniforms: { uMap: { value: map }, uFade: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0 } },
+    uniforms: { uMap: { value: map }, uFade: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0 }, uImg: { value: 0.8 } },
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
@@ -49,13 +52,15 @@ function memoryMaterial(map: Texture) {
       uniform float uFade;
       uniform float uTime;
       uniform float uSeed;
+      uniform float uImg;
       varying vec2 vUv;
       void main() {
         // the quad is the print plus a margin for its glow
         vec2 p = (vUv - 0.5) * ${PAD.toFixed(2)} + 0.5;
         vec2 q = abs(p - 0.5) - 0.5;
         float out_ = max(q.x, q.y);
-        vec3 c = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb;
+        vec2 cover = vec2(min(1.0, ${(PHOTO_W / PHOTO_H).toFixed(3)} / uImg), min(1.0, uImg / ${(PHOTO_W / PHOTO_H).toFixed(3)}));
+        vec3 c = texture2D(uMap, (clamp(p, 0.0, 1.0) - 0.5) * cover + 0.5).rgb;
         // warm, a little faded, like a print held up to a lamp
         c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.15) * vec3(1.05, 0.95, 0.82);
         float edge = smoothstep(-0.03, 0.0, out_);
@@ -102,8 +107,8 @@ export function Tunnel() {
   const materials = useMemo(
     () =>
       slots.map((_, i) => {
-        const k = i % Math.max(1, TUNNEL_PHOTOS.length);
-        const photo = TUNNEL_PHOTOS[k];
+        const k = i % Math.max(1, POOL.length);
+        const photo = POOL[k];
         const m = memoryMaterial(printTexture(`tunnel-${k}`, k, photo?.src, "M E M O R Y"));
         m.uniforms.uSeed.value = rand(i, 4);
         return m;
@@ -142,6 +147,8 @@ export function Tunnel() {
       const m = materials[i];
       m.uniforms.uFade.value = arrive * near;
       m.uniforms.uTime.value = time;
+      const img = (m.uniforms.uMap.value as Texture).image as { width?: number; height?: number } | undefined;
+      if (img?.width && img.height) m.uniforms.uImg.value = img.width / img.height;
       p.visible = m.uniforms.uFade.value > 0.003;
     });
   });
