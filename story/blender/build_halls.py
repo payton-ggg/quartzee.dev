@@ -395,9 +395,12 @@ def build_code():
         cut_niche(walls[(side + 1) // 2], side, x_face, yy)
         niche_fire(side, x_face, yy, COLD, M_COLD_FIRE, energy=170)
         CHAPTERS.append(("code", side, yy))
+    niches = [(side, yy) for h, side, yy in CHAPTERS if h == "code"]
     for side in (-1, 1):
         for k in range(5):
             yy = d["y0"] + 0.8 + k * 3.6
+            if any(s == side and abs(yy - ny) < NICHE_W / 2 + 0.5 for s, ny in niches):
+                continue
             box("pilaster", (0.22, 0.5, d["h"] - 0.6), (side * (d["w"] / 2 - 0.11), yy, (d["h"] - 0.6) / 2), M_COLUMN)
     box("code_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T - 0.04, 0.6), (0, (d["y0"] + d["y1"]) / 2, d["h"] + 0.3),
         M_PLASTER)
