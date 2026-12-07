@@ -14,14 +14,26 @@ import {
 } from "three";
 import { BASE, EXIT } from "@/lib/enfilade";
 import { STOPS, type Stop } from "@/lib/guide";
-import { LAST_S, S_DOORS, S_EXIT, S_RISE, assemble, flight, smooth } from "@/lib/path";
+import {
+  LAST_S,
+  S_DOORS,
+  S_EXIT,
+  S_RISE,
+  assemble,
+  flight,
+  smooth,
+} from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { PLATO_FULL_HEIGHT, TEMPLE } from "@/lib/temple";
 import { NECK_AT, SEAM_TIME, SHOULDER_AT, useLivingPlato } from "./living";
 
 const AHEAD = 3.4;
 
-const standCentre = new Vector3(0, TEMPLE.pedestalHeight + PLATO_FULL_HEIGHT / 2, 0);
+const standCentre = new Vector3(
+  0,
+  TEMPLE.pedestalHeight + PLATO_FULL_HEIGHT / 2,
+  0,
+);
 const standQuat = new Quaternion();
 const flyCentre = new Vector3();
 const centre = new Vector3();
@@ -53,7 +65,10 @@ function dust() {
     a[i * 3 + 1] = 0.5 + (r * 7 - Math.floor(r * 7)) * 0.8;
     a[i * 3 + 2] = r * 3 - Math.floor(r * 3);
   }
-  g.setAttribute("position", new Float32BufferAttribute(new Float32Array(DUST * 3), 3));
+  g.setAttribute(
+    "position",
+    new Float32BufferAttribute(new Float32Array(DUST * 3), 3),
+  );
   g.setAttribute("aDust", new Float32BufferAttribute(a, 3));
   const m = new ShaderMaterial({
     uniforms: { uAge: { value: 9 } },
@@ -88,7 +103,13 @@ function dust() {
   return { points: p, age: m.uniforms.uAge };
 }
 
-type Pose = { feet: Vector3; lift: number; at: number; stop: Stop; next: Vector3 };
+type Pose = {
+  feet: Vector3;
+  lift: number;
+  at: number;
+  stop: Stop;
+  next: Vector3;
+};
 
 // where he is between the stops: he holds still at a stop, rises a little and glides to the next
 function pose(s: number, out: Pose) {
@@ -142,7 +163,13 @@ export function FlyingPlato() {
   const st = useMemo(
     () => ({
       q: new Quaternion(),
-      p: { feet: new Vector3(), lift: 0, at: 0, stop: STOPS[0], next: new Vector3() } as Pose,
+      p: {
+        feet: new Vector3(),
+        lift: 0,
+        at: 0,
+        stop: STOPS[0],
+        next: new Vector3(),
+      } as Pose,
       guideFeet: new Vector3(),
       guideQuat: new Quaternion(),
       flyFeet: new Vector3(),
@@ -186,12 +213,19 @@ export function FlyingPlato() {
 
     flyCentre.copy(camera.position).addScaledVector(fwd, AHEAD);
     flyCentre.addScaledVector(up, Math.sin(t * 0.5) * 0.12);
-    e.set(Math.sin(t * 0.21) * 0.25, Math.sin(t * 0.17 + 1) * 0.5, Math.sin(t * 0.13) * 0.4);
+    e.set(
+      Math.sin(t * 0.21) * 0.25,
+      Math.sin(t * 0.17 + 1) * 0.5,
+      Math.sin(t * 0.13) * 0.4,
+    );
     wobble.setFromAxisAngle(fwd, e.z);
     flyQuat.copy(camera.quaternion);
     st.q.setFromAxisAngle(up, e.y);
     flyQuat.premultiply(st.q).premultiply(wobble);
-    st.q.setFromAxisAngle(new Vector3(1, 0, 0).applyQuaternion(camera.quaternion), e.x);
+    st.q.setFromAxisAngle(
+      new Vector3(1, 0, 0).applyQuaternion(camera.quaternion),
+      e.x,
+    );
     flyQuat.premultiply(st.q);
 
     h.quaternion.slerpQuaternions(standQuat, flyQuat, f);
@@ -211,19 +245,40 @@ export function FlyingPlato() {
       st.dust.points.position.copy(p.feet);
     }
     st.dust.age.value += dt;
-    st.guideFeet.copy(p.feet).setY(p.feet.y + lift + Math.sin(t * 0.6) * 0.04 * Math.min(1, lift * 4));
-    const toCam = Math.atan2(p.stop.face.x - p.feet.x, p.stop.face.z - p.feet.z);
-    const toTarget = Math.atan2(p.stop.target.x - p.feet.x, p.stop.target.z - p.feet.z);
+    st.guideFeet
+      .copy(p.feet)
+      .setY(p.feet.y + lift + Math.sin(t * 0.6) * 0.04 * Math.min(1, lift * 4));
+    const toCam = Math.atan2(
+      p.stop.face.x - p.feet.x,
+      p.stop.face.z - p.feet.z,
+    );
+    const toTarget = Math.atan2(
+      p.stop.target.x - p.feet.x,
+      p.stop.target.z - p.feet.z,
+    );
     const moving = p.next.clone().sub(p.feet).setY(0);
-    const travel = moving.lengthSq() > 0.01 ? Math.atan2(moving.x, moving.z) : toCam;
+    const travel =
+      moving.lengthSq() > 0.01 ? Math.atan2(moving.x, moving.z) : toCam;
     // at a stop he faces you, turned a little towards what he shows
     // he points with his right hand: a picture on his left turns him further towards it
-    const off = MathUtils.euclideanModulo(toTarget - toCam + Math.PI, Math.PI * 2) - Math.PI;
-    const want = p.at > 0.5 ? toCam + off * (off > 0 ? 0.62 : 0.2) : travel;
-    let dy = MathUtils.euclideanModulo(want - st.yaw + Math.PI, Math.PI * 2) - Math.PI;
+    const off =
+      MathUtils.euclideanModulo(toTarget - toCam + Math.PI, Math.PI * 2) -
+      Math.PI;
+    // never so far round that you would see the open back of the scan
+    const away =
+      MathUtils.euclideanModulo(travel - toCam + Math.PI, Math.PI * 2) -
+      Math.PI;
+    const want =
+      p.at > 0.5
+        ? toCam + MathUtils.clamp(off * (off > 0 ? 0.62 : 0.2), -0.45, 0.45)
+        : toCam + MathUtils.clamp(away, -0.6, 0.6);
+    let dy =
+      MathUtils.euclideanModulo(want - st.yaw + Math.PI, Math.PI * 2) - Math.PI;
     st.yaw += dy * (1 - Math.exp(-dt * 2.2));
     dy = Math.min(0.25, lift * 0.25);
-    st.guideQuat.setFromAxisAngle(yAxis, st.yaw).multiply(st.q.setFromAxisAngle(xAxis, dy));
+    st.guideQuat
+      .setFromAxisAngle(yAxis, st.yaw)
+      .multiply(st.q.setFromAxisAngle(xAxis, dy));
 
     h.position.lerpVectors(st.flyFeet, st.guideFeet, hall);
     h.position.y += release * 1.5;
@@ -245,25 +300,48 @@ export function FlyingPlato() {
       st.dir.copy(WELCOME);
     }
     st.armQ.setFromUnitVectors(plato.upperDir, st.dir);
-    plato.shoulder.quaternion.slerpQuaternions(ID, st.armQ, Math.min(1.08, amt));
+    plato.shoulder.quaternion.slerpQuaternions(
+      ID,
+      st.armQ,
+      Math.min(1.08, amt),
+    );
     st.foreQ.setFromUnitVectors(plato.foreDir, plato.upperDir);
-    plato.elbow.quaternion.slerpQuaternions(ID, st.foreQ, Math.min(1, amt) * (st.gesture === "point" ? 0.88 : 0.55));
+    plato.elbow.quaternion.slerpQuaternions(
+      ID,
+      st.foreQ,
+      Math.min(1, amt) * (st.gesture === "point" ? 0.88 : 0.55),
+    );
 
     // his head turns to you while he shows you the picture
     st.local.copy(camera.position);
     plato.head.parent!.worldToLocal(st.local);
     st.dir.copy(st.local).sub(NECK_AT).normalize();
     const look = hall * p.at;
-    const hy = st.headYaw.step(MathUtils.clamp(Math.atan2(st.dir.x, st.dir.z), -0.8, 0.8) * look, dt, 20, 6);
-    const hp = st.headPitch.step(MathUtils.clamp(-Math.asin(st.dir.y), -0.3, 0.3) * look, dt, 20, 6);
+    const hy = st.headYaw.step(
+      MathUtils.clamp(Math.atan2(st.dir.x, st.dir.z), -0.8, 0.8) * look,
+      dt,
+      20,
+      6,
+    );
+    const hp = st.headPitch.step(
+      MathUtils.clamp(-Math.asin(st.dir.y), -0.3, 0.3) * look,
+      dt,
+      20,
+      6,
+    );
     plato.head.rotation.set(hp, hy, 0);
 
-    plato.glow.arm.value = MathUtils.clamp(amt * 0.45 + Math.abs(st.arm.v) * 0.6, 0, 1.4) * hall;
-    plato.glow.head.value = MathUtils.clamp(look * 0.3 + Math.abs(st.headYaw.v) * 0.8, 0, 1.2) * hall;
+    plato.glow.arm.value =
+      MathUtils.clamp(amt * 0.45 + Math.abs(st.arm.v) * 0.6, 0, 1.4) * hall;
+    plato.glow.head.value =
+      MathUtils.clamp(look * 0.3 + Math.abs(st.headYaw.v) * 0.8, 0, 1.2) * hall;
 
     if (light.current) {
       light.current.position.copy(camera.position).addScaledVector(up, 1.5);
-      centre.copy(h.position).add(LIGHT_OFFSET).setY(h.position.y + PLATO_FULL_HEIGHT / 2 + LIGHT_OFFSET.y);
+      centre
+        .copy(h.position)
+        .add(LIGHT_OFFSET)
+        .setY(h.position.y + PLATO_FULL_HEIGHT / 2 + LIGHT_OFFSET.y);
       light.current.position.lerp(centre, hall);
       light.current.intensity = f * MathUtils.lerp(28, 9, hall) * (1 - release);
       light.current.color.lerpColors(WHITE, WARM, hall);
@@ -274,7 +352,13 @@ export function FlyingPlato() {
     <>
       <primitive object={plato.holder} />
       <primitive object={st.dust.points} />
-      <pointLight ref={light} intensity={0} distance={40} decay={1.2} color="#fff6e8" />
+      <pointLight
+        ref={light}
+        intensity={0}
+        distance={40}
+        decay={1.2}
+        color="#fff6e8"
+      />
     </>
   );
 }
