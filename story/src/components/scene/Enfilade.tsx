@@ -24,7 +24,10 @@ const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
 const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl)];
 
 const GROUPS = {
-  room: { light: "vertex", stone: "by-face" },
+  room_sport: { light: "vertex", stone: "by-face" },
+  room_school: { light: "vertex", stone: "by-face" },
+  room_code: { light: "vertex", stone: "by-face" },
+  room_business: { light: "vertex", stone: "by-face" },
   floor: { light: "map", stone: "baked" },
   columns: { light: "vertex", stone: 4 },
   props: { light: "vertex", stone: "baked" },
