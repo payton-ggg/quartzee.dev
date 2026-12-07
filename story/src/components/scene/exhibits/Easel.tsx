@@ -1,10 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { type Group, Matrix4, type Mesh, Quaternion, ShaderMaterial, type Texture, Vector3 } from "three";
+import { ExtrudeGeometry, Matrix4, type Mesh, MeshStandardMaterial, Path, Quaternion, ShaderMaterial, Shape, type Texture, Vector3 } from "three";
 import type { Chapter, World } from "@/content";
 import { BASE, type Niche } from "@/lib/enfilade";
 import { UP, smooth } from "@/lib/path";
-import { bronze, flicker, gold } from "../baked";
+import { bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
@@ -13,6 +13,22 @@ const MAX_H = 1.5;
 const LEDGE = 0.95;
 const PLATE_W = 1.0;
 const PLATE_H = 0.74;
+
+function frameGeometry(w: number, h: number) {
+  const m = 0.12;
+  const outer = new Shape();
+  outer.moveTo(-w / 2 - m, -m).lineTo(w / 2 + m, -m).lineTo(w / 2 + m, h + m).lineTo(-w / 2 - m, h + m).closePath();
+  const hole = new Path();
+  hole.moveTo(-w / 2, 0).lineTo(-w / 2, h).lineTo(w / 2, h).lineTo(w / 2, 0).closePath();
+  outer.holes.push(hole);
+  const g = new ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.045, bevelSegments: 4, curveSegments: 1 });
+  g.translate(0, 0, -0.03);
+  return g;
+}
+
+const wood = new MeshStandardMaterial({ color: "#2a160b", roughness: 0.55, metalness: 0.05 });
+const gilt = new MeshStandardMaterial({ color: "#c8973f", metalness: 0.55, roughness: 0.32, emissive: "#3c2408" });
+const liner = new MeshStandardMaterial({ color: "#140806", roughness: 0.9 });
 
 const pictureMaterial = (map: Texture) =>
   new ShaderMaterial({
@@ -138,8 +154,10 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     return { at, q, plateAt };
   }, [n, camera]);
 
-  const frame = useRef<Group>(null);
+  const frame = useRef<Mesh>(null);
+  const size = useRef("");
   const picMesh = useRef<Mesh>(null);
+  const linerMesh = useRef<Mesh>(null);
   const cloth = useRef<Mesh>(null);
   const develop = useDevelop(index, 3.2);
   useFrame(() => {
@@ -147,15 +165,14 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     picMesh.current?.scale.set(w, h, 1);
     cloth.current?.scale.set(w + 0.24, h + 0.24, 1);
     const f = frame.current;
-    if (f) {
-      const [l, r, t, b] = f.children;
-      l.position.set(-w / 2 - 0.06, h / 2, 0);
-      r.position.set(w / 2 + 0.06, h / 2, 0);
-      l.scale.y = r.scale.y = h + 0.24;
-      t.position.set(0, h + 0.06, 0);
-      b.position.set(0, -0.06, 0);
-      t.scale.x = b.scale.x = w + 0.24;
+    const key = `${w.toFixed(3)}x${h.toFixed(3)}`;
+    if (f && size.current !== key) {
+      size.current = key;
+      f.geometry.dispose();
+      f.geometry = frameGeometry(w, h);
     }
+    linerMesh.current?.scale.set(w + 0.06, h + 0.06, 1);
+    if (linerMesh.current) linerMesh.current.position.y = h / 2;
     if (picMesh.current) picMesh.current.position.y = h / 2;
     if (cloth.current) cloth.current.position.y = h / 2;
     velvet.uniforms.uFall.value = smooth(0, 0.55, develop.current);
@@ -166,31 +183,23 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     <>
       <group position={place.at} quaternion={place.q}>
         {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * 0.42, 1.15, -0.05]} rotation-z={s * 0.12} rotation-x={-0.06} material={bronze}>
-            <boxGeometry args={[0.05, 2.35, 0.05]} />
+          <mesh key={s} position={[s * 0.42, 1.15, -0.05]} rotation-z={s * 0.12} rotation-x={-0.06} material={wood}>
+            <boxGeometry args={[0.06, 2.35, 0.05]} />
           </mesh>
         ))}
-        <mesh position={[0, 1.05, -0.45]} rotation-x={0.32} material={bronze}>
+        <mesh position={[0, 1.05, -0.45]} rotation-x={0.32} material={wood}>
           <boxGeometry args={[0.05, 2.2, 0.05]} />
         </mesh>
-        <mesh position={[0, LEDGE - 0.04, 0.02]} material={bronze}>
+        <mesh position={[0, LEDGE - 0.04, 0.02]} material={wood}>
           <boxGeometry args={[1.0, 0.05, 0.14]} />
         </mesh>
         <group position={[0, LEDGE, 0.03]}>
-          <group ref={frame}>
-            <mesh material={gold}>
-              <boxGeometry args={[0.12, 1, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[0.12, 1, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[1, 0.12, 0.09]} />
-            </mesh>
-            <mesh material={gold}>
-              <boxGeometry args={[1, 0.12, 0.09]} />
-            </mesh>
-          </group>
+          <mesh ref={frame} material={gilt}>
+            <boxGeometry args={[0.01, 0.01, 0.01]} />
+          </mesh>
+          <mesh ref={linerMesh} position-z={-0.005} material={liner}>
+            <planeGeometry args={[1, 1]} />
+          </mesh>
           <mesh ref={picMesh} position-z={0.01} material={picture}>
             <planeGeometry args={[1, 1]} />
           </mesh>

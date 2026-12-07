@@ -45,6 +45,8 @@ const paperGlsl = /* glsl */ `
     float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
     vec3 c = vec3(0.36, 0.27, 0.155) * (0.9 + 0.08 * noise(uv * vec2(7.0, 11.0)) + 0.04 * noise(uv * 160.0));
     c *= mix(0.45, 1.0, smoothstep(0.0, 0.22, gutter)) * mix(0.78, 1.0, smoothstep(0.0, 0.06, edge));
+    float outer = abs(uv.x - (1.0 - spine));
+    c *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.025, outer)) * step(0.5, fract(outer * 900.0));
     return c * (0.84 + 0.12 * flick);
   }
 `;
@@ -68,7 +70,7 @@ function photoMaterial(map: Texture) {
         float sh = smoothstep(-0.03, 0.0, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)));
         vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb;
         float g = noise(p * 140.0) * 0.25 + noise(p * 7.0) * 0.25;
-        float dev = clamp(uReveal * 1.7 - (1.0 - lum(photo)) * 0.4 - g, 0.0, 1.0);
+        float dev = clamp(uReveal * 1.6 - ((1.0 - lum(photo)) * 0.4 + g) * (1.0 - uReveal), 0.0, 1.0);
         vec3 paper = paperAt(vUv, 1.0, uFlicker);
         vec3 print = mix(paper * 1.1, photo * vec3(0.86, 0.78, 0.64), dev) * (0.84 + 0.12 * uFlicker);
         vec3 page = paper * (1.0 - sh * 0.35 * (1.0 - inside) * uReveal);
