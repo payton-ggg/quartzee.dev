@@ -5,7 +5,6 @@
   --font-sans: var(--font-inter);
 }
 
-/* Two themes, set on <html> by StoryDriver as the story goes: light, then dark. */
 :root {
   --paper: #f4f1ea;
   --night: #050505;
@@ -142,10 +141,6 @@ button {
     opacity 0.9s ease,
     transform 0.9s ease;
 }
-
-/* ------------------------------------------------------------------ */
-/* HUD                                                                 */
-/* ------------------------------------------------------------------ */
 
 .hud-top,
 .hud-bottom {
@@ -308,10 +303,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------ */
-/* Intro / bridge / outro                                              */
-/* ------------------------------------------------------------------ */
-
 .intro,
 .outro,
 .bridge {
@@ -455,7 +446,11 @@ button {
   margin: -28px -34px -30px;
   color: #ecebe6;
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
-  background: radial-gradient(ellipse 70% 62% at 42% 50%, rgba(10, 9, 8, 0.6), rgba(10, 9, 8, 0) 100%);
+  background: radial-gradient(
+    ellipse 70% 62% at 42% 50%,
+    rgba(10, 9, 8, 0.6),
+    rgba(10, 9, 8, 0) 100%
+  );
   transform: translateY(calc((1 - var(--vis, 1)) * 16px));
 }
 .chapter-meta {
@@ -595,12 +590,24 @@ button {
 
 .chapter > * {
   opacity: clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.1) * 3.2), 1);
-  transform: translateY(calc((1 - clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.1) * 3.2), 1)) * 14px));
+  transform: translateY(
+    calc(
+      (1 - clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.1) * 3.2), 1)) * 14px
+    )
+  );
 }
-.chapter > :nth-child(1) { --k: 0; }
-.chapter > :nth-child(2) { --k: 1; }
-.chapter > :nth-child(3) { --k: 2; }
-.chapter > :nth-child(4) { --k: 3; }
+.chapter > :nth-child(1) {
+  --k: 0;
+}
+.chapter > :nth-child(2) {
+  --k: 1;
+}
+.chapter > :nth-child(3) {
+  --k: 2;
+}
+.chapter > :nth-child(4) {
+  --k: 3;
+}
 
 .caption {
   position: fixed;
