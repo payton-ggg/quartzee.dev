@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { goToStep, nextStep, prevStep } from "@/lib/steps";
+import { BASE } from "@/lib/enfilade";
 import { STEPS } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
@@ -15,7 +16,7 @@ export function StoryDriver() {
   useEffect(() => {
     const root = document.documentElement;
     if (process.env.NODE_ENV === "development") {
-      Object.assign(window, { __story: useStory, __goToStep: goToStep, __steps: STEPS });
+      Object.assign(window, { __story: useStory, __goToStep: goToStep, __steps: STEPS, __base: BASE });
     }
     const can = () => {
       const st = useStory.getState();
