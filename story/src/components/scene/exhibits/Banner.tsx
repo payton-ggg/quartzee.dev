@@ -117,7 +117,7 @@ function stoneMaterial(mask: Texture | null) {
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 stone = vec3(0.1, 0.068, 0.04) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
+        vec3 stone = vec3(0.095, 0.058, 0.03) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
         stone *= 0.6 + 0.4 * vUv.y + 0.08 * uFlicker;
         if (uHasMask > 0.5) {
           float m = texture2D(uMask, vUv).a;

@@ -111,14 +111,14 @@ const brassMaterial = (mask: Texture) =>
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 brass = vec3(0.5, 0.33, 0.11) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
+        vec3 brass = vec3(0.3, 0.17, 0.045) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
         brass *= 0.7 + 0.35 * (1.0 - vUv.y) + 0.08 * uFlicker;
         float bevel = smoothstep(0.0, 0.025, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
         brass *= 0.75 + 0.25 * bevel;
         float m = texture2D(uMask, vUv).a;
         float lip = clamp(m - texture2D(uMask, vUv + vec2(0.0012, -0.0016)).a, 0.0, 1.0);
         float shown = smoothstep(0.0, 0.06, uReveal * 1.2 - abs(vUv.x - 0.5) * 2.0 * 0.2 - (1.0 - vUv.y));
-        brass = mix(brass, vec3(0.12, 0.07, 0.03), m * shown * 0.85) + vec3(0.5, 0.38, 0.18) * lip * shown;
+        brass = mix(brass, vec3(0.03, 0.015, 0.005), m * shown * 0.95) + vec3(0.45, 0.3, 0.1) * lip * shown;
         gl_FragColor = vec4(brass, 1.0);
         #include <colorspace_fragment>
       }
