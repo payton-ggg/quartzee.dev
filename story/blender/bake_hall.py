@@ -103,13 +103,13 @@ def halls_group_of(o):
         return "columns"
     if m in STATUES:
         return "statues"
-    if n.endswith("_floor") or n in ("biz_disc", "terrace"):
+    if n.endswith("_floor") or n in ("biz_disc", "school_disc", "terrace"):
         return "floor"
-    if n in ("case", "shelf", "upright", "scroll", "table", "table_leg", "candle"):
+    if n in ("lectern", "desk", "book_cover", "page", "candle"):
         return "props"
     if n.startswith("brazier"):
         return "braziers"
-    if n in ("dome_rib", "well_rail", "biz_ring"):
+    if n in ("dome_rib", "well_rail", "biz_ring", "school_ring"):
         return "metal"
     if n in ("embers", "flame", "door_leaf", "dawn", "haze") or n.endswith("_cut"):
         return None
@@ -169,12 +169,17 @@ def halls_info():
                for o in bpy.data.objects if o.get("model") in STATUES]
     chapters = []
     for hall, side, y in CHAPTERS:
+        if side == "book":
+            chapters.append({"hall": hall, "kind": "book", "centre": site(y["centre"]),
+                             **{k: [round(c, 4) for c in site(y[k])] for k in ("right", "up", "normal", "reader")},
+                             "w": PAGE_W, "h": PAGE_H})
+            continue
         x_face = side * (HALLS[hall]["w"] / 2) if hall != "business" else BIZ_R
         yy = y if hall != "business" else BIZ_C
         back = x_face + side * NICHE_D
         chapters.append({"hall": hall, "back": site((back, yy, NICHE_SILL + NICHE_H / 2 - 0.25)),
                          "face": site((x_face, yy, NICHE_SILL + NICHE_H / 2 - 0.25)),
-                         "normal": [-side, 0, 0], "w": NICHE_W, "h": NICHE_H, "sill": NICHE_SILL})
+                         "kind": "niche", "normal": [-side, 0, 0], "w": NICHE_W, "h": NICHE_H, "sill": NICHE_SILL})
     doors = [site(o.location) for o in bpy.data.objects if o.name.startswith("door_leaf")]
     return {
         "halls": {k: {"z0": round(-v["y0"], 4), "z1": round(-v["y1"], 4), "w": v["w"], "h": v["h"]}
