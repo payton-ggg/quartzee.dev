@@ -12,14 +12,14 @@ import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDev
 const MAX_W = 0.92;
 const MAX_H = 1.16;
 const LEDGE = 1.0;
-const PLATE_W = 0.84;
-const PLATE_H = 0.62;
+const PLATE_W = 1.08;
+const PLATE_H = 0.8;
 // where the easel and the lectern stand, sideways from the niche's centre: far enough apart that
 // the widest frame and the plate never cross, even seen at an angle
 const EASEL_X = 0.62;
 // the front legs lean in to meet the mast here
 const MAST_TOP = 2.42;
-const PLATE_X = -0.92;
+const PLATE_X = -1.02;
 
 // the frame's moulding in section, from the sight edge out: (d outward, z forward). A lip, a bead,
 // a cove, the rounded top and an outer bead, swept round the picture with mitred corners
@@ -146,38 +146,6 @@ const pictureMaterial = (map: Texture) =>
     `,
   });
 
-const velvetMaterial = () =>
-  new ShaderMaterial({
-    uniforms: { uFall: { value: 0 }, uFlicker: flicker },
-    transparent: true,
-    vertexShader: /* glsl */ `
-      uniform float uFall;
-      varying vec2 vUv;
-      varying float vFold;
-      void main() {
-        vUv = uv;
-        vec3 p = position;
-        float drop = uFall * 1.1;
-        p.y -= drop * (0.6 + 0.4 * uv.y);
-        p.z += sin(uv.x * 18.0 + uv.y * 2.0) * 0.02 * (1.0 + uFall * 3.0) + uFall * 0.06;
-        vFold = sin(uv.x * 18.0 + uv.y * 2.0);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uFall;
-      uniform float uFlicker;
-      varying vec2 vUv;
-      varying float vFold;
-      void main() {
-        vec3 c = vec3(0.32, 0.03, 0.04) * (0.65 + 0.35 * vFold * vFold) * (0.85 + 0.1 * uFlicker);
-        float a = 1.0 - smoothstep(0.7, 1.0, uFall);
-        gl_FragColor = vec4(c, a);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-
 function plateText(chapter: Chapter, world: World, index: number) {
   const W = 1024;
   const H = Math.round(W * (PLATE_H / PLATE_W));
@@ -236,13 +204,11 @@ const brassMaterial = (mask: Texture) =>
 export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: World; chapter: Chapter; index: number; camera: Vector3 }) {
   const photo = useMemo(() => photoTexture(chapter, index), [chapter, index]);
   const picture = useMemo(() => pictureMaterial(photo), [photo]);
-  const velvet = useMemo(() => velvetMaterial(), []);
   const plate = useMemo(() => brassMaterial(plateText(chapter, world, index)), [chapter, world, index]);
   useEffect(() => () => {
     picture.dispose();
-    velvet.dispose();
     plate.dispose();
-  }, [picture, velvet, plate]);
+  }, [picture, plate]);
 
   const place = useMemo(() => {
     const look = camera.clone().sub(n.face).setY(0).normalize();
@@ -259,12 +225,10 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
   const linerMesh = useRef<Mesh>(null);
   const clamp = useRef<Mesh>(null);
   const mast = useRef<Mesh>(null);
-  const cloth = useRef<Mesh>(null);
   const develop = useDevelop(index, 3.2);
   useFrame(() => {
     const [w, h] = fit(aspectOf(photo), MAX_W, MAX_H);
     picMesh.current?.scale.set(w, h, 1);
-    cloth.current?.scale.set(w + 2 * MOULDING + 0.06, h + 2 * MOULDING + 0.06, 1);
     const f = frame.current;
     const key = `${w.toFixed(3)}x${h.toFixed(3)}`;
     if (f && size.current !== key) {
@@ -283,9 +247,7 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     }
     if (linerMesh.current) linerMesh.current.position.y = h / 2;
     if (picMesh.current) picMesh.current.position.y = h / 2;
-    if (cloth.current) cloth.current.position.y = h / 2;
-    velvet.uniforms.uFall.value = smooth(0, 0.55, develop.current);
-    plate.uniforms.uReveal.value = smooth(0.35, 1, develop.current);
+    plate.uniforms.uReveal.value = smooth(0.1, 0.8, develop.current);
   });
 
   return (
@@ -311,9 +273,6 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
           </mesh>
           <mesh ref={picMesh} position-z={-0.004} material={picture}>
             <planeGeometry args={[1, 1]} />
-          </mesh>
-          <mesh ref={cloth} position-z={0.09} material={velvet} renderOrder={2}>
-            <planeGeometry args={[1, 1, 24, 16]} />
           </mesh>
         </group>
       </group>
