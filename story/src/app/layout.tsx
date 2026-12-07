@@ -62,7 +62,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${serif.variable} ${sans.variable} antialiased`}
     >
       <body>
-        {/* Without scripts there is nothing to wait for. */}
         <noscript>
           <style>{".preloader{display:none}"}</style>
         </noscript>

@@ -4,11 +4,6 @@ import type { Group } from "three";
 import { inHall } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
-/**
- * Everything outside the rotunda. Inside it the walls hide the world
- * completely, so it is not drawn at all (nor its shadows) until the camera
- * starts to rise through the oculus.
- */
 export function Outside({ children }: { children: ReactNode }) {
   const group = useRef<Group>(null);
   useFrame(() => {

@@ -18,10 +18,6 @@ import {
   prepare,
 } from "./baked";
 
-/*
- * The four halls and the doors out (see lib/enfilade). Baked like the
- * rotunda; live on top: the flames and coals, the metal, and the doors.
- */
 const url = (name: string, ext: string) => `/halls/${name}.${ext}`;
 const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
 const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl)];
@@ -114,12 +110,10 @@ export function Enfilade() {
       <Plain name="braziers" material={bronze} />
       <Plain name="metal" material={gold} />
       <Doors />
-      {/* the underside of the first hall's floor, seen from the colonnade: dark, round the well */}
       <mesh position-y={-0.05} rotation-x={Math.PI / 2}>
         <ringGeometry args={[WELL.radius, 40, 64]} />
         <meshBasicMaterial color="#020202" />
       </mesh>
-      {/* the dawn beyond the doors */}
       <mesh position={[0, 6, EXIT.z - 6]}>
         <planeGeometry args={[40, 24]} />
         <meshBasicMaterial color={[2.2, 1.9, 1.5]} toneMapped={false} fog={false} />

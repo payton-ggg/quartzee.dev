@@ -6,10 +6,6 @@ import { ProgressCount } from "./ProgressCount";
 import { Reveal } from "./Reveal";
 import { SoundToggle } from "./SoundToggle";
 
-/**
- * Server component: every text over the scene. Which overlay is visible is
- * decided in CSS from the attributes StoryDriver puts on <html>.
- */
 export function Hud() {
   return (
     <>

@@ -1,19 +1,13 @@
 import { LAST_S, STEPS, TOTAL_WEIGHT, chapterStationS, progressFromS } from "./path";
 import { useStory } from "./store";
 
-/**
- * The story moves in steps (see STEPS): each gesture flies the camera to
- * the next one, slowly, like a cut in a film, and input on the way is let go.
- */
 const STEP_P = STEPS.map((s) => progressFromS(s));
 
-/** Seconds for a flight across this much of the path: unhurried, longer for the long ones. */
 function duration(dp: number, fast: boolean) {
   const t = 1.9 + 0.55 * Math.abs(dp) * TOTAL_WEIGHT;
   return Math.min(t, fast ? 3.2 : 11);
 }
 
-// Half linear, half eased: the path's own speeds already slow it into each frame.
 const ease = (t: number) => 0.5 * t + 0.25 * (1 - Math.cos(Math.PI * t));
 
 let raf = 0;

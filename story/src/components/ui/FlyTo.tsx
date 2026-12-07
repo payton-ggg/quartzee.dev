@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { flyToChapter, flyToEnd, flyToStart } from "@/lib/steps";
 
-/** A button that flies the camera somewhere: the start, the map or a chapter (0-based). */
 export function FlyTo({
   to,
   className,

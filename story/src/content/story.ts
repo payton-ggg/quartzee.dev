@@ -1,12 +1,3 @@
-/**
- * EVERYTHING ABOUT YOU LIVES HERE.
- *
- * Names, links, texts on screen, SEO and the chapters of the story are all
- * in this one file; the rest of the app only reads it.
- *
- * Chapter texts are still PLACEHOLDERS. Put photos in /public/photos and set
- * `photo` on a chapter (portrait, 4:5).
- */
 import type { StoryContent } from "./types";
 
 export const STORY: StoryContent = {
@@ -97,11 +88,6 @@ export const STORY: StoryContent = {
     ogTagline: "A night in the museum",
   },
 
-  /**
-   * A part of life = a hall of the museum, chapter = a photo in one of its
-   * niches. The halls come in this order: the Gallery (two niches), the
-   * Library (two), the Hall of Windows (two), the Treasury (one).
-   */
   worlds: [
     {
       id: "sport",

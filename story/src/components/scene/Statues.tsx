@@ -8,17 +8,8 @@ import { PLATO_HEIGHT, TEMPLE } from "@/lib/temple";
 import { statueMarble } from "./marble";
 import { shardGeometry, withShards } from "./shards";
 
-/*
- * Museum scans from Sketchfab, decimated and meshopt-compressed (credits in
- * README). The statues in the niches are baked into the hall (see Hall);
- * the ones here are live because they move: the bust and the flying Plato.
- */
 const url = (name: string) => `/models/${name}.glb`;
 
-/**
- * A scan that can shatter: its own marble material, the mesh split into
- * shards (see shards.ts). `spread` is in world units.
- */
 export function useShardScan(name: string, height: number, spread: number) {
   const { scene } = useGLTF(url(name));
   return useMemo(() => {
@@ -41,7 +32,7 @@ export function useShardScan(name: string, height: number, spread: number) {
     holder.updateMatrixWorld(true);
     const ws = new Vector3();
     meshes.forEach((m, i) => {
-      const k = m.getWorldScale(ws).x; // mesh units → world units
+      const k = m.getWorldScale(ws).x;
       const geometry = shardGeometry(m.geometry, i + 1);
       m.geometry = geometry;
       m.material = material;

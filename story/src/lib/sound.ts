@@ -1,10 +1,3 @@
-/**
- * Synthesized sound (Web Audio, no asset files):
- * - a calm ambient: soft sine/triangle voices drifting through slow chords,
- *   a breath of filtered air, all in a long generated reverb;
- * - a glass bell when a chapter arrives, an air swell on each warp, a tiny
- *   click for UI.
- */
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -13,14 +6,12 @@ let wet: GainNode | null = null;
 let tone: BiquadFilterNode | null = null;
 let ambient: { stop: () => void } | null = null;
 
-/** Chords as frequencies (Hz), voiced low and open. */
 const CHORDS = [
   [73.42, 110, 146.83, 220, 277.18, 329.63], // Dmaj9
   [61.74, 92.5, 146.83, 220, 246.94, 329.63], // Bm11
   [49, 98, 146.83, 185, 246.94, 277.18], // Gmaj7#11
   [55, 82.41, 164.81, 220, 246.94, 329.63], // Aadd9
 ];
-/** Bell notes: D major pentatonic, two octaves up. */
 const BELLS = [587.33, 659.25, 739.99, 880, 987.77, 1174.66, 1318.51];
 const CHORD_SECONDS = 14;
 
@@ -40,7 +31,6 @@ function audio() {
     master = ctx.createGain();
     master.gain.value = 0.7;
     master.connect(ctx.destination);
-    // Everything goes through one tone filter, then splits into dry + reverb.
     tone = ctx.createBiquadFilter();
     tone.type = "lowpass";
     tone.frequency.value = 1800;
@@ -82,7 +72,6 @@ export function startPad() {
     o.detune.value = (i % 2 ? 1 : -1) * (3 + i);
     const g = ctx.createGain();
     g.gain.value = i < 2 ? 0.32 : 0.13;
-    // Slow, out-of-phase swells so the chord breathes.
     const lfo = ctx.createOscillator();
     const depth = ctx.createGain();
     lfo.frequency.value = 0.05 + i * 0.013;
@@ -99,7 +88,7 @@ export function startPad() {
   const nd = nb.getChannelData(0);
   let last = 0;
   for (let i = 0; i < nd.length; i++) {
-    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; // brown-ish
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
     nd[i] = last * 3.5;
   }
   noise.buffer = nb;

@@ -4,7 +4,6 @@ import type { Group } from "three";
 import { inEnfilade } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
-/** Things in the halls: drawn only once the camera comes up into them. */
 export function InEnfilade({ children }: { children: ReactNode }) {
   const group = useRef<Group>(null);
   useFrame(() => {

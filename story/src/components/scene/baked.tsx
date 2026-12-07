@@ -17,11 +17,7 @@ import { useMemo } from "react";
 
 export const flicker = { value: 1 };
 
-/**
- * The one mesh of a baked group, as plain float geometry in hall space. The
- * files are meshopt-quantized: positions and UVs are stored as integers, with
- * the node's transform scaling them back, so both are undone here.
- */
+// meshopt stores positions and UVs as integers scaled by the node transform: undo both
 export function bakedGeometry(scene: Group) {
   let mesh: Mesh | null = null;
   scene.updateMatrixWorld(true);
@@ -53,21 +49,12 @@ export function prepare(tex: Texture) {
   return tex;
 }
 
-/**
- * Where a group's light and colour come from (see bake_hall.py):
- *   light: from its lightmap (uv) or from its vertex colours
- *   colour: baked in with the light, or a tiling stone texture: the same
- *   one, at the same scale, as in Blender, so the stone stays crisp however
- *   close the camera comes, while the light only has to be smooth.
- */
 export type Bake = {
   light: "map" | "vertex";
   stone: "baked" | "by-face" | number;
-  /** Shade the form live from the fires (the baked light is only the broad light) */
   shade?: boolean;
 };
 
-/** The stones, by the id the bake writes per face: texture, metres per tile, tint (linear). */
 export const STONES = ["marble_01", "beige_wall_001"] as const;
 const STONE_GLSL = /* glsl */ `
   uniform sampler2D uStone0;
@@ -81,7 +68,7 @@ const STONE_GLSL = /* glsl */ `
     w /= w.x + w.y + w.z;
     if (id < 0.5) return tiled(uStone0, p / 3.0, w) * vec3(0.74, 0.72, 0.70);
     if (id < 1.5) return tiled(uStone1, p / 2.0, w) * vec3(0.90, 0.84, 0.76);
-    if (id < 2.5) return tiled(uStone0, p / 1.5, w) * vec3(0.52, 0.52, 0.53); // grey marble plinths
+    if (id < 2.5) return tiled(uStone0, p / 1.5, w) * vec3(0.52, 0.52, 0.53);
     if (id < 3.5) return vec3(-1.0); // the glow beyond the passage
     if (id < 4.5) return tiled(uStone0, p / 3.0, w) * vec3(0.66, 0.64, 0.62);
     return vec3(0.5);
@@ -265,7 +252,6 @@ export const embersMaterial = new ShaderMaterial({
       p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
       return fract(sin(p) * 43758.5453);
     }
-    // distance to the nearest edge between cells: the cracks between coals
     float cracks(vec2 p) {
       vec2 i = floor(p), f = fract(p);
       float d1 = 8.0, d2 = 8.0;

@@ -117,7 +117,6 @@ function Motes() {
     const r = rng(7);
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
-      // [angle, radius, height]; the shader turns them slowly about the axis.
       pos.set([r() * Math.PI * 2, Math.sqrt(r()) * (TUNNEL.radius - 0.6), TUNNEL.bottom + r() * (TUNNEL.top - TUNNEL.bottom)], i * 3);
     }
     const geometry = new BufferGeometry();

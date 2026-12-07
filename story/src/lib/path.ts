@@ -9,7 +9,6 @@ export function chapterStation(w: World, c: Chapter) {
   return stationsOf(w.hall)[w.chapters.indexOf(c)];
 }
 
-/** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
 function offsetLook(pos: Vector3, target: Vector3, amount: number) {
   const dir = target.clone().sub(pos).normalize();
   const right = dir.clone().cross(UP).normalize();
@@ -38,13 +37,9 @@ export interface Keyframe {
   pos: Vector3;
   look: Vector3;
   roll: number;
-  /** Speed at this keyframe, in keyframes per path unit */
   v: number;
-  /** Length of the segment that starts here */
   w: number;
-  /** Index into COPY.tour (temple tour stops only) */
   caption?: number;
-  /** Global chapter index (chapter keyframes only) */
   chapter?: number;
   world?: number;
 }
@@ -52,7 +47,6 @@ export interface Keyframe {
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
 
-  // Act I: the rotunda
   kf.push({
     kind: "intro",
     pos: new Vector3(0, 1.7, 6.8),
@@ -94,7 +88,6 @@ function buildKeyframes(): Keyframe[] {
     w: 1.7,
   });
 
-  // Act II: the colonnade
   kf.push({
     kind: "shatter",
     pos: new Vector3(0, BUST_FOCUS.y + 0.4, 6.4),
@@ -156,13 +149,11 @@ function buildKeyframes(): Keyframe[] {
       const n = stations[i];
       let a: Vector3, lookA: Vector3, b: Vector3, lookB: Vector3;
       if (n.kind === "book") {
-        // over the reader's shoulder, looking down at the open pages
         a = n.centre.clone().addScaledVector(n.reader, 1.5).setY(n.centre.y + 0.9);
         lookA = n.centre.clone().addScaledVector(n.up, 0.04);
         b = n.centre.clone().addScaledVector(n.reader, 2.8).addScaledVector(along, 1.2).setY(BASE + EYE + 0.1);
         lookB = b.clone().addScaledVector(along, 6).setY(BASE + EYE + 0.3);
       } else {
-        // in the gallery, step in between the columns so they frame the niche, not cover it
         const inBay = world.hall === "sport";
         const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
         a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
@@ -207,7 +198,6 @@ export const POS_CURVE = new CatmullRomCurve3(
   "centripetal",
 );
 
-/** All scripted dutch angles are scaled by this: tilted, but never jarring. */
 const ROLL_SCALE = 0.5;
 
 const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
@@ -228,7 +218,6 @@ for (const k of KEYFRAMES) {
 }
 export const TOTAL_WEIGHT = total;
 
-/** Cubic Hermite from 0 to 1 with slopes m0 / m1, keeps speed continuous. */
 function hermite(t: number, m0: number, m1: number) {
   const t2 = t * t;
   const t3 = t2 * t;
@@ -240,7 +229,6 @@ function slopes(k: number) {
   return [KEYFRAMES[k].v * w, KEYFRAMES[k + 1].v * w] as const;
 }
 
-/** Story progress 0..1 → path position s (0..LAST_S, in keyframes). */
 export function sFromProgress(p: number) {
   const x = Math.min(Math.max(p, 0), 1) * TOTAL_WEIGHT;
   let k = 0;
@@ -264,11 +252,6 @@ export function progressFromS(s: number) {
   return (CUM[k] + lo * KEYFRAMES[k].w) / TOTAL_WEIGHT;
 }
 
-/**
- * The steps of the story: one gesture flies the camera from one to the
- * next. The keyframes in between (the lift-off, the colonnade, the rise into
- * the halls, leaving a niche) are passed on the way.
- */
 const STEP_KINDS: KeyframeKind[] = ["intro", "socrates", "academy", "aristotle", "plato", "shatter", "approach", "chapterA", "doors", "dawn"];
 export const STEPS = KEYFRAMES.flatMap((k, i) => (STEP_KINDS.includes(k.kind) ? [i] : []));
 
@@ -315,7 +298,6 @@ export function flash(s: number) {
   return smooth(S_PLATO + 0.28, S_PLATO + 0.34, s) * (1 - smooth(S_PLATO + 0.36, S_PLATO + 0.55, s)) * 0.55;
 }
 
-/** 0 = the bust is whole, 1 = its shards are gone. */
 export function shatter(s: number) {
   return smooth(S_PLATO + 0.3, S_SHATTER + 0.4, s);
 }
@@ -328,12 +310,10 @@ export function impact(s: number) {
   return smooth(S_PLATO + 0.26, S_PLATO + 0.31, s) * (1 - smooth(S_PLATO + 0.33, S_PLATO + 0.6, s));
 }
 
-/** 0 = the full Plato is still shards, 1 = whole (he forms as the bust breaks). */
 export function assemble(s: number) {
   return smooth(S_PLATO + 0.45, S_SHATTER + 0.2, s);
 }
 
-/** 0 = Plato stands where the bust was, 1 = he floats ahead of the camera. */
 export function flight(s: number) {
   return smooth(S_SHATTER + 0.1, S_LIFTOFF + 0.2, s);
 }
@@ -370,7 +350,6 @@ export function chapterVisibility(g: number, s: number) {
 const BOOK_CHAPTERS = CHAPTERS.flatMap(({ world, chapter }, g) =>
   chapterStation(world, chapter)?.kind === "book" ? [g] : [],
 );
-/** 1 while the camera is at a book: it may look down at it instead of staying level. */
 export function atBook(s: number) {
   let v = 0;
   for (const g of BOOK_CHAPTERS) v = Math.max(v, chapterVisibility(g, s));

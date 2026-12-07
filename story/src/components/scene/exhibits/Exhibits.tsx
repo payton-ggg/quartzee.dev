@@ -5,11 +5,6 @@ import { Book } from "./Book";
 import { Easel } from "./Easel";
 import { Projection } from "./Projection";
 
-/**
- * Each hall shows its chapters its own way: Sport on banners with the text
- * cut in stone, School in open books, Code thrown in light on the wall with
- * the text typed out, Business framed in gold with a brass plate.
- */
 export function Exhibits() {
   return (
     <>

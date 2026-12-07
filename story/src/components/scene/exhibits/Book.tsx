@@ -8,16 +8,9 @@ import { flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, useDevelop, uvVertex, wrap } from "./common";
 
-/*
- * School's chapters: great books open on lecterns. Once the camera is over
- * the book, the photo develops on the left page and the text writes itself
- * in ink on the right, top to bottom.
- */
-
-/** The page's rise off the board, as modelled (build_halls.py, lectern): u = 0 at the spine, 1 at the edge. */
+// the same curve as the lectern pages in build_halls.py; u = 0 at the spine
 const lift = (u: number) => 0.03 + 0.035 * Math.sin(Math.PI * (0.15 + 0.85 * u)) * (1 - u * 0.6) + 0.004;
 
-/** One page's surface, in the book's frame (x across, y up the slope, z out); uv 0..1 left to right as seen. */
 function pageGeometry(side: -1 | 1, w: number, h: number) {
   const n = 16;
   const pos: number[] = [];
@@ -46,7 +39,6 @@ function pageGeometry(side: -1 | 1, w: number, h: number) {
   return g;
 }
 
-/** Old paper, warm and dim, darker into the gutter and at the edges. */
 const paperGlsl = /* glsl */ `
   vec3 paperAt(vec2 uv, float spine, float flick) {
     float gutter = abs(uv.x - spine);
@@ -57,7 +49,6 @@ const paperGlsl = /* glsl */ `
   }
 `;
 
-/** The print pasted on the left page: it comes up out of the paper like a photo in the tray. */
 function photoMaterial(map: Texture) {
   return new ShaderMaterial({
     uniforms: { uMap: { value: map }, uRect: { value: new Vector4(0.1, 0.1, 0.9, 0.9) }, uReveal: { value: 0 }, uFlicker: flicker },
@@ -73,7 +64,6 @@ function photoMaterial(map: Texture) {
       void main() {
         vec2 p = (vUv - uRect.xy) / (uRect.zw - uRect.xy);
         float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-        // a soft shadow under the print, to the lower right
         vec2 q = (vUv - vec2(0.012, -0.01) - uRect.xy) / (uRect.zw - uRect.xy);
         float sh = smoothstep(-0.03, 0.0, min(min(q.x, 1.0 - q.x), min(q.y, 1.0 - q.y)));
         vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb;
@@ -89,7 +79,6 @@ function photoMaterial(map: Texture) {
   });
 }
 
-/** The text on the right page, in ink: it writes itself from the top down. */
 function inkMaterial(map: Texture) {
   return new ShaderMaterial({
     uniforms: { uMap: { value: map }, uReveal: { value: 0 }, uFlicker: flicker },
@@ -112,7 +101,6 @@ function inkMaterial(map: Texture) {
   });
 }
 
-/** The right page's text, set like a manuscript. */
 function pageText(chapter: Chapter, world: World, index: number, aspect: number) {
   const W = 1024;
   return canvasTexture(W, Math.round(W / aspect), (ctx, c) => {
@@ -167,7 +155,6 @@ export function Book({ book, world, chapter, index }: { book: BookStation; world
 
   const develop = useDevelop(index, 3.6);
   useFrame(() => {
-    // fit the print to the page, whatever its shape
     const aspect = aspectOf(photo.uniforms.uMap.value as Texture) / (book.w / book.h);
     const [w, h] = fit(aspect, 0.8, 0.74);
     (photo.uniforms.uRect.value as Vector4).set(0.5 - w / 2, 0.53 - h / 2, 0.5 + w / 2, 0.53 + h / 2);

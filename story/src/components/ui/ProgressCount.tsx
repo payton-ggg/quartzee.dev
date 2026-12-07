@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { useStory } from "@/lib/store";
 
-/** "000"–"100" next to the progress bar; updated without re-rendering. */
 export function ProgressCount() {
   const el = useRef<HTMLSpanElement>(null);
   useEffect(

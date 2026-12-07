@@ -8,11 +8,6 @@ import { bronze, flicker, gold } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
-/*
- * Business's chapter: the photo, framed in gold, on an easel in front of
- * the niche, under a velvet cloth that slides away; the text is engraved on a
- * brass plate on a stand to its left.
- */
 const MAX_W = 1.2;
 const MAX_H = 1.5;
 const LEDGE = 0.95;
@@ -47,7 +42,6 @@ const velvetMaterial = () =>
       void main() {
         vUv = uv;
         vec3 p = position;
-        // it slides down and bunches at the foot of the frame
         float drop = uFall * 1.1;
         p.y -= drop * (0.6 + 0.4 * uv.y);
         p.z += sin(uv.x * 18.0 + uv.y * 2.0) * 0.02 * (1.0 + uFall * 3.0) + uFall * 0.06;
@@ -69,7 +63,6 @@ const velvetMaterial = () =>
     `,
   });
 
-/** Engraving on brass: the letters are cut, dark, with a bright lip where the light catches them. */
 function plateText(chapter: Chapter, world: World, index: number) {
   const W = 1024;
   const H = Math.round(W * (PLATE_H / PLATE_W));
@@ -136,7 +129,6 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     plate.dispose();
   }, [picture, velvet, plate]);
 
-  // the easel stands out in front of the niche, turned to the visitor; the plate on its stand to their right
   const place = useMemo(() => {
     const look = camera.clone().sub(n.face).setY(0).normalize();
     const right = rightOf(look.clone().negate());
@@ -156,7 +148,6 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     cloth.current?.scale.set(w + 0.24, h + 0.24, 1);
     const f = frame.current;
     if (f) {
-      // the gold moulding: left, right, top, bottom
       const [l, r, t, b] = f.children;
       l.position.set(-w / 2 - 0.06, h / 2, 0);
       r.position.set(w / 2 + 0.06, h / 2, 0);
@@ -174,7 +165,6 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
   return (
     <>
       <group position={place.at} quaternion={place.q}>
-        {/* the easel: two splayed front legs, one behind, a ledge */}
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * 0.42, 1.15, -0.05]} rotation-z={s * 0.12} rotation-x={-0.06} material={bronze}>
             <boxGeometry args={[0.05, 2.35, 0.05]} />
@@ -209,7 +199,6 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
           </mesh>
         </group>
       </group>
-      {/* the brass plate on its own stand, tipped back to be read */}
       <group position={place.plateAt} quaternion={place.q}>
         <mesh position-y={0.5} material={bronze}>
           <cylinderGeometry args={[0.035, 0.05, 1.0, 12]} />

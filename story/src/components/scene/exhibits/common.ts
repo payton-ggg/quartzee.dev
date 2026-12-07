@@ -5,11 +5,7 @@ import type { Chapter, World } from "@/content";
 import { CHAPTER_KEYS, UP } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
-/**
- * How far a chapter's exhibit has come to life, 0..1: it starts once the
- * camera is at rest in front of it and takes `seconds`; once passed it stays
- * whole, and coming back from before it, it is undone.
- */
+// starts once the camera settles at the chapter; going back before it undoes it
 export function useDevelop(index: number, seconds = 3.4) {
   const v = useRef(0);
   useFrame((_, dt) => {
@@ -22,16 +18,13 @@ export function useDevelop(index: number, seconds = 3.4) {
   return v;
 }
 
-/** The viewer's right, looking along `into`. */
 export const rightOf = (into: Vector3) => new Vector3().crossVectors(into, UP).normalize();
 
-/** The width / height of a texture's image, once it is in (else `fallback`). */
 export function aspectOf(t: Texture, fallback = 0.8) {
   const img = t.image as { width?: number; height?: number } | undefined;
   return img?.width && img.height ? img.width / img.height : fallback;
 }
 
-/** Fits a picture of `aspect` into a box w x h; returns its size. */
 export function fit(aspect: number, w: number, h: number): [number, number] {
   return aspect > w / h ? [w, w / aspect] : [h * aspect, h];
 }
@@ -62,7 +55,6 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number)
 export const kicker = (chapter: Chapter, world: World, index: number) =>
   `${String(index + 1).padStart(2, "0")}  ·  ${world.numeral} · ${world.name}`.toUpperCase();
 
-/** A canvas texture drawn by `draw`, again once the page's fonts are in. */
 export function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D, c: HTMLCanvasElement) => void) {
   const c = document.createElement("canvas");
   c.width = w;

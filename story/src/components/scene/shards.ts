@@ -1,15 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial, Vector3 } from "three";
 
-/**
- * Shattering for scanned statues.
- *
- * The mesh is split into Voronoi shards: every triangle belongs to the
- * nearest of SEEDS points scattered over the surface. A vertex shader flies
- * each shard out from the centre, turning and shrinking as it goes:
- * uShatter 0 = whole, 1 = scattered. Run it backwards and the shards fly in
- * and form the statue.
- */
-
 export const SEEDS = 44;
 const GOLD = new Color("#c8923a");
 
@@ -36,11 +26,6 @@ function unpack(src: BufferGeometry) {
   return { p, n, count, hasNormals: !!nrm };
 }
 
-/**
- * Shard seeds: points picked from the surface itself, so shards are even in
- * size, and kept apart (two seeds close together would leave a tiny sliver
- * of a shard between them).
- */
 function pickSeeds(p: Float32Array, count: number, salt: number) {
   let lo = new Vector3(Infinity, Infinity, Infinity);
   let hi = new Vector3(-Infinity, -Infinity, -Infinity);
@@ -110,9 +95,7 @@ export function shardGeometry(src: BufferGeometry, salt = 1) {
 
 export interface ShardUniforms {
   uShatter: { value: number };
-  /** Centre the shards fly out from, in the geometry's own space */
   uOrigin: { value: Vector3 };
-  /** How far the shards fly, in the geometry's own units */
   uSpread: { value: number };
   uRim: { value: number };
   uGold: { value: Color };
@@ -147,9 +130,6 @@ export function withShards(mat: MeshStandardMaterial, key: string): ShardUniform
         "#include <begin_vertex>",
         `#include <begin_vertex>
         if (uShatter > 0.0) {
-          // Each shard leaves at its own moment, turns about its own axis,
-          // and flies out from the centre (a little upwards, like a burst).
-          // Fast at first, then slow: the burst hangs in the air.
           float st = clamp((uShatter - aRnd.x * 0.2) / 0.8, 0.0, 1.0);
           st = 1.0 - pow(1.0 - st, 2.2);
           vec3 ax = normalize(aRnd - 0.5 + 1e-3);

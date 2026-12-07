@@ -31,10 +31,6 @@ function fbm(x: number, y: number, seed: number) {
 
 const cache = new Map<number, CanvasTexture>();
 
-/**
- * Procedural white Carrara-style marble: a warm white base with soft grey
- * veins. Generated once per seed on a canvas, tileable enough for columns.
- */
 export function marbleTexture(seed = 1, size = 512) {
   const hit = cache.get(seed);
   if (hit) return hit;
@@ -54,7 +50,6 @@ export function marbleTexture(seed = 1, size = 512) {
       const vein = Math.abs(Math.sin((nx * 0.8 + ny * 0.5 + nz * 0.9) * 1.4 + turb));
       const vein2 = Math.abs(Math.sin((ny - nz * 0.7) * 3.1 + turb * 1.6 + 2.0));
       const cloud = fbm(nx * 2.5 + 10, nz * 2.5 - ny * 2, seed + 3);
-      // thin, sparse veins: only the very bottom of |sin| darkens
       const v = Math.min(Math.pow(vein, 0.09), Math.pow(vein2, 0.05) * 0.4 + 0.6);
       const shade = 0.9 + (cloud - 0.5) * 0.08 - (1 - v) * 0.5;
       const i = (y * size + x) * 4;
@@ -73,10 +68,6 @@ export function marbleTexture(seed = 1, size = 512) {
   return tex;
 }
 
-/**
- * Marble for scanned statues: they come without UVs, so the vein texture is
- * projected from three sides in world space (triplanar) and blended by the surface normal.
- */
 export function statueMarble(seed = 3, scale = 0.35) {
   const map = marbleTexture(seed);
   const mat = new MeshStandardMaterial({ color: "#ffffff", roughness: 0.5, metalness: 0 });
@@ -115,10 +106,6 @@ export function statueMarble(seed = 3, scale = 0.35) {
   return mat;
 }
 
-/**
- * Adds a warm rim light to a marble material: edges seen side-on glow gold.
- * Returns the uniform that sets its strength (0 = off).
- */
 export function withRim(mat: MeshStandardMaterial, key: string) {
   const uRim = { value: 0 };
   const base = mat.onBeforeCompile;

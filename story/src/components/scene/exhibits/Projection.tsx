@@ -18,11 +18,6 @@ import { UP, smooth } from "@/lib/path";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
-/*
- * Code's chapters: moonlight from the high windows throws the photo onto the
- * back of the niche, like a projector, flickering on; beside it, on the
- * wall, the text types itself out in cold light.
- */
 const PHOTO_MAX_W = 2.0;
 const PHOTO_MAX_H = 2.6;
 const TEXT_W = 1.5;
@@ -46,7 +41,6 @@ function screenMaterial(map: Texture) {
       void main() {
         vec2 p = (vUv - 0.5) / uSize + 0.5;
         float inside = smoothstep(0.0, 0.01, p.x) * smoothstep(1.0, 0.99, p.x) * smoothstep(0.0, 0.01, p.y) * smoothstep(1.0, 0.99, p.y);
-        // the lamp warming up: a few stutters, then steady, a slow breathing after
         float on = uOn * (uOn < 0.95 ? step(0.35, hash(vec2(floor(uTime * 14.0), 1.0))) : 1.0);
         float blur = (1.0 - uOn) * 3.0;
         vec3 c = texture2D(uMap, clamp(p, 0.0, 1.0), blur).rgb;
@@ -61,7 +55,6 @@ function screenMaterial(map: Texture) {
   });
 }
 
-/** The beam: a pyramid of light from the lamp to the picture, fading towards the lamp. */
 function beamGeometry(apex: Vector3, corners: Vector3[]) {
   const pos: number[] = [];
   const t: number[] = [];
@@ -109,7 +102,6 @@ const beamMaterial = () =>
     `,
   });
 
-/** The text, typed out to `chars` characters, with a block cursor. */
 function typed(chapter: Chapter, world: World, index: number) {
   const W = 900;
   const H = Math.round(W * (TEXT_H / TEXT_W));
@@ -205,7 +197,6 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
     () => n.face.clone().addScaledVector(right, n.w / 2 + 0.3 + TEXT_W / 2).addScaledVector(n.normal, 0.26).setY(n.back.y + 0.1),
     [n, right],
   );
-  // the lamp: high up the hall, towards the windows (the left wall)
   const beamGeo = useMemo(() => {
     const apex = n.face.clone().addScaledVector(n.normal, 4.2).setY(n.back.y + 6.5).addScaledVector(right, -1.2);
     const hw = PHOTO_MAX_W / 2;

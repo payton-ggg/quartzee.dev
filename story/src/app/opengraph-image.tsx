@@ -7,7 +7,6 @@ export const alt = SITE.title;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Social preview: a sunlit moon on black, a gold hairline and the name in Cormorant. */
 export default async function OpengraphImage() {
   const serif = await readFile(join(process.cwd(), "assets/cormorant-garamond-300.ttf"));
   return new ImageResponse(
@@ -23,7 +22,6 @@ export default async function OpengraphImage() {
           fontFamily: "Cormorant",
         }}
       >
-        {/* moon with a hard terminator, lit from the upper right */}
         <div
           style={{
             position: "absolute",

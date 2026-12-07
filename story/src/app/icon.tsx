@@ -5,7 +5,6 @@ import { ImageResponse } from "next/og";
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
 
-/** Favicon: a serif Π (for Platon) in marble white on black, gold hairline. */
 export default async function Icon() {
   const serif = await readFile(join(process.cwd(), "assets/cormorant-garamond-300.ttf"));
   return new ImageResponse(

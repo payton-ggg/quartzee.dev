@@ -8,11 +8,6 @@ import { bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
-/*
- * Sport's chapters: the photo is woven into a banner that unrolls from a rod
- * in the niche, stirring in the warm air of the fires; the text is cut into a
- * stone stele standing out in front of the next column.
- */
 const BANNER_W = 1.7;
 const BANNER_H = 2.5;
 
@@ -35,7 +30,7 @@ function bannerMaterial(map: Texture) {
       void main() {
         vUv = uv;
         vec3 p = position;
-        float down = 1.0 - uv.y;                       // 0 at the rod, 1 at the hem
+        float down = 1.0 - uv.y;
         p.y = ${(BANNER_H / 2).toFixed(3)} - down * ${BANNER_H.toFixed(3)} * uUnfurl;
         float wave = sin(uv.y * 5.0 - uTime * 1.3 + uv.x * 1.5) * 0.5 + sin(uv.y * 9.0 - uTime * 2.1) * 0.25;
         p.z += wave * 0.035 * down * uUnfurl;
@@ -51,7 +46,6 @@ function bannerMaterial(map: Texture) {
       varying float vShade;
       ${grainGlsl}
       void main() {
-        // a swallowtail hem
         float tail = abs(vUv.x - 0.5) * 0.16;
         if (vUv.y < 0.04 + 0.08 - tail) discard;
         vec2 p = (vUv - vec2(0.5, 0.56)) / uPhoto + 0.5;
@@ -70,7 +64,6 @@ function bannerMaterial(map: Texture) {
   });
 }
 
-/** Text cut into stone: drawn as a mask, the shader cuts it in and lights the cuts. */
 function steleText(chapter: Chapter, world: World, index: number) {
   const W = 768;
   const H = 1408;
@@ -151,11 +144,9 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
     geometry.dispose();
   }, [cloth, face, plain, geometry]);
 
-  // the banner hangs in the niche, its rod just under the arch
   const rodY = BASE + 0.55 + 3.5 - 0.45;
   const bannerAt = useMemo(() => n.back.clone().addScaledVector(n.normal, 0.18).setY(rodY - BANNER_H / 2), [n, rodY]);
   const bannerRot = useMemo(() => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, n.normal)), [right, n]);
-  // the stele stands out in front of the next column, turned to the visitor
   const stele = useMemo(() => {
     const at = n.face.clone().addScaledVector(right, 1.5).addScaledVector(n.normal, 1.3).setY(BASE);
     const look = camera.clone().sub(at).setY(0).normalize();
