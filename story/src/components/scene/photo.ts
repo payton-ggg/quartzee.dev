@@ -1,7 +1,9 @@
-import { CanvasTexture, SRGBColorSpace, TextureLoader, type Texture } from "three";
+import { CanvasTexture, LoadingManager, SRGBColorSpace, TextureLoader, type Texture } from "three";
 import type { Chapter } from "@/content";
 
 const cache = new Map<string, Texture>();
+// the default manager feeds the preloader's progress, which would be set while an exhibit renders
+const loader = new TextureLoader(new LoadingManager());
 
 export function photoTexture(chapter: Chapter, index: number): Texture {
   return printTexture(chapter.id, index, chapter.photo);
@@ -17,7 +19,7 @@ export function printTexture(key: string, index: number, src?: string, label = "
 
 function makePrint(index: number, src: string | undefined, label: string): Texture {
   if (src) {
-    const t = new TextureLoader().load(src);
+    const t = loader.load(src);
     t.colorSpace = SRGBColorSpace;
     return t;
   }

@@ -172,8 +172,11 @@ TIER_R0, TIER_D, TIER_H = 3.4, 0.75, 0.42   # innermost radius, depth and rise o
 AISLE = DOOR_W / 2                         # half-width of the way out through the steps
 BOOK_TILT = math.radians(35)
 PAGE_W, PAGE_H = 0.7, 1.0
+# the thickness of the leaves under the open spread, seen along their edges
+PAGE_BLOCK = 0.022
 M_PAGE = flat("page", (0.8, 0.72, 0.56), rough=0.85)
 M_LEATHER = flat("leather", (0.16, 0.05, 0.03), rough=0.55)
+M_LECTERN = flat("lectern_marble", (0.6, 0.56, 0.5), rough=0.3)
 M_WAX = flat("wax", (0.42, 0.34, 0.22), rough=0.6)
 
 
@@ -242,8 +245,15 @@ def lectern(x, y, yaw):
     rot = Matrix.Rotation(yaw, 4, "Z")
     at = Matrix.Translation((x, y, 0)) @ rot
     parts = []
-    parts.append(lathe("lectern", [(0, 0), (0.42, 0), (0.42, 0.12), (0.3, 0.2), (0.16, 0.3), (0.13, 0.95),
-                                   (0.2, 1.02), (0.0, 1.02)], M_INLAY, segs=48))
+    # a turned marble stand: stepped base, an urn-shaped belly, a ringed neck and a wide cap under the desk
+    parts.append(lathe("lectern", [(0, 0), (0.42, 0), (0.42, 0.05), (0.4, 0.06), (0.4, 0.09), (0.36, 0.1),
+                                   (0.37, 0.13), (0.35, 0.16), (0.3, 0.17), (0.27, 0.19), (0.27, 0.22), (0.23, 0.24),
+                                   (0.19, 0.3), (0.2, 0.42), (0.23, 0.52), (0.22, 0.6), (0.17, 0.68), (0.13, 0.74),
+                                   (0.12, 0.84), (0.15, 0.86), (0.15, 0.88), (0.12, 0.9), (0.12, 0.93), (0.18, 0.96),
+                                   (0.26, 0.99), (0.28, 1.01), (0.28, 1.04), (0.0, 1.04)], M_LECTERN, segs=64))
+    for z, rad in ((0.1, 0.375), (0.215, 0.285), (0.87, 0.16)):
+        parts.append(lathe("book_gold", [(rad - 0.012, z - 0.012), (rad + 0.004, z - 0.008), (rad + 0.008, z),
+                                         (rad + 0.004, z + 0.008), (rad - 0.012, z + 0.012)], M_GOLD, segs=64))
     desk_c = Vector((0, 0.05, 1.2))
     tilt = Matrix.Translation(desk_c) @ Matrix.Rotation(BOOK_TILT, 4, "X")
     def part(name, size, loc, mat, bevel=0.0):
@@ -251,9 +261,30 @@ def lectern(x, y, yaw):
         ob.matrix_world = tilt @ Matrix.Translation(loc)
         parts.append(ob)
 
-    # a dark wooden desk with a rest along its foot for the book to lean on
-    part("desk", (1.7, 1.24, 0.07), (0, 0, -0.045), M_WOOD, bevel=0.012)
-    part("desk", (1.7, 0.06, 0.07), (0, -0.6, 0.02), M_WOOD, bevel=0.01)
+    # a dark wooden desk framed by a raised moulding, a rest along its foot for the book to lean on
+    DW, DH = 1.82, 1.3
+    part("desk", (DW, DH, 0.07), (0, 0, -0.045), M_WOOD, bevel=0.014)
+    part("desk", (DW - 0.06, DH - 0.06, 0.03), (0, 0, -0.095), M_WOOD, bevel=0.01)
+    for sx in (-1, 1):
+        part("desk", (0.05, DH - 0.02, 0.035), (sx * (DW / 2 - 0.035), 0, 0.005), M_WOOD, bevel=0.012)
+    part("desk", (DW - 0.02, 0.05, 0.035), (0, DH / 2 - 0.035, 0.005), M_WOOD, bevel=0.012)
+    part("desk", (DW - 0.02, 0.07, 0.075), (0, -DH / 2 + 0.045, 0.025), M_WOOD, bevel=0.016)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            part("book_gold", (0.05, 0.05, 0.012), (sx * (DW / 2 - 0.035), sy * (DH / 2 - 0.04), 0.027), M_GOLD,
+                 bevel=0.004)
+    # a carved block seats the desk on the cap of the stand
+    bm = bmesh.new()
+    for yl in (-0.2, 0.34):
+        for xx in (-0.22, 0.22):
+            top = tilt @ Vector((xx, yl, -0.1))
+            bm.verts.new(top)
+            bm.verts.new((xx, top.y, 1.02))
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    seat = mesh_obj("desk", bm, M_WOOD)
+    md = seat.modifiers.new("bevel", "BEVEL")
+    md.width, md.segments, md.limit_method = 0.02, 3, "ANGLE"
+    parts.append(seat)
     # boards in leather, overhanging the pages, the spine rounded under the fold
     cw = PAGE_W + 0.06
     for side in (-1, 1):
@@ -274,7 +305,7 @@ def lectern(x, y, yaw):
         for i in range(n + 1):
             u = i / n
             xx = side * (0.02 + u * PAGE_W)
-            zz = 0.03 + 0.035 * math.sin(math.pi * (0.15 + 0.85 * u)) * (1 - u * 0.6)
+            zz = 0.03 + PAGE_BLOCK + 0.035 * math.sin(math.pi * (0.15 + 0.85 * u)) * (1 - u * 0.6)
             top.append((xx, zz))
             bot.append((xx, 0.03))
         for i in range(n):
@@ -304,7 +335,7 @@ def lectern(x, y, yaw):
     # where the site lays the photo (left page) and the text (right page)
     page = at @ tilt
     return {
-        "centre": page @ Vector((0, 0, 0.075)),
+        "centre": page @ Vector((0, 0, 0.075 + PAGE_BLOCK)),
         "right": (page.to_3x3() @ Vector((1, 0, 0))).normalized(),
         "up": (page.to_3x3() @ Vector((0, 1, 0))).normalized(),
         "normal": (page.to_3x3() @ Vector((0, 0, 1))).normalized(),
