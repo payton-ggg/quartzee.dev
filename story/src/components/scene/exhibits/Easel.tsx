@@ -9,9 +9,9 @@ import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
 /*
- * Business's chapter: the photo, framed in gold, on an easel in the middle
- * of the niche, under a velvet cloth that slides away; the text is engraved
- * on a brass plate on a stand beside it.
+ * Business's chapter: the photo, framed in gold, on an easel in front of
+ * the niche, under a velvet cloth that slides away; the text is engraved on a
+ * brass plate on a stand to its left.
  */
 const MAX_W = 1.2;
 const MAX_H = 1.5;
@@ -138,11 +138,11 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
 
   // the easel stands out in front of the niche, turned to the visitor; the plate on its stand to their right
   const place = useMemo(() => {
-    const at = n.face.clone().addScaledVector(n.normal, 1.3).setY(BASE);
-    const look = camera.clone().sub(at).setY(0).normalize();
+    const look = camera.clone().sub(n.face).setY(0).normalize();
     const right = rightOf(look.clone().negate());
+    const at = n.face.clone().addScaledVector(n.normal, 1.3).addScaledVector(right, 0.45).setY(BASE);
     const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, look));
-    const plateAt = at.clone().addScaledVector(right, 0.95).addScaledVector(look, 0.95);
+    const plateAt = at.clone().addScaledVector(right, -1.25).addScaledVector(look, 0.2);
     return { at, q, plateAt };
   }, [n, camera]);
 
@@ -217,7 +217,7 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
         <mesh position-y={0.02} material={bronze}>
           <cylinderGeometry args={[0.2, 0.24, 0.04, 24]} />
         </mesh>
-        <group position-y={1.08} rotation-x={-0.6}>
+        <group position-y={1.08} rotation-x={-0.45}>
           <mesh position-z={-0.012} material={bronze}>
             <boxGeometry args={[PLATE_W + 0.06, PLATE_H + 0.06, 0.02]} />
           </mesh>

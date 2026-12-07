@@ -166,7 +166,7 @@ function buildKeyframes(): Keyframe[] {
         const inBay = world.hall === "sport";
         const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
         a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
-        lookA = offsetLook(a, n.back, 1.15);
+        lookA = offsetLook(a, n.back, world.hall === "business" ? 0.1 : 1.15);
         b = n.face
           .clone()
           .addScaledVector(n.normal, inBay ? 3.6 : dist * 0.8)

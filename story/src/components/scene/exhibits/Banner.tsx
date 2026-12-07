@@ -117,7 +117,7 @@ function stoneMaterial(mask: Texture | null) {
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 stone = vec3(0.26, 0.18, 0.11) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
+        vec3 stone = vec3(0.1, 0.068, 0.04) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
         stone *= 0.6 + 0.4 * vUv.y + 0.08 * uFlicker;
         if (uHasMask > 0.5) {
           float m = texture2D(uMask, vUv).a;
@@ -125,8 +125,8 @@ function stoneMaterial(mask: Texture | null) {
           float up = texture2D(uMask, vUv + vec2(-0.0015, 0.0012)).a;
           float cut = m * smoothstep(0.0, 0.05, uReveal * 1.15 - (1.0 - vUv.y) + noise(vUv * 40.0) * 0.04);
           float edge = clamp(m - up, -1.0, 1.0);
-          stone *= 1.0 - cut * (0.55 + 0.25 * max(0.0, -edge)) ;
-          stone += cut * max(0.0, edge) * vec3(0.2, 0.13, 0.07);
+          stone *= 1.0 - cut * (0.72 + 0.2 * max(0.0, -edge));
+          stone += cut * max(0.0, edge) * vec3(0.12, 0.08, 0.04);
         }
         gl_FragColor = vec4(stone, 1.0);
         #include <colorspace_fragment>
