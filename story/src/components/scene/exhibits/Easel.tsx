@@ -16,8 +16,8 @@ import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDev
 const MAX_W = 1.2;
 const MAX_H = 1.5;
 const LEDGE = 0.95;
-const PLATE_W = 0.84;
-const PLATE_H = 0.62;
+const PLATE_W = 1.0;
+const PLATE_H = 0.74;
 
 const pictureMaterial = (map: Texture) =>
   new ShaderMaterial({
@@ -111,7 +111,7 @@ const brassMaterial = (mask: Texture) =>
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 brass = vec3(0.62, 0.44, 0.18) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
+        vec3 brass = vec3(0.5, 0.33, 0.11) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
         brass *= 0.7 + 0.35 * (1.0 - vUv.y) + 0.08 * uFlicker;
         float bevel = smoothstep(0.0, 0.025, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
         brass *= 0.75 + 0.25 * bevel;
@@ -142,7 +142,7 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
     const look = camera.clone().sub(at).setY(0).normalize();
     const right = rightOf(look.clone().negate());
     const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, look));
-    const plateAt = at.clone().addScaledVector(right, 1.25).addScaledVector(look, 0.25);
+    const plateAt = at.clone().addScaledVector(right, 0.95).addScaledVector(look, 0.95);
     return { at, q, plateAt };
   }, [n, camera]);
 

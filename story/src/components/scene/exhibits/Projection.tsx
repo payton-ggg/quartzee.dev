@@ -50,7 +50,7 @@ function screenMaterial(map: Texture) {
         float on = uOn * (uOn < 0.95 ? step(0.35, hash(vec2(floor(uTime * 14.0), 1.0))) : 1.0);
         float blur = (1.0 - uOn) * 3.0;
         vec3 c = texture2D(uMap, clamp(p, 0.0, 1.0), blur).rgb;
-        c = mix(vec3(lum(c)), c, 0.75) * vec3(0.82, 0.92, 1.1);
+        c = mix(vec3(lum(c)), c, 0.8) * vec3(0.9, 0.98, 1.15) * 1.6;
         float scan = 0.94 + 0.06 * sin(vUv.y * 900.0 + uTime * 3.0);
         float dust = 0.9 + 0.1 * noise(p * 60.0 + uTime * 0.6);
         float halo = (1.0 - inside) * 0.12 * smoothstep(0.25, 0.0, max(abs(p.x - 0.5), abs(p.y - 0.5)) - 0.5);
@@ -103,7 +103,7 @@ const beamMaterial = () =>
       ${grainGlsl}
       void main() {
         float motes = 0.75 + 0.25 * noise(vW.xy * 6.0 + vec2(0.0, uTime * 0.2)) * noise(vW.zy * 5.0 - uTime * 0.15);
-        float a = pow(vT, 2.2) * 0.07 * uOn * motes;
+        float a = pow(vT, 2.2) * 0.05 * uOn * motes;
         gl_FragColor = vec4(vec3(0.55, 0.7, 1.0) * a, 1.0);
       }
     `,
@@ -132,7 +132,7 @@ function typed(chapter: Chapter, world: World, index: number) {
     let lastY = y;
     full.forEach((para, i) => {
       const big = i === 2;
-      ctx.font = big ? `600 64px ${mono}` : `400 ${i === 0 ? 26 : 34}px ${mono}`;
+      ctx.font = big ? `600 92px ${mono}` : `400 ${i === 0 ? 34 : 50}px ${mono}`;
       ctx.fillStyle = i === 0 ? "rgba(140, 190, 255, 0.85)" : big ? "#eaf3ff" : "rgba(205, 225, 255, 0.92)";
       const lines = para ? wrap(ctx, para, W - 2 * m) : [""];
       for (const l of lines) {
@@ -142,12 +142,12 @@ function typed(chapter: Chapter, world: World, index: number) {
         ctx.fillText(shown, m, y);
         lastX = m + ctx.measureText(shown).width;
         lastY = y;
-        y += big ? 78 : i === 0 ? 40 : 50;
+        y += big ? 108 : i === 0 ? 54 : 70;
       }
     });
     if (cursor) {
       ctx.fillStyle = "#d8e8ff";
-      ctx.fillRect(lastX + 6, lastY - 30, 18, 36);
+      ctx.fillRect(lastX + 8, lastY - 44, 26, 52);
     }
   };
   const total = full.join(" ").length + full.length;

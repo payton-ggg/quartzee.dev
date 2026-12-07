@@ -56,13 +56,13 @@ function bannerMaterial(map: Texture) {
         if (vUv.y < 0.04 + 0.08 - tail) discard;
         vec2 p = (vUv - vec2(0.5, 0.56)) / uPhoto + 0.5;
         float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
-        vec3 cloth = vec3(0.36, 0.07, 0.04);
+        vec3 cloth = vec3(0.13, 0.018, 0.012);
         float border = step(0.03, abs(vUv.x - 0.5) - 0.42) + step(0.94, vUv.y) * step(vUv.y, 0.965);
-        cloth = mix(cloth, vec3(0.78, 0.55, 0.22), clamp(border, 0.0, 1.0));
-        vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb * vec3(1.05, 0.95, 0.82);
+        cloth = mix(cloth, vec3(0.42, 0.24, 0.07), clamp(border, 0.0, 1.0));
+        vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb * vec3(0.85, 0.72, 0.58);
         float weave = 0.9 + 0.1 * (step(0.5, fract(vUv.x * 420.0)) * 0.5 + step(0.5, fract(vUv.y * 600.0)) * 0.5);
         vec3 c = mix(cloth, photo, inside) * weave * vShade;
-        c *= 0.78 + 0.12 * uFlicker + 0.25 * vUv.y;
+        c *= 0.62 + 0.12 * uFlicker + 0.2 * vUv.y;
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }
@@ -117,8 +117,8 @@ function stoneMaterial(mask: Texture | null) {
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 stone = vec3(0.6, 0.47, 0.34) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
-        stone *= 0.55 + 0.35 * vUv.y + 0.08 * uFlicker;
+        vec3 stone = vec3(0.26, 0.18, 0.11) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
+        stone *= 0.6 + 0.4 * vUv.y + 0.08 * uFlicker;
         if (uHasMask > 0.5) {
           float m = texture2D(uMask, vUv).a;
           // the fire is up and to the side: the cut's upper edge is in shadow, its lower edge catches the light
@@ -126,7 +126,7 @@ function stoneMaterial(mask: Texture | null) {
           float cut = m * smoothstep(0.0, 0.05, uReveal * 1.15 - (1.0 - vUv.y) + noise(vUv * 40.0) * 0.04);
           float edge = clamp(m - up, -1.0, 1.0);
           stone *= 1.0 - cut * (0.55 + 0.25 * max(0.0, -edge)) ;
-          stone += cut * max(0.0, edge) * vec3(0.35, 0.25, 0.15);
+          stone += cut * max(0.0, edge) * vec3(0.2, 0.13, 0.07);
         }
         gl_FragColor = vec4(stone, 1.0);
         #include <colorspace_fragment>
@@ -157,7 +157,7 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
   const bannerRot = useMemo(() => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, n.normal)), [right, n]);
   // the stele stands out in front of the next column, turned to the visitor
   const stele = useMemo(() => {
-    const at = n.face.clone().addScaledVector(right, 1.55).addScaledVector(n.normal, 1.75).setY(BASE);
+    const at = n.face.clone().addScaledVector(right, 1.5).addScaledVector(n.normal, 1.3).setY(BASE);
     const look = camera.clone().sub(at).setY(0).normalize();
     const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(rightOf(look.clone().negate()), UP, look));
     return { at, q };
@@ -185,7 +185,7 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
           </mesh>
         ))}
       </group>
-      <group position={stele.at} quaternion={stele.q}>
+      <group position={stele.at} quaternion={stele.q} scale={0.85}>
         <mesh position-y={0.2} material={plain}>
           <boxGeometry args={[1.2, 0.4, 0.5]} />
         </mesh>
