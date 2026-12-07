@@ -27,7 +27,40 @@ function frameGeometry(w: number, h: number) {
 }
 
 const wood = new MeshStandardMaterial({ color: "#2a160b", roughness: 0.55, metalness: 0.05 });
-const gilt = new MeshStandardMaterial({ color: "#c8973f", metalness: 0.55, roughness: 0.32, emissive: "#3c2408" });
+// gilding lit by the room's fire from above and the left: its bevels catch the light and the hollows go brown
+const gilt = new ShaderMaterial({
+  uniforms: { uFlicker: flicker },
+  vertexShader: /* glsl */ `
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    void main() {
+      vP = position;
+      vN = normalize(normalMatrix * normal);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform float uFlicker;
+    varying vec3 vN;
+    varying vec3 vV;
+    varying vec3 vP;
+    ${grainGlsl}
+    void main() {
+      vec3 n = normalize(vN);
+      vec3 l = normalize(vec3(-0.5, 0.7, 0.5));
+      float diff = max(dot(n, l), 0.0);
+      float spec = pow(max(dot(reflect(-l, n), vV), 0.0), 18.0);
+      vec3 c = vec3(0.05, 0.028, 0.006) + vec3(0.32, 0.18, 0.035) * diff * diff * 1.6 + vec3(0.85, 0.58, 0.2) * spec;
+      // worn gilding: the gold rubbed thin in places, a little texture of the gesso under it
+      c *= 0.82 + 0.3 * noise(vP.xy * 70.0) * noise(vP.xy * 9.0 + 3.0);
+      gl_FragColor = vec4(c * (0.85 + 0.15 * uFlicker), 1.0);
+      #include <colorspace_fragment>
+    }
+  `,
+});
 const liner = new MeshStandardMaterial({ color: "#140806", roughness: 0.9 });
 
 const pictureMaterial = (map: Texture) =>
@@ -92,7 +125,7 @@ function plateText(chapter: Chapter, world: World, index: number) {
     ctx.fillText(kicker(chapter, world, index), W / 2, y);
     ctx.letterSpacing = "2px";
     y += 96;
-    ctx.font = `italic 500 76px ${serif}`;
+    ctx.font = `italic 600 84px ${serif}`;
     for (const l of wrap(ctx, chapter.title, W * 0.8)) {
       ctx.fillText(l, W / 2, y);
       y += 78;
@@ -101,10 +134,10 @@ function plateText(chapter: Chapter, world: World, index: number) {
     ctx.fillText(chapter.years, W / 2, y);
     y += 70;
     ctx.letterSpacing = "0px";
-    ctx.font = `500 34px ${serif}`;
+    ctx.font = `600 40px ${serif}`;
     for (const l of wrap(ctx, chapter.body, W * 0.78)) {
       ctx.fillText(l, W / 2, y);
-      y += 46;
+      y += 52;
     }
   });
 }
@@ -120,7 +153,7 @@ const brassMaterial = (mask: Texture) =>
       varying vec2 vUv;
       ${grainGlsl}
       void main() {
-        vec3 brass = vec3(0.3, 0.17, 0.045) * (0.8 + 0.2 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
+        vec3 brass = vec3(0.3, 0.17, 0.045) * (0.92 + 0.08 * noise(vec2(vUv.x * 4.0, vUv.y * 160.0)));
         brass *= 0.7 + 0.35 * (1.0 - vUv.y) + 0.08 * uFlicker;
         float bevel = smoothstep(0.0, 0.025, min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y)));
         brass *= 0.75 + 0.25 * bevel;
@@ -190,7 +223,7 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
         <mesh position={[0, 1.05, -0.45]} rotation-x={0.32} material={wood}>
           <boxGeometry args={[0.05, 2.2, 0.05]} />
         </mesh>
-        <mesh position={[0, LEDGE - 0.04, 0.02]} material={wood}>
+        <mesh position={[0, LEDGE - 0.17, 0.02]} material={wood}>
           <boxGeometry args={[1.0, 0.05, 0.14]} />
         </mesh>
         <group position={[0, LEDGE, 0.03]}>
