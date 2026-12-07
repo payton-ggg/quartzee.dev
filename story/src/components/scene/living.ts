@@ -8,7 +8,6 @@ import {
   DoubleSide,
   Group,
   Mesh,
-  MeshStandardMaterial,
   type Object3D,
   ShaderMaterial,
   IcosahedronGeometry,
@@ -32,9 +31,14 @@ function partOf(c: Vector3): Part {
   if (c.y > 1.985 && c.x > -0.36 && c.x < 0.03 && c.z > -0.3) return "head";
   if (c.x < -0.355 && c.y > 1.4 && c.y < 1.92) return "upper";
   const d = HAND.clone().sub(FORE_A);
-  const t = Math.min(1, Math.max(0, c.clone().sub(FORE_A).dot(d) / d.lengthSq()));
-  const near = c.distanceTo(FORE_A.clone().addScaledVector(d, t)) < 0.085 && c.z > 0;
-  const hand = c.x > -0.21 && c.x < -0.06 && c.y > 1.64 && c.y < 1.79 && c.z > 0.12;
+  const t = Math.min(
+    1,
+    Math.max(0, c.clone().sub(FORE_A).dot(d) / d.lengthSq()),
+  );
+  const near =
+    c.distanceTo(FORE_A.clone().addScaledVector(d, t)) < 0.085 && c.z > 0;
+  const hand =
+    c.x > -0.21 && c.x < -0.06 && c.y > 1.64 && c.y < 1.79 && c.z > 0.12;
   return near || hand ? "fore" : "body";
 }
 
@@ -45,7 +49,8 @@ function floats(src: BufferGeometry) {
     const a = src.getAttribute(name);
     if (!a) continue;
     const out = new Float32Array(a.count * 3);
-    for (let i = 0; i < a.count; i++) for (let k = 0; k < 3; k++) out[i * 3 + k] = a.getComponent(i, k);
+    for (let i = 0; i < a.count; i++)
+      for (let k = 0; k < 3; k++) out[i * 3 + k] = a.getComponent(i, k);
     g.setAttribute(name, new BufferAttribute(out, 3));
   }
   if (src.index) g.setIndex(src.index.clone());
@@ -60,7 +65,8 @@ function subset(src: BufferGeometry, tris: number[]) {
     const out = new Float32Array(tris.length * 3 * k);
     tris.forEach((t, j) => {
       for (let v = 0; v < 3; v++) {
-        for (let c = 0; c < k; c++) out[(j * 3 + v) * k + c] = a.getComponent(t * 3 + v, c);
+        for (let c = 0; c < k; c++)
+          out[(j * 3 + v) * k + c] = a.getComponent(t * 3 + v, c);
       }
     });
     g.setAttribute(name, new BufferAttribute(out, k));
@@ -104,9 +110,6 @@ const seamMaterial = (glow: { value: number }) =>
 
 export const SEAM_TIME = { value: 0 };
 
-// what shows where the arm has left the body: rough, darker stone from inside the block
-const coreMaterial = new MeshStandardMaterial({ color: "#8a7462", roughness: 0.95, flatShading: true });
-
 export const NECK_AT = NECK;
 export const SHOULDER_AT = SHOULDER;
 
@@ -122,6 +125,100 @@ export interface LivingPlato {
   upperDir: Vector3;
   foreDir: Vector3;
   cores: Mesh[];
+}
+
+// The scan is a skin taken from the front: open at the back, hollow inside. A solid of stone is
+// lofted through it, section by section a little inside the skin, so a side or back view shows
+// stone rather than the inside of the shell.
+function loft(points: Vector3[], y0: number, y1: number, shrink = 0.88) {
+  const STEP = 0.04;
+  const SEG = 28;
+  const rows: { y: number; cx: number; cz: number; r: number[] }[] = [];
+  for (let y = y0; y <= y1 + 1e-6; y += STEP) {
+    const near = points.filter((p) => Math.abs(p.y - y) <= STEP);
+    if (near.length < 12) continue;
+    const xs = near.map((p) => p.x).sort((a, b) => a - b);
+    const zs = near.map((p) => p.z).sort((a, b) => a - b);
+    const q = (a: number[], t: number) => a[Math.floor(t * (a.length - 1))];
+    const cx = q(xs, 0.5);
+    const cz = (q(zs, 0.05) + q(zs, 0.95)) / 2;
+    // in each direction, a little inside the nearest skin: the shape follows the body, not its folds
+    const bins: number[][] = Array.from({ length: SEG }, () => []);
+    for (const p of near) {
+      const a = Math.atan2(p.z - cz, p.x - cx);
+      const k = Math.floor(((a / (Math.PI * 2) + 1) % 1) * SEG) % SEG;
+      bins[k].push(Math.hypot(p.x - cx, p.z - cz));
+    }
+    const r = bins.map((b) =>
+      b.length >= 3
+        ? q(
+            b.sort((x, y) => x - y),
+            0.15,
+          )
+        : NaN,
+    );
+    // the back of the scan is open: mirror the front across the body's side-to-side line
+    for (let k = 0; k < SEG; k++)
+      if (Number.isNaN(r[k])) r[k] = r[(SEG - 1 - k + SEG) % SEG];
+    const known = r.filter((v) => !Number.isNaN(v));
+    const fall = known.length ? Math.min(...known) : 0.05;
+    rows.push({
+      y,
+      cx,
+      cz,
+      r: r.map((v) => (Number.isNaN(v) ? fall : v) * shrink),
+    });
+  }
+  // round off each section, so single folds do not make it spiky
+  for (const row of rows) {
+    const r = row.r;
+    row.r = r.map((_, k) =>
+      Math.min(
+        r[k],
+        (r[(k + SEG - 1) % SEG] + 2 * r[k] + r[(k + 1) % SEG]) / 4,
+      ),
+    );
+  }
+  // even out the sections up the body, never past the skin
+  const sm = rows.map((r, i) => {
+    const a = rows[Math.max(0, i - 1)],
+      b = rows[Math.min(rows.length - 1, i + 1)];
+    return {
+      ...r,
+      r: r.r.map((v, k) => Math.min(v, (a.r[k] + 2 * v + b.r[k]) / 4)),
+      cx: (a.cx + 2 * r.cx + b.cx) / 4,
+      cz: (a.cz + 2 * r.cz + b.cz) / 4,
+    };
+  });
+  const pos: number[] = [];
+  const ring = (r: (typeof sm)[number], k: number) => {
+    const a = ((k + 0.5) / SEG) * Math.PI * 2;
+    const d = r.r[k % SEG];
+    return [r.cx + Math.cos(a) * d, r.y, r.cz + Math.sin(a) * d];
+  };
+  for (let i = 0; i < sm.length - 1; i++) {
+    for (let k = 0; k < SEG; k++) {
+      const a = ring(sm[i], k),
+        b = ring(sm[i], k + 1),
+        c = ring(sm[i + 1], k + 1),
+        d = ring(sm[i + 1], k);
+      pos.push(...a, ...c, ...b, ...a, ...d, ...c);
+    }
+  }
+  for (const [r, up] of [
+    [sm[0], false],
+    [sm[sm.length - 1], true],
+  ] as const) {
+    for (let k = 0; k < SEG; k++) {
+      const a = ring(r, k),
+        b = ring(r, k + 1);
+      pos.push(r.cx, r.y, r.cz, ...(up ? b : a), ...(up ? a : b));
+    }
+  }
+  const g = new BufferGeometry();
+  g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3));
+  g.computeVertexNormals();
+  return g;
 }
 
 function pivot(parent: Object3D, at: Vector3, from: Vector3) {
@@ -141,12 +238,20 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
     let src: BufferGeometry | null = null;
     root.traverse((o) => {
       const m = o as Mesh;
-      if (m.isMesh && !src) src = floats(m.geometry).applyMatrix4(m.matrixWorld);
+      if (m.isMesh && !src)
+        src = floats(m.geometry).applyMatrix4(m.matrixWorld);
     });
     const full = shardGeometry(src!, 1);
-    const box = new Box3().setFromBufferAttribute(full.getAttribute("position") as BufferAttribute);
+    const box = new Box3().setFromBufferAttribute(
+      full.getAttribute("position") as BufferAttribute,
+    );
     const pos = full.getAttribute("position");
-    const parts: Record<Part, number[]> = { body: [], head: [], upper: [], fore: [] };
+    const parts: Record<Part, number[]> = {
+      body: [],
+      head: [],
+      upper: [],
+      fore: [],
+    };
     const triPart: Part[] = [];
     const c = new Vector3();
     const v = new Vector3();
@@ -159,7 +264,8 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
     }
 
     // vertices shared by two parts lie on a cut
-    const key = (i: number) => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+    const key = (i: number) =>
+      `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
     const owners = new Map<string, Set<Part>>();
     for (let i = 0; i < pos.count; i++) {
       const k = key(i);
@@ -170,7 +276,11 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
 
     const holder = new Group();
     const body = new Group();
-    body.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+    body.position.set(
+      -(box.min.x + box.max.x) / 2,
+      -box.min.y,
+      -(box.min.z + box.max.z) / 2,
+    );
     holder.add(body);
     holder.scale.setScalar(height / (box.max.y - box.min.y));
 
@@ -196,15 +306,21 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
       meshes.push(m);
 
       // seam: this part's triangles that touch a cut, glowing towards the cut
-      const seamTris = parts[p].filter((t) => [0, 1, 2].some((k) => onCut(t * 3 + k)));
+      const seamTris = parts[p].filter((t) =>
+        [0, 1, 2].some((k) => onCut(t * 3 + k)),
+      );
       if (p !== "body" && seamTris.length) {
         const sg = subset(full, seamTris);
         const edge = new Float32Array(seamTris.length * 3);
         seamTris.forEach((t, j) => {
-          for (let k = 0; k < 3; k++) edge[j * 3 + k] = onCut(t * 3 + k) ? 1 : 0;
+          for (let k = 0; k < 3; k++)
+            edge[j * 3 + k] = onCut(t * 3 + k) ? 1 : 0;
         });
         sg.setAttribute("aEdge", new BufferAttribute(edge, 1));
-        const s = new Mesh(sg, seamMaterial(p === "head" ? glow.head : glow.arm));
+        const s = new Mesh(
+          sg,
+          seamMaterial(p === "head" ? glow.head : glow.arm),
+        );
         s.position.copy(m.position);
         s.renderOrder = 3;
         s.frustumCulled = false;
@@ -214,14 +330,41 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
     uniforms.uOrigin.value.copy(box.getCenter(new Vector3()));
     uniforms.uSpread.value = spread / holder.scale.x;
 
-    // the hot core behind the arm, seen only where the arm has pulled away
-    const core = new Mesh(new IcosahedronGeometry(1, 2), coreMaterial);
-    core.position.set(-0.27, 1.63, -0.02);
-    core.scale.set(0.14, 0.27, 0.13);
+    const pts = (p: Part, keep: (v: Vector3) => boolean = () => true) => {
+      const out: Vector3[] = [];
+      for (const t of parts[p])
+        for (let k = 0; k < 3; k++) {
+          const q = new Vector3().fromBufferAttribute(pos, t * 3 + k);
+          if (keep(q)) out.push(q);
+        }
+      return out;
+    };
+    const fill = statueMarble(3, 0.35, true);
+    // the trunk only: the hanging cloth at his left and the arm at his right would bloat it
+    const trunk = new Mesh(
+      loft(
+        pts("body", (q) => q.x > -0.34 && q.x < 0.3),
+        0.12,
+        1.94,
+      ),
+      fill,
+    );
+    body.add(trunk);
+    const skull = new Mesh(loft(pts("head"), 2.0, 2.33, 0.85), fill);
+    skull.position.copy(NECK).negate();
+    head.add(skull);
+    const arm = new Mesh(loft(pts("upper"), 1.44, 1.86, 0.8), fill);
+    arm.position.copy(SHOULDER).negate();
+    shoulder.add(arm);
+
+    // stone behind the arm and under the head, so a joint that has turned never shows a gap
+    const core = new Mesh(new IcosahedronGeometry(1, 3), fill);
+    core.position.set(-0.28, 1.64, -0.03);
+    core.scale.set(0.15, 0.27, 0.14);
     body.add(core);
-    const neckCore = new Mesh(new IcosahedronGeometry(1, 1), coreMaterial);
-    neckCore.position.set(-0.14, 1.96, -0.03);
-    neckCore.scale.set(0.11, 0.05, 0.1);
+    const neckCore = new Mesh(new IcosahedronGeometry(1, 3), fill);
+    neckCore.position.set(-0.14, 1.98, -0.07);
+    neckCore.scale.set(0.09, 0.08, 0.075);
     body.add(neckCore);
 
     return {
@@ -234,7 +377,7 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
       glow,
       upperDir: ELBOW.clone().sub(SHOULDER).normalize(),
       foreDir: HAND.clone().sub(ELBOW).normalize(),
-      cores: [core, neckCore],
+      cores: [core, neckCore, trunk, skull, arm],
     };
   }, [scene, height, spread]);
 }
