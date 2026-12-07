@@ -46,12 +46,21 @@ function pageGeometry(side: -1 | 1, w: number, h: number) {
   return g;
 }
 
+/** Old paper, warm and dim, darker into the gutter and at the edges. */
+const paperGlsl = /* glsl */ `
+  vec3 paperAt(vec2 uv, float spine, float flick) {
+    float gutter = abs(uv.x - spine);
+    float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+    vec3 c = vec3(0.36, 0.27, 0.155) * (0.9 + 0.08 * noise(uv * vec2(7.0, 11.0)) + 0.04 * noise(uv * 160.0));
+    c *= mix(0.45, 1.0, smoothstep(0.0, 0.22, gutter)) * mix(0.78, 1.0, smoothstep(0.0, 0.06, edge));
+    return c * (0.84 + 0.12 * flick);
+  }
+`;
+
 /** The print pasted on the left page: it comes up out of the paper like a photo in the tray. */
 function photoMaterial(map: Texture) {
   return new ShaderMaterial({
     uniforms: { uMap: { value: map }, uRect: { value: new Vector4(0.1, 0.1, 0.9, 0.9) }, uReveal: { value: 0 }, uFlicker: flicker },
-    transparent: true,
-    depthWrite: false,
     vertexShader: uvVertex,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap;
@@ -60,6 +69,7 @@ function photoMaterial(map: Texture) {
       uniform float uFlicker;
       varying vec2 vUv;
       ${grainGlsl}
+      ${paperGlsl}
       void main() {
         vec2 p = (vUv - uRect.xy) / (uRect.zw - uRect.xy);
         float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
@@ -69,10 +79,10 @@ function photoMaterial(map: Texture) {
         vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb;
         float g = noise(p * 140.0) * 0.25 + noise(p * 7.0) * 0.25;
         float dev = clamp(uReveal * 1.7 - (1.0 - lum(photo)) * 0.4 - g, 0.0, 1.0);
-        vec3 paper = vec3(0.86, 0.79, 0.64);
-        vec3 lit = mix(paper, photo * vec3(1.04, 0.96, 0.84), dev) * (0.82 + 0.1 * uFlicker);
-        float a = max(inside * smoothstep(0.0, 0.25, uReveal), sh * 0.35 * (1.0 - inside) * uReveal);
-        gl_FragColor = vec4(mix(vec3(0.05, 0.03, 0.02), lit, inside), a);
+        vec3 paper = paperAt(vUv, 1.0, uFlicker);
+        vec3 print = mix(paper * 1.1, photo * vec3(0.86, 0.78, 0.64), dev) * (0.84 + 0.12 * uFlicker);
+        vec3 page = paper * (1.0 - sh * 0.35 * (1.0 - inside) * uReveal);
+        gl_FragColor = vec4(mix(page, print, inside * smoothstep(0.0, 0.25, uReveal)), 1.0);
         #include <colorspace_fragment>
       }
     `,
@@ -82,20 +92,20 @@ function photoMaterial(map: Texture) {
 /** The text on the right page, in ink: it writes itself from the top down. */
 function inkMaterial(map: Texture) {
   return new ShaderMaterial({
-    uniforms: { uMap: { value: map }, uReveal: { value: 0 } },
-    transparent: true,
-    depthWrite: false,
+    uniforms: { uMap: { value: map }, uReveal: { value: 0 }, uFlicker: flicker },
     vertexShader: uvVertex,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap;
       uniform float uReveal;
+      uniform float uFlicker;
       varying vec2 vUv;
       ${grainGlsl}
+      ${paperGlsl}
       void main() {
         vec4 t = texture2D(uMap, vUv);
         float front = uReveal * 1.15 - (1.0 - vUv.y) + noise(vUv * vec2(60.0, 9.0)) * 0.05;
         float a = t.a * smoothstep(0.0, 0.04, front);
-        gl_FragColor = vec4(t.rgb, a);
+        gl_FragColor = vec4(mix(paperAt(vUv, 0.0, uFlicker), t.rgb, a), 1.0);
         #include <colorspace_fragment>
       }
     `,
@@ -107,33 +117,33 @@ function pageText(chapter: Chapter, world: World, index: number, aspect: number)
   const W = 1024;
   return canvasTexture(W, Math.round(W / aspect), (ctx, c) => {
     const { serif, sans } = fonts();
-    const m = W * 0.12;
+    const m = W * 0.1;
     const w = W - 2 * m;
     const ink = "rgb(44, 26, 14)";
     let y = c.height * 0.14;
     ctx.fillStyle = "rgb(120, 78, 34)";
-    ctx.font = `500 26px ${sans}`;
+    ctx.font = `500 34px ${sans}`;
     ctx.letterSpacing = "6px";
     ctx.fillText(kicker(chapter, world, index), m, y);
     ctx.letterSpacing = "0px";
     y += 110;
     ctx.fillStyle = ink;
-    ctx.font = `italic 400 96px ${serif}`;
+    ctx.font = `italic 500 120px ${serif}`;
     for (const l of wrap(ctx, chapter.title, w)) {
       ctx.fillText(l, m, y);
-      y += 96;
+      y += 118;
     }
-    ctx.font = `italic 400 40px ${serif}`;
+    ctx.font = `italic 400 52px ${serif}`;
     ctx.fillStyle = "rgb(96, 62, 30)";
     ctx.fillText(chapter.years, m, y + 6);
-    y += 60;
+    y += 74;
     ctx.fillRect(m, y, 120, 2);
     y += 80;
     ctx.fillStyle = ink;
-    ctx.font = `400 46px ${serif}`;
+    ctx.font = `500 62px ${serif}`;
     for (const l of wrap(ctx, chapter.body, w)) {
       ctx.fillText(l, m, y);
-      y += 64;
+      y += 84;
     }
   });
 }
