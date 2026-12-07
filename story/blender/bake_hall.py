@@ -92,11 +92,11 @@ def halls_group_of(o):
         return "statues"
     if n.endswith("_floor") or n in ("biz_disc", "school_disc", "terrace"):
         return "floor"
-    if n in ("lectern", "desk", "book_cover", "page", "candle"):
+    if n in ("lectern", "desk", "book_cover", "book_ribbon", "page", "candle"):
         return "props"
     if n.startswith("brazier"):
         return "braziers"
-    if n in ("dome_rib", "well_rail", "biz_ring", "school_ring"):
+    if n in ("dome_rib", "well_rail", "biz_ring", "school_ring", "book_gold"):
         return "metal"
     if n in ("embers", "flame", "door_leaf", "dawn", "haze") or n.endswith("_cut"):
         return None
