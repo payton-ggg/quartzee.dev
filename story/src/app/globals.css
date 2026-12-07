@@ -142,8 +142,6 @@ button {
     transform 0.9s ease;
 }
 
-/* HUD */
-
 .hud-top,
 .hud-bottom {
   position: fixed;
@@ -305,8 +303,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Intro / bridge / outro */
-
 .intro,
 .outro,
 .bridge {
@@ -456,7 +452,9 @@ button {
   }
 }
 
-/* Living text: staggered reveals */
+/* ------------------------------------------------------------------ */
+/* Living text: staggered reveals                                      */
+/* ------------------------------------------------------------------ */
 
 .reveal .r {
   display: inline-block;
