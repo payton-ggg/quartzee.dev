@@ -11,6 +11,7 @@ import {
   S_SHATTER,
   UP,
   activeChapter,
+  atBook,
   bridgeVisible,
   dawnLight,
   inEnfilade,
@@ -32,15 +33,6 @@ const dir = new Vector3();
 const look = new Vector3();
 const aim = new PerspectiveCamera();
 
-/**
- * Flies the camera along the story path. The story progress sets the target;
- * the rig damps towards it and layers on the scripted dutch angles, a
- * little idle sway and a speed-dependent FOV kick.
- *
- * In the rotunda the camera is held level, like an architectural photo:
- * where the path looks up or down, the frame is shifted instead (a shift
- * lens, see setViewOffset), so the columns stay upright.
- */
 export function CameraRig() {
   const camera = useThree((st) => st.camera) as PerspectiveCamera;
   const scene = useThree((st) => st.scene);
@@ -93,7 +85,7 @@ export function CameraRig() {
 
     // Level in the hall (until Plato takes off): drop the pitch, and shift
     // the frame by as much (below), so what the path aimed at stays put.
-    const level = Math.max(1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv), smooth(S_RISE - 0.35, S_RISE + 0.15, sv));
+    const level = Math.max(1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv), smooth(S_RISE - 0.35, S_RISE + 0.15, sv) * (1 - atBook(sv)));
     const pitch = Math.asin(MathUtils.clamp(dir.y, -1, 1));
     const flat = Math.hypot(dir.x, dir.z);
     if (level > 0 && flat > 1e-4) {
@@ -107,7 +99,6 @@ export function CameraRig() {
     look.copy(pos).addScaledVector(dir, 50);
     aim.lookAt(look);
     aim.rotateZ(roll + Math.sin(t * 0.37) * 0.006 * (1 - level));
-    // Rotation lags a little behind the path: turns ease in and out instead of snapping.
     if (!started.current) {
       camera.quaternion.copy(aim.quaternion);
       started.current = true;
@@ -141,7 +132,7 @@ export function CameraRig() {
       audio.current.mood = mood;
     }
     if (changed) useStory.setState({ ...next, s: sv });
-    else st.s = sv; // hot value, read imperatively — no re-render
+    else st.s = sv;
   });
 
   return null;

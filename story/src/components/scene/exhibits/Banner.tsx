@@ -1,0 +1,195 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import { DoubleSide, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, type Texture, Vector2, Vector3 } from "three";
+import type { Chapter, World } from "@/content";
+import { BASE, type Niche } from "@/lib/enfilade";
+import { UP, smooth } from "@/lib/path";
+import { bronze, flicker } from "../baked";
+import { photoTexture } from "../photo";
+import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
+
+const BANNER_W = 1.7;
+const BANNER_H = 2.5;
+
+function bannerMaterial(map: Texture) {
+  return new ShaderMaterial({
+    uniforms: {
+      uMap: { value: map },
+      uPhoto: { value: new Vector2(0.8, 0.8) },
+      uUnfurl: { value: 0 },
+      uTime: { value: 0 },
+      uFlicker: flicker,
+    },
+    side: DoubleSide,
+    transparent: true,
+    vertexShader: /* glsl */ `
+      uniform float uUnfurl;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vShade;
+      void main() {
+        vUv = uv;
+        vec3 p = position;
+        float down = 1.0 - uv.y;
+        p.y = ${(BANNER_H / 2).toFixed(3)} - down * ${BANNER_H.toFixed(3)} * uUnfurl;
+        float wave = sin(uv.y * 5.0 - uTime * 1.3 + uv.x * 1.5) * 0.5 + sin(uv.y * 9.0 - uTime * 2.1) * 0.25;
+        p.z += wave * 0.035 * down * uUnfurl;
+        vShade = 0.85 + 0.15 * cos(uv.y * 5.0 - uTime * 1.3 + uv.x * 1.5);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform vec2 uPhoto;
+      uniform float uFlicker;
+      varying vec2 vUv;
+      varying float vShade;
+      ${grainGlsl}
+      void main() {
+        float tail = abs(vUv.x - 0.5) * 0.16;
+        if (vUv.y < 0.04 + 0.08 - tail) discard;
+        vec2 p = (vUv - vec2(0.5, 0.56)) / uPhoto + 0.5;
+        float inside = step(0.0, p.x) * step(p.x, 1.0) * step(0.0, p.y) * step(p.y, 1.0);
+        vec3 cloth = vec3(0.13, 0.018, 0.012);
+        float border = step(0.03, abs(vUv.x - 0.5) - 0.42) + step(0.94, vUv.y) * step(vUv.y, 0.965);
+        cloth = mix(cloth, vec3(0.42, 0.24, 0.07), clamp(border, 0.0, 1.0));
+        vec3 photo = texture2D(uMap, clamp(p, 0.0, 1.0)).rgb * vec3(0.85, 0.72, 0.58);
+        float weave = 0.9 + 0.1 * (step(0.5, fract(vUv.x * 420.0)) * 0.5 + step(0.5, fract(vUv.y * 600.0)) * 0.5);
+        vec3 c = mix(cloth, photo, inside) * weave * vShade;
+        c *= 0.62 + 0.12 * uFlicker + 0.2 * vUv.y;
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+function steleText(chapter: Chapter, world: World, index: number) {
+  const W = 768;
+  const H = 1408;
+  return canvasTexture(W, H, (ctx) => {
+    const { serif } = fonts();
+    ctx.fillStyle = "#fff";
+    ctx.textAlign = "center";
+    const cx = W / 2;
+    let y = 170;
+    ctx.font = `500 30px ${serif}`;
+    ctx.letterSpacing = "8px";
+    ctx.fillText(kicker(chapter, world, index), cx, y);
+    y += 130;
+    ctx.font = `600 84px ${serif}`;
+    ctx.letterSpacing = "10px";
+    for (const l of wrap(ctx, chapter.title.toUpperCase(), W * 0.82)) {
+      ctx.fillText(l, cx, y);
+      y += 92;
+    }
+    ctx.letterSpacing = "6px";
+    ctx.font = `500 40px ${serif}`;
+    ctx.fillText(chapter.years.toUpperCase(), cx, y + 10);
+    y += 90;
+    ctx.fillRect(cx - 60, y, 120, 4);
+    y += 100;
+    ctx.letterSpacing = "1px";
+    ctx.font = `500 44px ${serif}`;
+    for (const l of wrap(ctx, chapter.body, W * 0.8)) {
+      ctx.fillText(l, cx, y);
+      y += 62;
+    }
+  });
+}
+
+function stoneMaterial(mask: Texture | null) {
+  return new ShaderMaterial({
+    uniforms: { uMask: { value: mask }, uReveal: { value: mask ? 0 : 1 }, uFlicker: flicker, uHasMask: { value: mask ? 1 : 0 } },
+    vertexShader: uvVertex,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMask;
+      uniform float uReveal;
+      uniform float uFlicker;
+      uniform float uHasMask;
+      varying vec2 vUv;
+      ${grainGlsl}
+      void main() {
+        vec3 stone = vec3(0.095, 0.058, 0.03) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
+        stone *= 0.6 + 0.4 * vUv.y + 0.08 * uFlicker;
+        if (uHasMask > 0.5) {
+          float m = texture2D(uMask, vUv).a;
+          // the fire is up and to the side: the cut's upper edge is in shadow, its lower edge catches the light
+          float up = texture2D(uMask, vUv + vec2(-0.0015, 0.0012)).a;
+          float cut = m * smoothstep(0.0, 0.05, uReveal * 1.15 - (1.0 - vUv.y) + noise(vUv * 40.0) * 0.04);
+          float edge = clamp(m - up, -1.0, 1.0);
+          stone *= 1.0 - cut * (0.72 + 0.2 * max(0.0, -edge));
+          stone += cut * max(0.0, edge) * vec3(0.12, 0.08, 0.04);
+        }
+        gl_FragColor = vec4(stone, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
+
+export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: World; chapter: Chapter; index: number; camera: Vector3 }) {
+  const into = useMemo(() => n.normal.clone().negate(), [n]);
+  const right = useMemo(() => rightOf(into), [into]);
+  const photo = useMemo(() => photoTexture(chapter, index), [chapter, index]);
+  const cloth = useMemo(() => bannerMaterial(photo), [photo]);
+  const geometry = useMemo(() => new PlaneGeometry(BANNER_W, BANNER_H, 12, 40), []);
+  const text = useMemo(() => steleText(chapter, world, index), [chapter, world, index]);
+  const face = useMemo(() => stoneMaterial(text), [text]);
+  const plain = useMemo(() => stoneMaterial(null), []);
+  useEffect(() => () => {
+    cloth.dispose();
+    face.dispose();
+    plain.dispose();
+    geometry.dispose();
+  }, [cloth, face, plain, geometry]);
+
+  const rodY = BASE + 0.55 + 3.5 - 0.45;
+  const bannerAt = useMemo(() => n.back.clone().addScaledVector(n.normal, 0.18).setY(rodY - BANNER_H / 2), [n, rodY]);
+  const bannerRot = useMemo(() => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, n.normal)), [right, n]);
+  const stele = useMemo(() => {
+    const at = n.face.clone().addScaledVector(right, 1.5).addScaledVector(n.normal, 1.3).setY(BASE);
+    const look = camera.clone().sub(at).setY(0).normalize();
+    const q = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(rightOf(look.clone().negate()), UP, look));
+    return { at, q };
+  }, [n, right, camera]);
+
+  const develop = useDevelop(index, 3.0);
+  useFrame(({ clock }) => {
+    cloth.uniforms.uTime.value = clock.elapsedTime + index * 3.3;
+    cloth.uniforms.uUnfurl.value = 0.04 + 0.96 * smooth(0, 0.6, develop.current);
+    const [w, h] = fit(aspectOf(photo), 0.76 * BANNER_W, 0.62 * BANNER_H);
+    (cloth.uniforms.uPhoto.value as Vector2).set(w / BANNER_W, h / BANNER_H);
+    face.uniforms.uReveal.value = smooth(0.3, 1, develop.current);
+  });
+
+  return (
+    <>
+      <group position={bannerAt} quaternion={bannerRot}>
+        <mesh geometry={geometry} material={cloth} renderOrder={2} />
+        <mesh position-y={BANNER_H / 2 + 0.04} rotation-z={Math.PI / 2} material={bronze}>
+          <cylinderGeometry args={[0.035, 0.035, BANNER_W + 0.5, 12]} />
+        </mesh>
+        {[-1, 1].map((sx) => (
+          <mesh key={sx} position={[sx * (BANNER_W / 2 + 0.27), BANNER_H / 2 + 0.04, 0]} material={bronze}>
+            <sphereGeometry args={[0.06, 12, 8]} />
+          </mesh>
+        ))}
+      </group>
+      <group position={stele.at} quaternion={stele.q} scale={0.85}>
+        <mesh position-y={0.2} material={plain}>
+          <boxGeometry args={[1.2, 0.4, 0.5]} />
+        </mesh>
+        <mesh position-y={0.4 + 0.95} material={plain}>
+          <boxGeometry args={[0.92, 1.9, 0.22]} />
+        </mesh>
+        <mesh position={[0, 0.4 + 0.95, 0.111]} material={face}>
+          <planeGeometry args={[0.92, 1.9]} />
+        </mesh>
+        <mesh position-y={0.4 + 1.9 + 0.08} material={plain}>
+          <boxGeometry args={[1.02, 0.16, 0.28]} />
+        </mesh>
+      </group>
+    </>
+  );
+}

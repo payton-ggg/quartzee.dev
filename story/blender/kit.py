@@ -1,9 +1,3 @@
-"""
-Shared pieces for the museum's Blender scenes: materials, mesh helpers,
-the scans, plinths and braziers, and the render settings.
-
-Importing it resets Blender to an empty scene.
-"""
 import math
 import os
 import sys
@@ -24,7 +18,6 @@ scene = bpy.context.scene
 def polar(r, a, z=0.0):
     return Vector((math.cos(a) * r, math.sin(a) * r, z))
 
-# ------------------------------------------------------------------ materials
 def img(path, non_color=False):
     im = bpy.data.images.load(path, check_existing=True)
     if non_color:
@@ -80,7 +73,6 @@ def statue_marble():
     n = m.node_tree.nodes
     l = m.node_tree.links
     b = n["Principled BSDF"]
-    # soft veining: warped noise into a colour ramp
     noise = n.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = 2.2
     noise.inputs["Detail"].default_value = 9
@@ -140,7 +132,6 @@ def dark_marble():
     ramp.color_ramp.elements[1].color = (0.016, 0.015, 0.016, 1)
     l.new(wave.outputs["Fac"], ramp.inputs["Fac"])
     l.new(ramp.outputs["Color"], b.inputs["Base Color"])
-    # faint unevenness in the polish
     rn = n.new("ShaderNodeTexNoise")
     rn.inputs["Scale"].default_value = 3
     rr = n.new("ShaderNodeMapRange")
@@ -222,7 +213,6 @@ M_FIRE = fire_material()
 M_EMBER = flat("embers", (0.05, 0.02, 0.01), rough=0.9, emit=(1.0, 0.25, 0.04), strength=6)
 M_BEYOND = flat("beyond", (0.02, 0.015, 0.01), emit=(1.0, 0.5, 0.22), strength=0.18)
 
-# ------------------------------------------------------------------ helpers
 def link(obj):
     scene.collection.objects.link(obj)
     return obj
@@ -279,7 +269,6 @@ def apply_all(ob):
         bpy.ops.object.modifier_apply(modifier=md.name)
 
 
-# ------------------------------------------------------------------ props
 def import_model(name, height, loc, yaw_deg=0.0, mat=None):
     bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, f"{name}.glb"))
     obs = [o for o in bpy.context.selected_objects if o.type == "MESH"]
@@ -319,7 +308,6 @@ FLAMES = []
 def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220, fire=None):
     x, y, z = loc
     s = scale
-    # tripod-ish stand: a lathe of a bronze column with a foot, and a wide bowl
     stand = [(0, 0), (0.26 * s, 0), (0.26 * s, 0.04 * s), (0.12 * s, 0.1 * s), (0.05 * s, 0.16 * s),
              (0.04 * s, 0.9 * s), (0.07 * s, 0.95 * s), (0.05 * s, 1.0 * s), (0, 1.0 * s)]
     lathe("brazier_stand", stand, M_BRONZE, segs=48, loc=loc)
@@ -327,7 +315,6 @@ def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220, fire=None):
             (0.45 * s, 1.27 * s), (0.4 * s, 1.26 * s), (0.34 * s, 1.16 * s), (0.0, 1.12 * s)]
     lathe("brazier_bowl", bowl, M_BRONZE, segs=48, loc=loc)
     lathe("embers", [(0.0, 1.2 * s), (0.36 * s, 1.2 * s)], M_EMBER, segs=32, loc=loc)
-    # flame: a cluster of wavering tongues (noise-displaced teardrops)
     import random
     rnd = random.Random(int(x * 100 + y * 10))
     for k in range(7):
@@ -357,7 +344,6 @@ def brazier(loc, scale=1.0, color=(1.0, 0.66, 0.42), energy=220, fire=None):
     lo.location = (x, y, z + 1.45 * s)
     link(lo)
     FLAMES.append(lo)
-
 
 
 def render(path, cam_pos, look, lens=24, samples=96, blend=None, res=(1280, 720)):

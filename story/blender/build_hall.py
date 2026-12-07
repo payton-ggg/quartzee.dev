@@ -1,10 +1,3 @@
-"""
-The rotunda of the philosophers (Act I), lit by fire and the moon at night.
-
-Run:  python3 build_hall.py [shot] [samples]
-Writes render_<shot>.png and hall.blend next to this file. bake_hall.py runs
-this with shot "build" to get the scene without rendering it.
-"""
 import math
 import os
 import sys
@@ -15,7 +8,6 @@ import bmesh  # noqa: E402
 import bpy  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
-# ------------------------------------------------------------------ sizes (m)
 R = 8.0            # inner radius of the drum
 WALL = 1.8         # wall thickness
 H = 7.2            # height of the drum wall
@@ -32,9 +24,7 @@ def angle_of(i):
     return math.pi / 2 + i * 2 * math.pi / NICHES  # niche 0 at +Y
 
 
-# ------------------------------------------------------------------ the drum
 def build_drum():
-    # wall ring with a base moulding, as one lathe (inner face at R)
     prof = [(R + WALL, 0), (R + 0.0, 0), (R - 0.12, 0.0), (R - 0.12, 0.35), (R - 0.05, 0.42),
             (R, 0.5), (R, H), (R + WALL, H)]
     wall = lathe("drum", prof + [prof[0]], M_WALL, segs=160, smooth=False)
@@ -87,7 +77,6 @@ def build_drum():
     return wall
 
 def build_entablature():
-    # architrave, frieze, cornice: a profile spun around the hall
     z0 = H
     prof = [
         (R + 0.2, z0), (R - 0.1, z0), (R - 0.1, z0 + 0.22), (R - 0.14, z0 + 0.25), (R - 0.14, z0 + 0.42),
@@ -147,7 +136,6 @@ def build_dome():
 
 def build_floor():
     lathe("floor", [(0, 0), (R + 0.2, 0)], M_FLOOR, segs=128, smooth=False)
-    # a band of grey marble squares with porphyry discs, framed by brass rings
     lathe("inlay_ring", [(4.6, 0.003), (3.8, 0.003)], M_INLAY, segs=160, smooth=False)
     for r in (3.78, 4.62, 1.32):
         lathe("brass_ring", [(r + 0.02, 0.004), (r - 0.02, 0.004)], M_BRASS, segs=160, smooth=False)
@@ -159,19 +147,16 @@ def build_floor():
         lathe("disc_rim", [(0.3, 0.0045), (0.27, 0.0045)], M_BRASS, segs=48, smooth=False, loc=(p.x, p.y, 0))
     lathe("inlay_disc", [(1.3, 0.003), (0.0, 0.003)], M_PORPHYRY, segs=128, smooth=False)
 
-# ------------------------------------------------------------------ assemble
 build_floor()
 build_drum()
 build_entablature()
 build_dome()
 
-# columns between the niches, standing just off the wall
 col_h = H - 0.05
 for i in range(NICHES):
     a = angle_of(i) + math.pi / NICHES
     import_model("column", col_h, polar(R - 0.55, a), mat=M_COLUMN)
 
-# philosophers in the niches, on plinths; the other statues fill the rest
 # the busts were scanned looking off to one side: turn them to face the room
 FACE_FIX = {}
 who = {1: ("thalia", 2.2, 0.6), 2: ("socrates", 0.95, 1.55), 3: ("discobolus", 2.1, 0.6),
@@ -244,7 +229,6 @@ for a in (math.radians(140), math.radians(40)):
     b = polar(2.1, a)
     brazier((b.x, b.y, 0), 1.0)
 
-# beyond the doorway: a short passage with the warm glow of the next hall far off
 a = angle_of(DOOR)
 rot = a - math.pi / 2
 far = R + WALL + 7.0
@@ -256,7 +240,6 @@ for side in (-1, 1):
     w.rotation_euler = (0, 0, rot)
 ceil = box("passage_ceiling", (4.0, far - R - WALL + 0.4, 0.4), polar((R + WALL + far) / 2, a, 6.3), M_WALL)
 ceil.rotation_euler = (0, 0, rot)
-# the next hall, glimpsed: a statue at the far end, standing against a warm glow
 import_model("discobolus", 2.0, polar(far - 1.6, a), math.degrees(a) - 90)
 glow = box("beyond", (3.6, 0.2, 6.5), polar(far, a, 3.25), M_BEYOND)
 glow.rotation_euler = (0, 0, rot)
@@ -280,7 +263,6 @@ world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.006, 0.01
 world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
 scene.world = world
 
-# a little haze so the fire and the moon beam have air to glow in
 bm = bmesh.new()
 bmesh.ops.create_cube(bm, size=1.0)
 bmesh.ops.scale(bm, vec=(2 * R + 4, 2 * R + 4, DOME_Z + R + 1), verts=bm.verts)
@@ -321,11 +303,8 @@ BEAM.location = (0, 0, top_z)
 BEAM.rotation_euler = (math.radians(5), 0, 0)
 
 if SHOT != "build":
-    # ------------------------------------------------------------------ cameras
     SHOTS = {
-        # from the doorway's opposite side, across Plato to the arch
         "wide": dict(pos=(0.0, -6.6, 1.65), look=(0.0, 4.0, 2.4), lens=22),
-        # level and square on to Socrates
         "socrates": dict(pos=None, look=None, lens=50),
         "up": dict(pos=(0.0, -1.5, 1.6), look=(0.0, 0.6, 14.0), lens=16),
     }
@@ -354,7 +333,6 @@ if SHOT != "build":
 
     camera(SHOT)
 
-    # ------------------------------------------------------------------ render
     scene.render.engine = "CYCLES"
     cy = scene.cycles
     cy.device = "CPU"

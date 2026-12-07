@@ -25,11 +25,10 @@ import { statueMarble, withRim } from "./marble";
 import { printTexture } from "./photo";
 
 const { radius: RT, columnsPerStorey: N, storeyHeight: SH, bottom: Y0, storeys: K, twist } = TUNNEL;
-const BAND = 0.55; // entablature on top of each storey
+const BAND = 0.55;
 const COL_H = SH - BAND;
 const COL_R = 0.3;
 const PHOTO_W = 1.75;
-/** Photos lean down towards the camera coming up from below, radians */
 const PHOTO_TILT = 0.85;
 const PHOTO_H = PHOTO_W / 0.8;
 
@@ -70,10 +69,6 @@ const u = new Vector3();
 const x = new Vector3();
 const basis = new Matrix4();
 
-/**
- * Where element `id` is, given how far its storey has built
- * itself (`grow`, 0..1) and how far the tunnel has burst apart (`e`).
- */
 function place(id: number, base: Vector3, yaw: number, grow: number, e: number, target: Matrix4, tilt = 0) {
   out.set(base.x, 0, base.z).normalize();
   pos.copy(base).addScaledVector(out, e * (14 + rand(id, 1) * 22));
@@ -151,8 +146,6 @@ export function Tunnel() {
       colSlots.forEach((slot, i) => c.setMatrixAt(i, place(i, slot.base, slot.yaw, growth(slot.k, build), e, m4)));
       c.instanceMatrix.needsUpdate = true;
     }
-    // One band on top of each storey, plus one at the very bottom that the
-    // first columns stand on (index 0).
     for (let k = -1; k < K; k++) {
       const grow = k < 0 ? growth(0, build) : growth(k, build);
       const b = new Vector3(0, k < 0 ? Y0 - BAND : Y0 + k * SH + COL_H * grow, 0);
@@ -253,7 +246,6 @@ function LightAtTheEnd() {
     const s = useStory.getState().s;
     const td = tunnelDark(s);
     shafts.uniforms.uAmount.value = td;
-    // the blaze gives way to the firelit hall above, seen through the well
     disc.opacity = td * (1 - inEnfilade(s));
     disc.visible = disc.opacity > 0.002;
   });

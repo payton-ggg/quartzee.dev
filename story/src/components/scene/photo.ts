@@ -7,7 +7,6 @@ export function photoTexture(chapter: Chapter, index: number): Texture {
   return printTexture(chapter.id, index, chapter.photo);
 }
 
-/** A photo by path, or a numbered placeholder print; cached by key. */
 export function printTexture(key: string, index: number, src?: string, label = "P H O T O"): Texture {
   const hit = cache.get(key);
   if (hit) return hit;
@@ -62,7 +61,6 @@ function makePrint(index: number, src: string | undefined, label: string): Textu
   return tex;
 }
 
-/** A dark standing figure in the print, so a placeholder already casts a shadow with a shape. */
 function figure(ctx: CanvasRenderingContext2D, w: number, h: number, index: number) {
   const x = w * (0.36 + (index % 3) * 0.12);
   const top = h * 0.24;

@@ -19,5 +19,4 @@ export const SITE = {
   keywords: [...STORY.site.keywords, ...WORLDS.map((w) => w.name)],
 };
 
-/** "https://platon.best" → "platon.best" */
 export const hostOf = (url: string) => new URL(url).host;

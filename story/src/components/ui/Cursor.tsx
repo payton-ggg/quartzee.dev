@@ -5,7 +5,6 @@ import { useStory } from "@/lib/store";
 
 const LINKS = "a, button, [role='button'], label";
 
-/** A dot that follows the pointer and a ring that trails it, opening over links. Mouse and trackpad only. */
 export function Cursor() {
   const dot = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);

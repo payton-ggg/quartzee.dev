@@ -7,10 +7,8 @@ import { useStory } from "@/lib/store";
 import { PLATO_FULL_HEIGHT, TEMPLE } from "@/lib/temple";
 import { useShardScan } from "./Statues";
 
-/** How far ahead of the camera he floats, in world units. */
 const AHEAD = 3.4;
 
-/** His middle when he stands on the pedestal (he turns about his middle, not his feet). */
 const standCentre = new Vector3(0, TEMPLE.pedestalHeight + PLATO_FULL_HEIGHT / 2, 0);
 const standQuat = new Quaternion();
 const flyCentre = new Vector3();

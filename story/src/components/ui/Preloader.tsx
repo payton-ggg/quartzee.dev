@@ -3,18 +3,14 @@
 import { useEffect, useRef } from "react";
 import { useStory } from "@/lib/store";
 
-/** Particles per pixel of lettering sampled, and the cap. */
 const DENSITY = 0.16;
 const MAX_DUST = 4000;
 
 interface Mote {
-  /** where it drifts as dust */
   x0: number;
   y0: number;
-  /** its place in a letter */
   x1: number;
   y1: number;
-  /** when it starts to settle, 0..1 of the load */
   at: number;
   size: number;
   seed: number;
@@ -22,12 +18,6 @@ interface Mote {
 
 const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3));
 
-/**
- * The intro while the models load: marble dust drifts on a dark ground and
- * gathers, as the load goes on, into the name, exactly where the intro title
- * sits. Once everything is in, the ground lifts off the temple, the dust
- * blows away and the real title rises in its place.
- */
 export function Preloader() {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -41,8 +31,8 @@ export function Preloader() {
     const dpr = Math.min(devicePixelRatio || 1, 2);
     let motes: Mote[] = [];
     let raf = 0;
-    let shown = 0; // the number on screen, 0..1
-    let done = 0; // performance.now() when the load finished
+    let shown = 0;
+    let done = 0;
     let gone = false;
     const start = performance.now();
 
@@ -83,7 +73,6 @@ export function Preloader() {
           y0: Math.random() * h,
           x1: x1 + (Math.random() - 0.5) * 1.5,
           y1: y1 + (Math.random() - 0.5) * 1.5,
-          // left to right, with some scatter, so the word reads as it forms
           at: (x1 / w) * 0.55 + Math.random() * 0.3,
           size: 0.6 + Math.random() * 1.1,
           seed: Math.random() * 100,
@@ -101,7 +90,6 @@ export function Preloader() {
     const frame = (now: number) => {
       const st = useStory.getState();
       const t = (now - start) / 1000;
-      // Until the scene reports in, creep forward so the page never looks stuck.
       const target = st.loaded ? 1 : Math.max(st.loadProgress * 0.94, Math.min(0.18, t * 0.06));
       shown += (target - shown) * (st.loaded ? 0.09 : 0.04);
       if (st.loaded && shown > 0.995) shown = 1;

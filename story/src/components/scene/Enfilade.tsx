@@ -2,7 +2,7 @@ import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { type Group, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type ShaderMaterial } from "three";
-import { BASE, DOORS, ENFILADE, EXIT, HALL_FIRE_COLOURS, HALL_FIRES, WELL } from "@/lib/enfilade";
+import { BASE, CANDLES, DOORS, ENFILADE, EXIT, HALL_FIRE_COLOURS, HALL_FIRES, WELL } from "@/lib/enfilade";
 import { doorsOpen, inEnfilade } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import {
@@ -13,14 +13,11 @@ import {
   bakedMaterial,
   brazierAt,
   bronze,
+  gold,
   embersMaterial,
   prepare,
 } from "./baked";
 
-/*
- * The four halls and the doors out (see lib/enfilade). Baked like the
- * rotunda; live on top: the flames and coals, the metal, and the doors.
- */
 const url = (name: string, ext: string) => `/halls/${name}.${ext}`;
 const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
 const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl)];
@@ -35,8 +32,6 @@ const GROUPS = {
 type Name = keyof typeof GROUPS;
 const NAMES = Object.keys(GROUPS) as Name[];
 const SCALE = { range: ENFILADE.range, vrange: ENFILADE.vrange, fires: HALL_FIRES };
-
-const gold = new MeshStandardMaterial({ color: "#b8893a", metalness: 0.9, roughness: 0.28 });
 
 function Baked({ name, material }: { name: Name; material: ShaderMaterial }) {
   const { scene } = useGLTF(url(name, "glb"));
@@ -115,12 +110,10 @@ export function Enfilade() {
       <Plain name="braziers" material={bronze} />
       <Plain name="metal" material={gold} />
       <Doors />
-      {/* the underside of the first hall's floor, seen from the colonnade: dark, round the well */}
       <mesh position-y={-0.05} rotation-x={Math.PI / 2}>
         <ringGeometry args={[WELL.radius, 40, 64]} />
         <meshBasicMaterial color="#020202" />
       </mesh>
-      {/* the dawn beyond the doors */}
       <mesh position={[0, 6, EXIT.z - 6]}>
         <planeGeometry args={[40, 24]} />
         <meshBasicMaterial color={[2.2, 1.9, 1.5]} toneMapped={false} fog={false} />
@@ -138,6 +131,9 @@ export function Enfilade() {
           seed={i * 1.37 + 0.5}
           cold={HALL_FIRE_COLOURS[i][2] > HALL_FIRE_COLOURS[i][0] ? 1 : 0}
         />
+      ))}
+      {CANDLES.map((p, i) => (
+        <Flame key={`c${i}`} at={p.clone().setY(p.y - 0.085)} size={0.075} seed={i * 2.11 + 9} />
       ))}
     </group>
   );

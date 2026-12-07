@@ -1,5 +1,3 @@
-// The flat-shaded export gives every triangle its own vertices: share them
-// again (same position and same light/stone), with smooth normals.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 const [src, dst] = process.argv.slice(2);

@@ -6,7 +6,6 @@ import { useStory } from "@/lib/store";
 
 const DIST = 0.4;
 
-/** A white-out in front of the camera (see flash()), slightly warm like sunlight. */
 export function Flash() {
   const mesh = useRef<Mesh>(null);
   const mat = useMemo(

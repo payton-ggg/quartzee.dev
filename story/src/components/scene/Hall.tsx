@@ -33,11 +33,6 @@ import {
   prepare,
 } from "./baked";
 
-/*
- * The rotunda, built and lit in Blender and baked (see blender/README.md): no
- * live lights for the walls and statues. Live on top: Plato, the flames, the
- * flicker, the moon beam and the floor's reflections.
- */
 const url = (name: string, ext: string) => `/hall/${name}.${ext}`;
 
 /** Baked light is stored at 1/range so highlights survive 8 bits. */
@@ -75,10 +70,6 @@ function Baked({ name, material }: { name: Group_; material: ShaderMaterial }) {
   return <mesh geometry={geometry} material={material} matrixAutoUpdate={false} />;
 }
 
-/**
- * The polished floor: its baked colour plus a live mirror image of the hall,
- * stronger at grazing angles (Fresnel), as on wet-looking polished marble.
- */
 function Floor({ map }: { map: Texture }) {
   const { scene } = useGLTF(url("floor", "glb"));
   const reflector = useMemo(() => {
@@ -238,7 +229,6 @@ export function Hall() {
     if (fireA.current) fireA.current.intensity = f(0) * on;
     if (fireB.current) fireB.current.intensity = f(3) * on;
     if (moon.current) moon.current.intensity = 2.2 * on;
-    // the warm glow of the lit hall all around (the baked walls don't light him)
     if (fill.current) fill.current.intensity = 1.1 * flick * on;
   });
 

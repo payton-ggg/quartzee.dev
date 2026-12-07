@@ -1,4 +1,3 @@
-/** Attribution for the 3D scans in /public/models and /public/hall (required by CC BY). */
 export const MODEL_CREDITS = [
   { title: "Plato / Platon", author: "rjordanb2026", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0" },
   { title: "Sophocles (the flying Plato)", author: "Silas Merlin", license: "CC BY 4.0", url: "https://sketchfab.com/3d-models/sophocles-7b83896720aa403fbfbb902f138624f7" },

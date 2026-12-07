@@ -6,7 +6,6 @@ import { useStory } from "@/lib/store";
 
 const DIST = 0.4;
 
-/** The dawn through the open doors, filling the screen as the camera walks out into it. */
 export function Dawn() {
   const mesh = useRef<Mesh>(null);
   const mat = useMemo(

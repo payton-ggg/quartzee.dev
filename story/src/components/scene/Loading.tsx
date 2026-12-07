@@ -11,11 +11,6 @@ export function LoadProgress() {
   return null;
 }
 
-/**
- * Mounts with the rest of the suspended scene, so only once every model is in.
- * It compiles the shaders up front, lets a few frames draw, then tells the
- * preloader the scene is ready: the first look at the temple doesn't stutter.
- */
 export function Ready() {
   const { gl, scene, camera } = useThree();
   const frames = useRef(0);

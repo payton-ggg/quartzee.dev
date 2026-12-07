@@ -1,20 +1,3 @@
-"""
-The enfilade above the colonnade: four halls, one for each part of life,
-and the doors out into the dawn.
-
-The camera rises out of the colonnade through a well in the floor of the
-first hall, then walks on through arches: Sport (a long gallery of columns,
-orange fire), School (a low vaulted library, candlelight), Code (tall and
-narrow, cold light from high windows), Business (a domed rotunda, gold).
-Each chapter is an arched niche with a fire beside it: the site shows the
-photo there, first as a shadow on the niche's back wall.
-
-Blender axes: +Y is the way the camera walks (the site's -z), +Z up, the
-well's centre at the origin, the floor at z = 0.
-
-Run:  python3 build_halls.py [shot] [samples]   (shot: sport, school, code,
-business, niche, all, or build)
-"""
 import math
 import os
 import sys
@@ -23,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *  # noqa: E402,F403
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 BUILD = SHOT == "build"   # the scene for the bake: doors shut, no dawn light
 T = 1.2            # wall thickness
@@ -43,7 +26,7 @@ M_SCROLL = flat("scroll", (0.62, 0.52, 0.36), rough=0.8)
 M_DAWN = flat("dawn", (0, 0, 0), emit=(1.0, 0.86, 0.68), strength=9.0)
 
 # The halls, one after another along +Y: name, length, width, height
-PLAN = [("sport", 30.0, 10.0, 8.0), ("school", 16.0, 9.0, 5.6), ("code", 16.0, 6.5, 14.0)]
+PLAN = [("sport", 30.0, 10.0, 8.0), ("school", 16.0, 16.0, 9.0), ("code", 16.0, 6.5, 14.0)]
 BIZ_R, BIZ_H = 7.0, 6.6   # the round hall: radius, height of its drum
 
 HALLS = {}
@@ -108,7 +91,7 @@ def side_walls(name, h):
     walls = []
     for side in (-1, 1):
         x = side * (d["w"] / 2 + T / 2)
-        walls.append(box(f"{name}_wall", (T, length + 2 * T, h), (x, (d["y0"] + d["y1"]) / 2, h / 2), M_WALL))
+        walls.append(box(f"{name}_wall", (T, length + 2 * T - 0.04, h), (x, (d["y0"] + d["y1"]) / 2, h / 2), M_WALL))
     return walls
 
 
@@ -140,20 +123,17 @@ def cornice(name, z):
             M_COLUMN, bevel=0.03)
 
 
-# ------------------------------------------------------------------ Sport: a long gallery of columns
 def build_sport():
     d = HALLS["sport"]
     fl = floor("sport")
     hole = lathe("well_cut", [(0, -1), (WELL, -1), (WELL, 1), (0, 1)], M_WALL, segs=64, smooth=False)
     boolean(fl, hole)
-    # the well's lip: a low marble kerb with a bronze rail
     lathe("well_kerb", [(WELL, -0.4), (WELL, 0.45), (WELL + 0.35, 0.45), (WELL + 0.35, 0)], M_INLAY, segs=96,
           smooth=False)
     lathe("well_rail", [(WELL + 0.15, 0.45), (WELL + 0.15, 0.95), (WELL + 0.2, 0.95), (WELL + 0.2, 0.45)],
           M_BRONZE, segs=96, smooth=False)
     walls = side_walls("sport", d["h"])
     box("sport_back", (d["w"] + 2 * T, T, d["h"]), (0, d["y0"] - T / 2, d["h"] / 2), M_WALL)
-    # columns down both sides, standing off the walls; the niches between them
     step = 3.75
     n = int((d["y1"] - d["y0"] - 2) / step)
     for side in (-1, 1):
@@ -165,19 +145,16 @@ def build_sport():
         cut_niche(walls[(side + 1) // 2], side, x_face, yy)
         niche_fire(side, x_face, yy, ORANGE)
         CHAPTERS.append(("sport", side, yy))
-    # more fire down the gallery, between the columns
     for side, yy in ((1, d["y0"] + 1.5 + 1.5 * step), (-1, d["y0"] + 1.5 + 4.5 * step), (1, d["y0"] + 1.5 + 3 * step),
                      (-1, d["y0"] + 1.5 + 0.5 * step)):
         brazier((side * (d["w"] / 2 - 2.1), yy, 0), 0.8, ORANGE, 200)
         FIRE_COLOURS.append(ORANGE)
-    # the athlete, at the end of the gallery by the arch
     top = plinth((-3.0, d["y1"] - 2.2, 0), 1.0, 0.7)
     import_model("discobolus", 2.2, (-3.0, d["y1"] - 2.2, top), 160)
     top = plinth((3.0, d["y1"] - 2.2, 0), 1.0, 0.7)
     import_model("discobolus", 2.2, (3.0, d["y1"] - 2.2, top), -160)
-    # flat coffered ceiling: deep beams across and along
     cz = d["h"]
-    box("sport_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T, 0.6), (0, (d["y0"] + d["y1"]) / 2, cz + 0.3),
+    box("sport_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T - 0.04, 0.6), (0, (d["y0"] + d["y1"]) / 2, cz + 0.3),
         M_PLASTER)
     for k in range(n + 2):
         yy = d["y0"] + 1.5 + (k - 0.5) * step
@@ -190,111 +167,208 @@ def build_sport():
     return walls
 
 
-# ------------------------------------------------------------------ School: a low vaulted library
-def vault(name, spring, rise, mat, y0=None, y1=None, thick=0.5):
-    """A segmental barrel vault over a hall (or a slice of it), springing from both walls."""
-    d = dict(HALLS[name])
-    if y0 is not None:
-        d["y0"], d["y1"] = y0 + 0.05, y1 - 0.05
-    half = d["w"] / 2
-    rad = (half * half + rise * rise) / (2 * rise)
-    cz = spring + rise - rad
-    a0 = math.asin(half / rad)
+TIERS = 6
+TIER_R0, TIER_D, TIER_H = 3.4, 0.75, 0.42   # innermost radius, depth and rise of a step
+AISLE = DOOR_W / 2                         # half-width of the way out through the steps
+BOOK_TILT = math.radians(35)
+PAGE_W, PAGE_H = 0.7, 1.0
+M_PAGE = flat("page", (0.8, 0.72, 0.56), rough=0.85)
+M_LEATHER = flat("leather", (0.16, 0.05, 0.03), rough=0.55)
+M_WAX = flat("wax", (0.85, 0.78, 0.62), rough=0.6)
+
+
+def quad(bm, pts, want):
+    """A face through four points, turned to face `want`."""
+    f = bm.faces.new([bm.verts.new(p) for p in pts])
+    f.normal_update()
+    if f.normal.dot(Vector(want)) < 0:
+        f.normal_flip()
+    return f
+
+
+def tier(k, ys, yc):
+    """One step of the horseshoe: straight along both sides from the entry, round the far end,
+    parted in the middle at the back for the aisle."""
+    a, b = TIER_R0 + k * TIER_D, TIER_R0 + (k + 1) * TIER_D
+    if k == TIERS - 1:
+        b += 0.6   # the top step runs into the walls
+    z0, z1 = k * TIER_H, (k + 1) * TIER_H
     bm = bmesh.new()
-    rows = []
-    for j in range(2):
-        yy = d["y0"] - 0.05 + j * (d["y1"] - d["y0"] + 0.1)
-        row = []
-        for k in range(33):
-            a = -a0 + 2 * a0 * k / 32
-            row.append(bm.verts.new((rad * math.sin(a) * 1.0, yy, cz + rad * math.cos(a))))
-        rows.append(row)
-    for k in range(32):
-        bm.faces.new((rows[0][k], rows[0][k + 1], rows[1][k + 1], rows[1][k]))
+    n_arc = 28
+
+    def ring(r):
+        """The step's edge at radius r, from the entry round to the aisle, on one side (left)."""
+        pts = [(-r, ys), (-r, yc)]
+        edge = math.acos(-AISLE / r)
+        for j in range(1, n_arc + 1):
+            t = math.pi + (edge - math.pi) * j / n_arc
+            pts.append((r * math.cos(t), yc + r * math.sin(t)))
+        return pts
+
+    for side in (-1, 1):
+        inner, outer = ring(a), ring(b)
+        if side == 1:
+            inner = [(-x, y) for x, y in inner]
+            outer = [(-x, y) for x, y in outer]
+        for j in range(len(inner) - 1):
+            p0, p1, q0, q1 = inner[j], inner[j + 1], outer[j], outer[j + 1]
+            quad(bm, [(*p0, z1), (*p1, z1), (*q1, z1), (*q0, z1)], (0, 0, 1))
+            mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+            to_c = (-mid[0], yc - mid[1] if mid[1] > yc else 0, 0)
+            quad(bm, [(*p0, z0), (*p1, z0), (*p1, z1), (*p0, z1)], to_c)
+        # the end at the entry, and the cut side along the aisle
+        quad(bm, [(*inner[0], 0), (*outer[0], 0), (*outer[0], z1), (*inner[0], z1)], (0, -1, 0))
+        quad(bm, [(*inner[-1], 0), (*outer[-1], 0), (*outer[-1], z1), (*inner[-1], z1)], (-side, 0, 0))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    return mesh_obj("tier", bm, M_COLUMN)
+
+
+def arc_wall(name, cy, r_in, r_out, h, mat):
+    """A half-round wall (the far half of a circle about (0, cy)), as a closed solid."""
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in ((r_in, 0, 0), (r_out, 0, 0), (r_out, 0, h), (r_in, 0, h))]
+    f = bm.faces.new(vs)
+    bmesh.ops.spin(bm, geom=[f] + vs + list(f.edges), cent=(0, 0, 0), axis=(0, 0, 1), angle=math.pi, steps=64,
+                   use_duplicate=False)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = mesh_obj(f"{name}_vault", bm, mat, smooth=True)
-    sol = ob.modifiers.new("solid", "SOLIDIFY")
-    sol.thickness = thick
-    sol.offset = 1
+    ob = mesh_obj(name, bm, mat)
+    ob.location = (0, cy, 0)
     return ob
 
 
-def shelves(x_face, side, y0, y1, top):
-    """Shelves of scrolls against a wall: a dark wooden case, scrolls laid in rows."""
-    import random
-    rnd = random.Random(int(y0 * 10 + side))
-    depth = 0.45
-    x = x_face - side * depth / 2
-    box("case", (depth, y1 - y0, 0.06), (x, (y0 + y1) / 2, top), M_WOOD)
-    rows = 5
-    for r in range(rows + 1):
-        z = 0.3 + r * (top - 0.3) / rows
-        box("shelf", (depth, y1 - y0, 0.05), (x, (y0 + y1) / 2, z), M_WOOD)
-        if r == rows:
-            break
-        yy = y0 + 0.12
-        while yy < y1 - 0.12:
-            if rnd.random() < 0.85:
-                rr = rnd.uniform(0.035, 0.055)
-                bm = bmesh.new()
-                bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=rr, radius2=rr, depth=depth * 0.9)
-                ob = mesh_obj("scroll", bm, M_SCROLL)
-                ob.rotation_euler = (0, math.pi / 2, rnd.uniform(-0.08, 0.08))
-                ob.location = (x, yy, z + 0.025 + rr)
-            yy += rnd.uniform(0.1, 0.13)
-    for yy in (y0, y1):
-        box("upright", (depth, 0.06, top), (x, yy, top / 2), M_WOOD)
+def lectern(x, y, yaw):
+    """A marble lectern with a great open book on it, turned to the reader (who stands at yaw's -Y)."""
+    rot = Matrix.Rotation(yaw, 4, "Z")
+    at = Matrix.Translation((x, y, 0)) @ rot
+    parts = []
+    parts.append(lathe("lectern", [(0, 0), (0.42, 0), (0.42, 0.12), (0.3, 0.2), (0.16, 0.3), (0.13, 0.95),
+                                   (0.2, 1.02), (0.0, 1.02)], M_INLAY, segs=48))
+    desk_c = Vector((0, 0.05, 1.2))
+    tilt = Matrix.Translation(desk_c) @ Matrix.Rotation(BOOK_TILT, 4, "X")
+    for name, size, z, mat in (("desk", (1.62, 1.18, 0.08), -0.04, M_INLAY),
+                               ("book_cover", (2 * PAGE_W + 0.14, PAGE_H + 0.1, 0.03), 0.015, M_LEATHER)):
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+        bmesh.ops.translate(bm, vec=(0, 0, z), verts=bm.verts)
+        parts.append(mesh_obj(name, bm, mat))
+        parts[-1].matrix_world = tilt
+    for side in (-1, 1):
+        bm = bmesh.new()
+        n = 10
+        top, bot = [], []
+        for i in range(n + 1):
+            u = i / n
+            xx = side * (0.02 + u * PAGE_W)
+            zz = 0.03 + 0.035 * math.sin(math.pi * (0.15 + 0.85 * u)) * (1 - u * 0.6)
+            top.append((xx, zz))
+            bot.append((xx, 0.03))
+        for i in range(n):
+            quad(bm, [(top[i][0], -PAGE_H / 2, top[i][1]), (top[i + 1][0], -PAGE_H / 2, top[i + 1][1]),
+                      (top[i + 1][0], PAGE_H / 2, top[i + 1][1]), (top[i][0], PAGE_H / 2, top[i][1])], (0, 0, 1))
+            for yy, want in ((-PAGE_H / 2, (0, -1, 0)), (PAGE_H / 2, (0, 1, 0))):
+                quad(bm, [(top[i][0], yy, bot[i][1]), (top[i + 1][0], yy, bot[i + 1][1]),
+                          (top[i + 1][0], yy, top[i + 1][1]), (top[i][0], yy, top[i][1])], want)
+        quad(bm, [(top[n][0], -PAGE_H / 2, 0.03), (top[n][0], PAGE_H / 2, 0.03),
+                  (top[n][0], PAGE_H / 2, top[n][1]), (top[n][0], -PAGE_H / 2, top[n][1])], (side, 0, 0))
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+        parts.append(mesh_obj("page", bm, M_PAGE, smooth=True))
+        parts[-1].matrix_world = tilt
+    for ob in parts:
+        ob.matrix_world = at @ ob.matrix_world
+    cx, cy, _ = at @ Vector((-1.05, -0.2, 0))
+    lathe("brazier_candle", [(0, 0), (0.16, 0), (0.16, 0.03), (0.05, 0.08), (0.025, 0.12), (0.025, 1.3),
+                             (0.09, 1.34), (0.0, 1.36)], M_BRONZE, segs=24, loc=(cx, cy, 0))
+    lathe("candle", [(0, 1.36), (0.04, 1.36), (0.04, 1.58), (0, 1.58)], M_WAX, segs=16, loc=(cx, cy, 0))
+    lamp = bpy.data.lights.new("candle", "POINT")
+    lamp.color = CANDLE
+    lamp.energy = 22
+    lamp.shadow_soft_size = 0.03
+    lo = link(bpy.data.objects.new("candle", lamp))
+    lo.location = (cx, cy, 1.66)
+    FLAMES.append(lo)
+    # where the site lays the photo (left page) and the text (right page)
+    page = at @ tilt
+    return {
+        "centre": page @ Vector((0, 0, 0.075)),
+        "right": (page.to_3x3() @ Vector((1, 0, 0))).normalized(),
+        "up": (page.to_3x3() @ Vector((0, 1, 0))).normalized(),
+        "normal": (page.to_3x3() @ Vector((0, 0, 1))).normalized(),
+        "reader": (rot.to_3x3() @ Vector((0, -1, 0))).normalized(),
+    }
 
 
 def build_school():
     d = HALLS["school"]
+    yc = d["y0"] + 6.5                 # the centre of the orchestra
+    ys = d["y0"] + 1.2                 # where the steps begin, just in from the door
     floor("school", M_INLAY)
-    spring = 3.7
-    walls = side_walls("school", spring + 0.2)
-    vault("school", spring, d["h"] - spring, M_PLASTER)
-    for k in range(1, 4):
-        yy = d["y0"] + k * (d["y1"] - d["y0"]) / 4
-        rib = vault("school", spring - 0.18, d["h"] - spring, M_COLUMN, yy - 0.25, yy + 0.25, thick=0.2)
-        rib.name = "rib"
-    niches = [(-1, d["y0"] + 5.0), (1, d["y0"] + 11.0)]
-    for side, yy in niches:
-        x_face = side * d["w"] / 2
-        cut_niche(walls[(side + 1) // 2], side, x_face, yy)
-        niche_fire(side, x_face, yy, CANDLE, energy=150)
-        CHAPTERS.append(("school", side, yy))
-        # shelves either side of the niche, the length of the wall
-        shelves(x_face, side, d["y0"] + 0.4, yy - NICHE_W / 2 - 0.4, 3.2)
-        shelves(x_face, side, yy + NICHE_W / 2 + 0.4, d["y1"] - 0.4, 3.2)
-    # candles: small warm lights along the shelves, and a long table down the middle
-    box("table", (1.4, 7.0, 0.08), (0, (d["y0"] + d["y1"]) / 2, 0.82), M_WOOD)
-    for yy in ((d["y0"] + d["y1"]) / 2 - 3.2, (d["y0"] + d["y1"]) / 2 + 3.2):
-        for xx in (-0.55, 0.55):
-            box("table_leg", (0.1, 0.1, 0.8), (xx, yy, 0.4), M_WOOD)
-    for k in range(5):
-        yy = d["y0"] + 4.0 + k * 2.0
-        lathe("candle", [(0, 0.86), (0.035, 0.86), (0.035, 1.08), (0, 1.08)], M_SCROLL, segs=12,
-              loc=(0.3 * (1 if k % 2 else -1), yy, 0))
-        lamp = bpy.data.lights.new("candle", "POINT")
-        lamp.color = CANDLE
-        lamp.energy = 14
-        lamp.shadow_soft_size = 0.02
-        lo = link(bpy.data.objects.new("candle", lamp))
-        lo.location = (0.3 * (1 if k % 2 else -1), yy, 1.15)
-        FLAMES.append(lo)
-    # the student, by the way out, turned to the reader coming in
-    x = -(d["w"] / 2 - 1.3)
-    top = plinth((x, d["y1"] - 1.8, 0), 0.7, 1.4)
-    import_model("aristotle", 0.95, (x, d["y1"] - 1.8, top), 225)
+    lathe("school_disc", [(2.6, 0.004), (0.0, 0.004)], M_PORPHYRY, segs=96, smooth=False, loc=(0, yc, 0))
+    lathe("school_ring", [(2.75, 0.0045), (2.6, 0.0045)], M_GOLD, segs=96, smooth=False, loc=(0, yc, 0))
+    walls = side_walls("school", d["h"])
+    for k in range(TIERS):
+        tier(k, ys, yc)
+    top = TIERS * TIER_H
+    back = arc_wall("school_exedra", yc, d["w"] / 2, d["w"] / 2 + T, d["h"], M_WALL)
+    cut_arch(back, yc + d["w"] / 2 + T / 2)
+    for side in (-1, 1):
+        box("passage", (T, d["y1"] - yc - d["w"] / 2, DOOR_H + 0.6),
+            (side * (DOOR_W / 2 + T / 2), (yc + d["w"] / 2 + d["y1"]) / 2, (DOOR_H + 0.6) / 2), M_WALL)
+        box("aisle_wall", (0.2, yc + d["w"] / 2 - (yc + TIER_R0), top + 0.25),
+            (side * (AISLE + 0.1), (yc + TIER_R0 + yc + d["w"] / 2) / 2, (top + 0.25) / 2), M_INLAY)
+    box("passage_top", (DOOR_W + 2 * T, d["y1"] - yc - d["w"] / 2, 0.6),
+        (0, (yc + d["w"] / 2 + d["y1"]) / 2, DOOR_H + 0.3), M_WALL)
+    for k in range(9):
+        t = math.pi * (0.06 + 0.88 * k / 8)
+        r = d["w"] / 2 - 0.55
+        if abs(r * math.cos(t)) < AISLE + 0.6:
+            continue
+        import_model("column", d["h"] - top - 0.6, (r * math.cos(t), yc + r * math.sin(t), top), mat=M_COLUMN)
+    for side in (-1, 1):
+        for yy in (ys + 1.2, (ys + yc) / 2 + 0.6):
+            import_model("column", d["h"] - top - 0.6, (side * (d["w"] / 2 - 0.55), yy, top), mat=M_COLUMN)
+    ceil = box("school_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T - 0.04, 0.6),
+               (0, (d["y0"] + d["y1"]) / 2, d["h"] + 0.3), M_PLASTER)
+    hole = lathe("oculus_cut", [(0, -1), (1.9, -1), (1.9, 1), (0, 1)], M_WALL, segs=64, smooth=False)
+    hole.location = (0, yc, d["h"])
+    boolean(ceil, hole)
+    lathe("school_oculus", [(1.9, d["h"] - 0.05), (2.25, d["h"] - 0.05), (2.25, d["h"] + 1.6), (1.9, d["h"] + 1.6)],
+          M_COLUMN, segs=64, smooth=False, loc=(0, yc, 0))
+    for k in range(-3, 4):
+        if k:
+            box("beam", (d["w"], 0.35, 0.5), (0, yc + k * 2.2, d["h"] - 0.25), M_COLUMN)
+    for xx in (-5.2, -2.6, 2.6, 5.2):
+        box("beam", (0.35, d["y1"] - d["y0"], 0.5), (xx, (d["y0"] + d["y1"]) / 2, d["h"] - 0.25), M_COLUMN)
+    cornice("school", d["h"] - 0.5)
+    moon = bpy.data.lights.new("school_moon", "SPOT")
+    moon.color = (0.72, 0.8, 1.0)
+    moon.energy = 6000
+    moon.spot_size = math.radians(26)
+    moon.spot_blend = 0.4
+    moon.shadow_soft_size = 0.4
+    mo = link(bpy.data.objects.new("school_moon", moon))
+    mo.location = (0.6, yc + 1.0, d["h"] + 8)
+    mo.rotation_euler = Vector((-0.6, -1.0, -8)).to_track_quat("-Z", "Y").to_euler()
+    for x, y, yaw in ((-1.9, yc - 1.4, math.radians(25)), (1.9, yc + 0.6, math.radians(-25))):
+        CHAPTERS.append(("school", "book", lectern(x, y, yaw)))
+    for p in ((-2.5, ys + 1.0), (2.5, ys + 1.0), (-2.0, yc + 2.3), (2.0, yc + 2.3)):
+        brazier((*p, 0), 0.8, ORANGE, 190)
+        FIRE_COLOURS.append(ORANGE)
+    r = d["w"] / 2 - 1.2
+    for t, model, height, yaw in ((math.pi * 0.72, "aristotle", 1.0, 0), (math.pi * 0.28, "thalia", 1.5, 0)):
+        x, y = r * math.cos(t), yc + r * math.sin(t)
+        face = math.degrees(math.atan2(yc - y, -x)) - 90
+        top_p = plinth((x, y, top), 0.7, 1.1 if model == "aristotle" else 0.5)
+        import_model(model, height, (x, y, top_p), face)
     skirting("school")
     return walls
 
 
-# ------------------------------------------------------------------ Code: tall and narrow, cold light
 def build_code():
     d = HALLS["code"]
     floor("code")
     walls = side_walls("code", d["h"])
-    # high slit windows on the left wall; the moon falls through them
     for k in range(4):
         yy = d["y0"] + 2.6 + k * 3.6
         c = prism("window_cut", arch_outline(0.9, 12.6, 8.4, 12), 4 * T)
@@ -306,12 +380,11 @@ def build_code():
         cut_niche(walls[(side + 1) // 2], side, x_face, yy)
         niche_fire(side, x_face, yy, COLD, M_COLD_FIRE, energy=170)
         CHAPTERS.append(("code", side, yy))
-    # thin pilasters up the walls, so the height reads
     for side in (-1, 1):
         for k in range(5):
             yy = d["y0"] + 0.8 + k * 3.6
             box("pilaster", (0.22, 0.5, d["h"] - 0.6), (side * (d["w"] / 2 - 0.11), yy, (d["h"] - 0.6) / 2), M_COLUMN)
-    box("code_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T, 0.6), (0, (d["y0"] + d["y1"]) / 2, d["h"] + 0.3),
+    box("code_ceiling", (d["w"] + 2 * T, d["y1"] - d["y0"] + 2 * T - 0.04, 0.6), (0, (d["y0"] + d["y1"]) / 2, d["h"] + 0.3),
         M_PLASTER)
     cornice("code", d["h"] - 0.6)
     skirting("code")
@@ -324,7 +397,6 @@ def build_code():
     return walls
 
 
-# ------------------------------------------------------------------ Business: a domed rotunda, gold
 def build_business():
     c = BIZ_C
     floor_ob = lathe("business_floor", [(0, -0.4), (BIZ_R + T, -0.4), (BIZ_R + T, 0), (0, 0)], M_FLOOR, segs=96,
@@ -344,7 +416,6 @@ def build_business():
     brazier((x_face - 1.5, c - 1.7, 0), 0.8, GOLD, 220)
     FIRE_COLOURS.append(GOLD)
     CHAPTERS.append(("business", 1, c))
-    # gold fire round the hall, and the caryatids flanking the doors
     for ang in (-0.6, 0.6, math.pi - 0.75, math.pi + 0.75):
         p = Vector((math.sin(ang) * (BIZ_R - 1.6), c - math.cos(ang) * (BIZ_R - 1.6), 0))
         brazier(p, 0.85, GOLD, 220)
@@ -356,7 +427,6 @@ def build_business():
     lathe("biz_entablature", [(BIZ_R + 0.3, BIZ_H), (BIZ_R - 0.25, BIZ_H), (BIZ_R - 0.25, BIZ_H + 0.5),
                               (BIZ_R - 0.4, BIZ_H + 0.7), (BIZ_R + 0.3, BIZ_H + 0.7)], M_COLUMN, segs=128,
           smooth=False, loc=(0, c, 0))
-    # a coffered dome, gilded ribs
     rings = 12
     bm = bmesh.new()
     pts = []
@@ -390,7 +460,6 @@ def build_business():
         sk = ob.modifiers.new("skin", "SKIN")
         for sv in ob.data.skin_vertices[0].data:
             sv.radius = (0.09, 0.09)
-    # the passage in from Code, and the doors out
     for side in (-1, 1):
         box("passage", (T, 2.4, DOOR_H + 0.6), (side * (DOOR_W / 2 + T / 2), c - BIZ_R - 0.2, (DOOR_H + 0.6) / 2), M_WALL)
     box("passage_top", (DOOR_W + 2 * T, 2.4, 0.6), (0, c - BIZ_R - 0.2, DOOR_H + 0.3), M_WALL)
@@ -472,12 +541,14 @@ if SHOT != "build":
     ch = CHAPTERS[0]
     SHOTS = {
         "sport": ((0, s["y0"] + 0.6, 1.7), (0, s["y1"], 2.6), 22),
-        "school": ((0, sc["y0"] + 0.8, 1.7), (0, sc["y1"], 2.2), 22),
+        "school": ((0, sc["y0"] + 0.3, 1.8), (0, sc["y1"], 2.6), 18),
+        "book": ((-1.9 + 0.42 * 1.6, sc["y0"] + 5.1 - 0.9 * 1.6, 2.1), (-1.9, sc["y0"] + 5.1, 1.2), 30),
+        "steps": ((0, sc["y0"] + 9.0, 1.7), (0, sc["y0"] - 2, 3.5), 16),
         "code": ((0, co["y0"] + 0.6, 1.7), (0, co["y1"], 4.5), 18),
         "business": ((0, b["y0"] + 0.8, 1.7), (0, EXIT_Y, 2.6), 20),
         "niche": ((ch[1] * (HALLS["sport"]["w"] / 2 - 5.5), ch[2], 2.4), (ch[1] * 5.0, ch[2], 2.4), 30),
     }
-    names = list(SHOTS) if SHOT == "all" else [SHOT]
+    names = list(SHOTS) if SHOT == "all" else SHOT.split(",")
     for name in names:
         pos, look, lens = SHOTS[name]
         render(os.path.join(HERE, f"render_{name}.png"), pos, look, lens, SAMPLES,

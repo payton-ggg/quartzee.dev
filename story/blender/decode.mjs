@@ -1,5 +1,3 @@
-// Blender cannot read meshopt glTF: unpack the site's scans into models/.
-// Run: node decode.mjs plato socrates aristotle thalia discobolus caryatid column
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';

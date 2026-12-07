@@ -5,23 +5,12 @@ import { goToStep, nextStep, prevStep } from "@/lib/steps";
 import { STEPS } from "@/lib/path";
 import { useStory } from "@/lib/store";
 
-/** A pause in the wheel events this long starts a new gesture (and ends a trackpad's coasting). */
 const GESTURE_GAP = 220;
 const WHEEL_STEP = 24;
 const SWIPE_STEP = 46;
 
-/**
- * Drives the story in steps and mirrors the story state onto <html> so the
- * server-rendered HUD can react with plain CSS:
- *
- * - data-theme="light|dark"   the lit rotunda → the dark colonnade and halls
- * - data-intro / data-bridge / data-outro      which overlay is shown
- * - --progress                0..1, for the progress bar
- * - .is-active on [data-chapter="n"]           the current chapter
- * - .is-on on [data-world-title="n"]           the hall title frame
- * - .is-on on [data-caption="n"]               the rotunda tour caption
- * - data-ready                once the preloader lets go, starts the text reveals
- */
+// mirrors the story onto <html> (data-theme, data-intro/bridge/outro, --progress, .is-active/.is-on)
+// so the server-rendered HUD reacts in plain CSS
 export function StoryDriver() {
   useEffect(() => {
     const root = document.documentElement;

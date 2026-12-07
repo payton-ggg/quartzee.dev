@@ -20,11 +20,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <Story />
-      {/*
-        Text version of the story. The chapter cards live inside the WebGL
-        scene and only render in the browser, so this keeps the content
-        available to screen readers and search engines.
-      */}
+      {/* the chapters live in WebGL: this copy is for screen readers and search engines */}
       <section className="sr-only" aria-label="Story chapters">
         <p>{SITE.description}</p>
         <blockquote>
