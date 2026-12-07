@@ -1,12 +1,12 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
 import { BUST_FOCUS, TEMPLE, statue } from "./temple";
-import { BASE, BUSINESS, EXIT, EYE, HALLS, nichesOf } from "./enfilade";
+import { BASE, BUSINESS, EXIT, EYE, HALLS, stationsOf } from "./enfilade";
 
 export const UP = new Vector3(0, 1, 0);
 
-export function chapterNiche(w: World, c: Chapter) {
-  return nichesOf(w.hall)[w.chapters.indexOf(c)];
+export function chapterStation(w: World, c: Chapter) {
+  return stationsOf(w.hall)[w.chapters.indexOf(c)];
 }
 
 /** Aim slightly to the right of a subject so it sits left of centre, text on the right. */
@@ -150,39 +150,32 @@ function buildKeyframes(): Keyframe[] {
       w: 1.4,
       world: w,
     });
-    const niches = nichesOf(world.hall);
+    const stations = stationsOf(world.hall);
     world.chapters.forEach((chapter, i) => {
       const g = CHAPTERS.findIndex((x) => x.chapter.id === chapter.id);
-      const n = niches[i];
-      // in the gallery, step in between the columns so they frame the niche, not cover it
-      const inBay = world.hall === "sport";
-      const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
-      const a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
-      const b = n.face
-        .clone()
-        .addScaledVector(n.normal, inBay ? 3.6 : dist * 0.8)
-        .addScaledVector(along, 1.6)
-        .setY(BASE + EYE + 0.1);
-      kf.push({
-        kind: "chapterA",
-        pos: a,
-        look: offsetLook(a, n.back, 1.15),
-        roll: 0,
-        v: 0.06,
-        w: 1.5,
-        chapter: g,
-        world: w,
-      });
-      kf.push({
-        kind: "chapterB",
-        pos: b,
-        look: offsetLook(b, n.back, 0.9).addScaledVector(along, 1.2),
-        roll: 0,
-        v: 0.5,
-        w: 1.3,
-        chapter: g,
-        world: w,
-      });
+      const n = stations[i];
+      let a: Vector3, lookA: Vector3, b: Vector3, lookB: Vector3;
+      if (n.kind === "book") {
+        // over the reader's shoulder, looking down at the open pages
+        a = n.centre.clone().addScaledVector(n.reader, 1.5).setY(n.centre.y + 0.9);
+        lookA = n.centre.clone().addScaledVector(n.up, 0.04);
+        b = n.centre.clone().addScaledVector(n.reader, 2.8).addScaledVector(along, 1.2).setY(BASE + EYE + 0.1);
+        lookB = b.clone().addScaledVector(along, 6).setY(BASE + EYE + 0.3);
+      } else {
+        // in the gallery, step in between the columns so they frame the niche, not cover it
+        const inBay = world.hall === "sport";
+        const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
+        a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
+        lookA = offsetLook(a, n.back, 1.15);
+        b = n.face
+          .clone()
+          .addScaledVector(n.normal, inBay ? 3.6 : dist * 0.8)
+          .addScaledVector(along, 1.6)
+          .setY(BASE + EYE + 0.1);
+        lookB = offsetLook(b, n.back, 0.9).addScaledVector(along, 1.2);
+      }
+      kf.push({ kind: "chapterA", pos: a, look: lookA, roll: 0, v: 0.06, w: 1.5, chapter: g, world: w });
+      kf.push({ kind: "chapterB", pos: b, look: lookB, roll: 0, v: 0.5, w: 1.3, chapter: g, world: w });
     });
   });
 
@@ -372,6 +365,16 @@ export function bridgeVisible(s: number) {
 export function chapterVisibility(g: number, s: number) {
   const { a, b } = CHAPTER_KEYS[g];
   return Math.min(smooth(a - 0.42, a - 0.1, s), 1 - smooth(b + 0.05, b + 0.4, s));
+}
+
+const BOOK_CHAPTERS = CHAPTERS.flatMap(({ world, chapter }, g) =>
+  chapterStation(world, chapter)?.kind === "book" ? [g] : [],
+);
+/** 1 while the camera is at a book: it may look down at it instead of staying level. */
+export function atBook(s: number) {
+  let v = 0;
+  for (const g of BOOK_CHAPTERS) v = Math.max(v, chapterVisibility(g, s));
+  return v;
 }
 
 export function activeChapter(s: number) {

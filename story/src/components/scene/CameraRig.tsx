@@ -11,6 +11,7 @@ import {
   S_SHATTER,
   UP,
   activeChapter,
+  atBook,
   bridgeVisible,
   dawnLight,
   inEnfilade,
@@ -93,7 +94,7 @@ export function CameraRig() {
 
     // Level in the hall (until Plato takes off): drop the pitch, and shift
     // the frame by as much (below), so what the path aimed at stays put.
-    const level = Math.max(1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv), smooth(S_RISE - 0.35, S_RISE + 0.15, sv));
+    const level = Math.max(1 - smooth(S_SHATTER + 0.15, S_LIFTOFF - 0.4, sv), smooth(S_RISE - 0.35, S_RISE + 0.15, sv) * (1 - atBook(sv)));
     const pitch = Math.asin(MathUtils.clamp(dir.y, -1, 1));
     const flat = Math.hypot(dir.x, dir.z);
     if (level > 0 && flat > 1e-4) {

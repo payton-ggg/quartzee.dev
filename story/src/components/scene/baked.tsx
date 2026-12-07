@@ -179,6 +179,8 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
   });
 }
 
+export const gold = new MeshStandardMaterial({ color: "#b8893a", metalness: 0.9, roughness: 0.28 });
+
 export const bronze = new MeshStandardMaterial({ color: "#8a5a30", metalness: 0.85, roughness: 0.38 });
 
 export const flameMaterial = new ShaderMaterial({

@@ -9,7 +9,7 @@ import { Hall } from "./Hall";
 import { Outside } from "./Outside";
 import { InEnfilade } from "./InEnfilade";
 import { Enfilade } from "./Enfilade";
-import { Niches } from "./Niches";
+import { Exhibits } from "./exhibits/Exhibits";
 import { Dawn } from "./Dawn";
 import { FlyingPlato } from "./FlyingPlato";
 import { Tunnel } from "./Tunnel";
@@ -34,7 +34,7 @@ export default function Experience() {
           <Tunnel />
           <Enfilade />
           <InEnfilade>
-            <Niches />
+            <Exhibits />
           </InEnfilade>
         </Outside>
         <FlyingPlato />
