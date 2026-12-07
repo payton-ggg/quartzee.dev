@@ -5,7 +5,6 @@
   --font-sans: var(--font-inter);
 }
 
-/* Two themes, set on <html> by StoryDriver as the story goes: light, then dark. */
 :root {
   --paper: #f4f1ea;
   --night: #050505;
@@ -142,10 +141,6 @@ button {
     opacity 0.9s ease,
     transform 0.9s ease;
 }
-
-/* ------------------------------------------------------------------ */
-/* HUD                                                                 */
-/* ------------------------------------------------------------------ */
 
 .hud-top,
 .hud-bottom {
@@ -307,10 +302,6 @@ button {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
-
-/* ------------------------------------------------------------------ */
-/* Intro / bridge / outro                                              */
-/* ------------------------------------------------------------------ */
 
 .intro,
 .outro,
