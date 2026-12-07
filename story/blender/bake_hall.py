@@ -8,7 +8,12 @@ import pyoidn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 256
-VSAMPLES = 512
+# DRAFT=1: a quick, noisy bake to check the shapes; the light is redone properly at the end
+DRAFT = os.environ.get("DRAFT") == "1"
+VSAMPLES = 48 if DRAFT else 512
+ROOM_SAMPLES = 32 if DRAFT else 384
+if DRAFT:
+    SAMPLES = min(SAMPLES, 32)
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 SCENE = os.environ.get("SCENE", "hall")   # hall: the rotunda; halls: the enfilade
 OUT = os.path.join(HERE, "out") if SCENE == "hall" else os.path.join(HERE, "out", SCENE)
@@ -41,7 +46,8 @@ GROUPS = {
 if SCENE == "halls":
     #   plain: geometry only, lit live on the site (metal)
     GROUPS = {
-        "room": ("vroom", 0, 1.0),
+        # the walls by hall, so a change to one hall rebakes only that hall
+        **{f"room_{h}": ("vroom", 0, 1.0) for h in ("sport", "school", "code", "business")},
         "floor": ("combined", 4096, 1.0),
         "columns": ("vlight", 0, 1.0),
         "props": ("vertex", 0, 1.0),
@@ -100,7 +106,17 @@ def halls_group_of(o):
         return "metal"
     if n in ("embers", "flame", "door_leaf", "dawn", "haze") or n.endswith("_cut"):
         return None
-    return "room"
+    return "room_" + hall_at(o)
+
+
+def hall_at(o):
+    """The hall an object belongs to, by the middle of its bounds along the enfilade (a cross wall goes with the hall before it)."""
+    ys = [(o.matrix_world @ Vector(c)).y for c in o.bound_box]
+    y = (min(ys) + max(ys)) / 2
+    for name in ("business", "code", "school"):
+        if y >= HALLS[name]["y0"] - 0.3:
+            return name
+    return "sport"
 
 
 def facing_void(bm, ob):
@@ -396,7 +412,7 @@ for group, (how, res, dec) in GROUPS.items():
         export(ob, group, how)
         print(f"   done {group}", flush=True)
         continue
-    if SCENE == "halls" and group in ("room", "floor"):
+    if SCENE == "halls" and (group.startswith("room") or group == "floor"):
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         dead = facing_void(bm, ob)
@@ -450,7 +466,7 @@ for group, (how, res, dec) in GROUPS.items():
         bm.to_mesh(ob.data)
         bm.free()
         print(f"   welded: {len(ob.data.vertices)} verts", flush=True)
-        light = smooth_vertex(ob, bake_vertex(ob, "light", VSAMPLES if how != "vroom" else 384))
+        light = smooth_vertex(ob, bake_vertex(ob, "light", VSAMPLES if how != "vroom" else ROOM_SAMPLES))
         if how == "vertex":
             light = light * bake_vertex(ob, "albedo", 1)
         store_vertex(ob, light, stone_ids(ob) if how == "vroom" else None)
