@@ -9,7 +9,6 @@ interface StoryState {
   active: number;
   intro: boolean;
   bridge: boolean;
-  /** Past the ascent: UI switches to the dark theme */
   dark: boolean;
   outro: boolean;
   /** Temple tour caption on screen, -1 for none */

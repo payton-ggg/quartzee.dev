@@ -8,8 +8,6 @@ import { BufferAttribute, BufferGeometry, Color, MeshStandardMaterial, Vector3 }
  * each shard out from the centre, turning and shrinking as it goes:
  * uShatter 0 = whole, 1 = scattered. Run it backwards and the shards fly in
  * and form the statue.
- *
- * Also adds a warm rim light (uRim): the edges of the marble catch the light.
  */
 
 export const SEEDS = 44;

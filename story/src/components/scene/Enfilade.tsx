@@ -54,7 +54,6 @@ function Plain({ name, material }: { name: string; material: MeshStandardMateria
   return <mesh geometry={geometry} material={material} matrixAutoUpdate={false} />;
 }
 
-/** The bronze doors at the end: they swing out into the dawn in the finale. */
 function Doors() {
   const hinges = useRef<(Group | null)[]>([]);
   useFrame(() => {

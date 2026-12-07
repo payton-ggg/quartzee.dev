@@ -75,8 +75,7 @@ export function marbleTexture(seed = 1, size = 512) {
 
 /**
  * Marble for scanned statues: they come without UVs, so the vein texture is
- * projected from three sides in world space (triplanar) and blended by the
- * surface normal. Works for instanced meshes too (columns of the city).
+ * projected from three sides in world space (triplanar) and blended by the surface normal.
  */
 export function statueMarble(seed = 3, scale = 0.35) {
   const map = marbleTexture(seed);

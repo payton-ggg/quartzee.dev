@@ -5,11 +5,7 @@
   --font-sans: var(--font-inter);
 }
 
-/*
- * Two themes that follow the story: light in the sunlit temple (Act I),
- * dark in the tunnel and over the city at dusk and night (Acts II–III).
- * Story sets data-theme on <html>.
- */
+/* Two themes, set on <html> by StoryDriver as the story goes: light, then dark. */
 :root {
   --paper: #f4f1ea;
   --night: #050505;
@@ -47,10 +43,6 @@ button {
   cursor: pointer;
 }
 
-/*
- * Preloader: a dark ground with marble dust that gathers into the name
- * (ui/Preloader). When the scene is in, the ground lifts off the temple.
- */
 .preloader {
   position: fixed;
   inset: 0;
@@ -88,10 +80,6 @@ button {
   opacity: 0;
 }
 
-/*
- * Custom cursor (ui/Cursor): a dot and a trailing ring, drawn in difference
- * so they read on the sunlit marble and on the night city alike.
- */
 .cursor > * {
   position: fixed;
   left: 0;
@@ -144,7 +132,6 @@ button {
   translate: -50% 0;
 }
 
-/* Every themed colour eases between light and dark. */
 .hud-top,
 .hud-bottom,
 .hud-index,
@@ -401,7 +388,6 @@ button {
   }
 }
 
-/* Plato's quote before the bust breaks: the journey begins */
 .bridge {
   left: 50%;
   top: 13vh;
@@ -469,7 +455,6 @@ button {
   margin: -28px -34px -30px;
   color: #ecebe6;
   text-shadow: 0 1px 14px rgba(0, 0, 0, 0.45);
-  /* A soft pool of shade behind the text, so it reads over sky and stone. */
   background: radial-gradient(ellipse 70% 62% at 42% 50%, rgba(10, 9, 8, 0.6), rgba(10, 9, 8, 0) 100%);
   transform: translateY(calc((1 - var(--vis, 1)) * 16px));
 }
@@ -559,7 +544,6 @@ button {
   filter: none;
   transform: none;
 }
-/* The intro starts after the page has loaded; the rest follow the scroll. */
 :root[data-ready] .intro .intro-title .r {
   transition-delay: calc(300ms + var(--i) * 110ms);
 }
@@ -567,7 +551,6 @@ button {
   transition-delay: calc(1100ms + var(--i) * 60ms);
 }
 
-/* Big title frame as the camera arrives at a place of the city */
 .world-title {
   position: fixed;
   inset: 0;
@@ -610,7 +593,6 @@ button {
   transition-delay: calc(500ms + var(--i) * 70ms);
 }
 
-/* Chapter card lines follow its visibility one after another */
 .chapter > * {
   opacity: clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.1) * 3.2), 1);
   transform: translateY(calc((1 - clamp(0, calc((var(--vis, 1) - var(--k, 0) * 0.1) * 3.2), 1)) * 14px));
@@ -620,7 +602,6 @@ button {
 .chapter > :nth-child(3) { --k: 2; }
 .chapter > :nth-child(4) { --k: 3; }
 
-/* Temple tour captions, beside the sculpture the camera stops at */
 .caption {
   position: fixed;
   top: 50%;

@@ -22,7 +22,6 @@ function rng(seed: number) {
   };
 }
 
-/** Marble dust and gold sparks thrown out by the breaking bust. */
 function Burst() {
   const { geometry, material } = useMemo(() => {
     const n = 1100;
@@ -89,7 +88,6 @@ function Burst() {
   return <points ref={points} geometry={geometry} material={material} frustumCulled={false} />;
 }
 
-/** A gold ring of air that rushes out from the bust towards the camera as it breaks. */
 function Shockwave() {
   const mesh = useRef<Mesh>(null);
   const mat = useMemo(
@@ -113,7 +111,6 @@ function Shockwave() {
   );
 }
 
-/** Glowing motes drifting in the shafts of light inside the tunnel. */
 function Motes() {
   const { geometry, material } = useMemo(() => {
     const n = 1600;

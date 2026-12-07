@@ -33,7 +33,7 @@ const look = new Vector3();
 const aim = new PerspectiveCamera();
 
 /**
- * Flies the camera along the story path. Scroll sets the target position;
+ * Flies the camera along the story path. The story progress sets the target;
  * the rig damps towards it and layers on the scripted dutch angles, a
  * little idle sway and a speed-dependent FOV kick.
  *
@@ -64,8 +64,6 @@ export function CameraRig() {
     POS_CURVE.getPoint(sv / LAST_S, pos);
     const roll = viewAt(sv, dir);
 
-    // The entrance: once the preloader lets go, the camera glides in to the
-    // temple from further back and a little higher.
     const { enteredAt } = useStory.getState();
     const enter = enteredAt ? Math.min(1, (performance.now() - enteredAt) / 4200) : 0;
     const away = Math.pow(1 - enter, 3);
@@ -129,7 +127,6 @@ export function CameraRig() {
       active: activeChapter(sv),
       intro: introVisible(sv),
       bridge: bridgeVisible(sv),
-      // Light text all through the night museum, dark text once the dawn floods in.
       dark: dawnLight(sv) < 0.6,
       outro: sv > OUTRO_FROM,
       worldTitle: worldTitle(sv),

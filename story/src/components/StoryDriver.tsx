@@ -21,10 +21,6 @@ const SWIPE_STEP = 46;
  * - .is-on on [data-world-title="n"]           the hall title frame
  * - .is-on on [data-caption="n"]               the rotunda tour caption
  * - data-ready                once the preloader lets go, starts the text reveals
- *
- * One wheel gesture, swipe or key press is one step (lib/steps). While the
- * camera flies, input is let go, and so is the rest of a gesture that set it
- * off (a trackpad's coasting): only a fresh one moves on.
  */
 export function StoryDriver() {
   useEffect(() => {
