@@ -55,7 +55,7 @@ export type Bake = {
 };
 
 export const STONES = ["marble_01", "beige_wall_001"] as const;
-const STONE_GLSL = /* glsl */ `
+export const STONE_GLSL = /* glsl */ `
   uniform sampler2D uStone0;
   uniform sampler2D uStone1;
   // box projection, as Blender's: three planar looks blended by the normal

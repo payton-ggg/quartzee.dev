@@ -1,12 +1,13 @@
+import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
-import { DoubleSide, ExtrudeGeometry, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Shape, type Texture, Vector2, Vector3 } from "three";
+import { DoubleSide, LoadingManager, RepeatWrapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Shape, type Texture, Vector2, Vector3 } from "three";
 import type { Chapter, World } from "@/content";
-import { BASE, clearSide, type Niche } from "@/lib/enfilade";
+import { BASE, HALL_FIRES, clearSide, type Niche } from "@/lib/enfilade";
 import { UP, smooth } from "@/lib/path";
-import { bronze, flicker } from "../baked";
+import { STONE_GLSL, bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
-import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
+import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, wrap } from "./common";
 
 const BANNER_W = 1.7;
 const BANNER_H = 2.5;
@@ -118,20 +119,58 @@ function steleText(chapter: Chapter, world: World, index: number) {
   });
 }
 
-function stoneMaterial(mask: Texture | null) {
+// loaded apart from the preloader, which must not be told about it mid-render
+const MARBLE: { tex: Texture | null } = { tex: null };
+const FIRES = HALL_FIRES.map((f) => f.clone().setY(f.y + BASE));
+
+// the same stone as the walls, tiled in world space, lit by the nearest braziers
+function stoneMaterial(mask: Texture | null, marble: Texture) {
   return new ShaderMaterial({
-    uniforms: { uMask: { value: mask }, uReveal: { value: mask ? 0 : 1 }, uFlicker: flicker, uHasMask: { value: mask ? 1 : 0 } },
-    vertexShader: uvVertex,
+    uniforms: {
+      uMask: { value: mask },
+      uReveal: { value: mask ? 0 : 1 },
+      uFlicker: flicker,
+      uHasMask: { value: mask ? 1 : 0 },
+      uStone0: { value: marble },
+      uStone1: { value: marble },
+      uFires: { value: FIRES },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      varying vec3 vWorld;
+      varying vec3 vNormalW;
+      void main() {
+        vUv = uv;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vWorld = w.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }
+    `,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMask;
       uniform float uReveal;
       uniform float uFlicker;
       uniform float uHasMask;
+      uniform vec3 uFires[${FIRES.length}];
       varying vec2 vUv;
+      varying vec3 vWorld;
+      varying vec3 vNormalW;
       ${grainGlsl}
+      ${STONE_GLSL}
       void main() {
-        vec3 stone = vec3(0.095, 0.058, 0.03) * (0.86 + 0.14 * noise(vUv * vec2(30.0, 60.0)) + 0.06 * noise(vUv * 300.0));
-        stone *= 0.6 + 0.4 * vUv.y + 0.08 * uFlicker;
+        vec3 n = normalize(vNormalW);
+        vec3 stoneC = stone(1.0, vWorld * 0.8, n);
+        float lit = 0.0, sum = 0.0;
+        for (int i = 0; i < ${FIRES.length}; i++) {
+          vec3 l = uFires[i] - vWorld;
+          float w = 1.0 / dot(l, l);
+          lit += w * max(dot(n, normalize(l)), 0.0);
+          sum += w;
+        }
+        lit /= sum;
+        float sky = 0.5 + 0.5 * n.y;
+        vec3 stone = stoneC * vec3(1.0, 0.78, 0.55) * (0.19 + 0.52 * lit + 0.08 * sky) * (0.92 + 0.08 * uFlicker);
         if (uHasMask > 0.5) {
           float m = texture2D(uMask, vUv).a;
           // the fire is up and to the side: the cut's upper edge is in shadow, its lower edge catches the light
@@ -155,8 +194,16 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
   const cloth = useMemo(() => bannerMaterial(photo), [photo]);
   const geometry = useMemo(() => new PlaneGeometry(BANNER_W, BANNER_H, 12, 40), []);
   const text = useMemo(() => steleText(chapter, world, index), [chapter, world, index]);
-  const face = useMemo(() => stoneMaterial(text), [text]);
-  const plain = useMemo(() => stoneMaterial(null), []);
+  const marble = useMemo(() => {
+    if (!MARBLE.tex) {
+      MARBLE.tex = new TextureLoader(new LoadingManager()).load("/hall/tex_beige_wall_001.webp");
+      MARBLE.tex.wrapS = MARBLE.tex.wrapT = RepeatWrapping;
+      MARBLE.tex.colorSpace = SRGBColorSpace;
+    }
+    return MARBLE.tex;
+  }, []);
+  const face = useMemo(() => stoneMaterial(text, marble), [text, marble]);
+  const plain = useMemo(() => stoneMaterial(null, marble), [marble]);
   const pediment = useMemo(() => {
     const t = new Shape([new Vector2(-0.54, 0), new Vector2(0.54, 0), new Vector2(0, 0.26)]);
     return new ExtrudeGeometry(t, { depth: 0.26, bevelEnabled: false });
@@ -202,21 +249,13 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
         ))}
       </group>
       <group position={stele.at} quaternion={stele.q} scale={0.78}>
-        <mesh position-y={0.2} material={plain}>
-          <boxGeometry args={[1.2, 0.4, 0.5]} />
-        </mesh>
-        <mesh position-y={0.4 + 0.95 + 0.06} material={plain}>
-          <boxGeometry args={[0.92, 1.78, 0.22]} />
-        </mesh>
+        <RoundedBox args={[1.2, 0.4, 0.5]} radius={0.018} smoothness={3} position-y={0.2} material={plain} />
+        <RoundedBox args={[0.92, 1.78, 0.22]} radius={0.018} smoothness={3} position-y={0.4 + 0.95 + 0.06} material={plain} />
         <mesh position={[0, 0.4 + 0.95 + 0.06, 0.111]} material={face}>
           <planeGeometry args={[0.92, 1.78]} />
         </mesh>
-        <mesh position-y={0.46} material={plain}>
-          <boxGeometry args={[1.04, 0.12, 0.38]} />
-        </mesh>
-        <mesh position-y={0.4 + 1.9 + 0.06} material={plain}>
-          <boxGeometry args={[1.04, 0.12, 0.3]} />
-        </mesh>
+        <RoundedBox args={[1.04, 0.12, 0.38]} radius={0.018} smoothness={3} position-y={0.46} material={plain} />
+        <RoundedBox args={[1.04, 0.12, 0.3]} radius={0.018} smoothness={3} position-y={0.4 + 1.9 + 0.06} material={plain} />
         <mesh position={[0, 0.4 + 1.9 + 0.12, -0.13]} geometry={pediment} material={plain} />
       </group>
     </>
