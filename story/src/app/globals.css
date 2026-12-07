@@ -5,7 +5,6 @@
   --font-sans: var(--font-inter);
 }
 
-/* Two themes, set on <html> by StoryDriver as the story goes: light, then dark. */
 :root {
   --paper: #f4f1ea;
   --night: #050505;
@@ -143,9 +142,7 @@ button {
     transform 0.9s ease;
 }
 
-/* ------------------------------------------------------------------ */
-/* HUD                                                                 */
-/* ------------------------------------------------------------------ */
+/* HUD */
 
 .hud-top,
 .hud-bottom {
@@ -308,9 +305,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* ------------------------------------------------------------------ */
-/* Intro / bridge / outro                                              */
-/* ------------------------------------------------------------------ */
+/* Intro / bridge / outro */
 
 .intro,
 .outro,
@@ -461,9 +456,7 @@ button {
   }
 }
 
-/* ------------------------------------------------------------------ */
-/* Living text: staggered reveals                                      */
-/* ------------------------------------------------------------------ */
+/* Living text: staggered reveals */
 
 .reveal .r {
   display: inline-block;

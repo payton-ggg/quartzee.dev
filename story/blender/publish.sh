@@ -1,8 +1,4 @@
 #!/bin/bash
-# Puts a bake on the site: webp textures, meshopt-compressed meshes, and the
-# layout the scene reads.
-#   ./publish.sh          the rotunda: out/       → public/hall,  src/lib/hall.json
-#   ./publish.sh halls    the enfilade: out/halls → public/halls, src/lib/halls.json
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SCENE="${1:-hall}"

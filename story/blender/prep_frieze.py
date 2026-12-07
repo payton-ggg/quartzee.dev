@@ -1,4 +1,3 @@
-"""Frieze for the hall: the Parthenon cavalcade, welded, then decimated."""
 import os, sys
 import bpy  # noqa: I001
 HERE = os.path.dirname(os.path.abspath(__file__))

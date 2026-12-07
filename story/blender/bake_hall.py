@@ -1,16 +1,3 @@
-"""
-Bakes the rotunda's lighting for the web.
-
-For each group of static objects: join, unwrap to a fresh UV set, bake the
-light (diffuse direct + indirect, no colour) and the albedo, denoise the light
-with OIDN's lightmap filter, multiply, and write:
-
-  out/<group>.glb   geometry with the baked UVs (no materials)
-  out/<group>.png   the baked colour, linear light / 4, sRGB-encoded
-  out/hall.json     positions the site needs (fire, Plato, statues, door)
-
-Run:  python3 bake_hall.py [samples] [only-group]
-"""
 import json
 import math
 import os
@@ -21,7 +8,7 @@ import pyoidn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SAMPLES = int(sys.argv[1]) if len(sys.argv) > 1 else 256
-VSAMPLES = 512  # per-vertex bakes are cheap: many samples, little noise
+VSAMPLES = 512
 ONLY = sys.argv[2] if len(sys.argv) > 2 else None
 SCENE = os.environ.get("SCENE", "hall")   # hall: the rotunda; halls: the enfilade
 OUT = os.path.join(HERE, "out") if SCENE == "hall" else os.path.join(HERE, "out", SCENE)
@@ -131,7 +118,6 @@ def facing_void(bm, ob):
     return out
 
 
-# ------------------------------------------------------------------ data for the site
 def site(v):
     """Blender (x, y, z), Z up → glTF / three (x, z, -y), Y up."""
     return [round(v[0], 4), round(v[2], 4), round(-v[1], 4)]
@@ -158,7 +144,6 @@ def info():
         "statues": statues,
         "range": RANGE,
     }
-
 
 
 def halls_info():

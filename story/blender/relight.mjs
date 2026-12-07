@@ -1,8 +1,3 @@
-// The per-vertex light of a scan has dark specks where Blender found a vertex
-// in a crevice or inside the mesh. Keep only the broad light: each vertex
-// first takes the brightest of its neighbours (the specks close up), then it
-// is smoothed out. The site adds the fine shape back with live shading.
-// Run: node relight.mjs in.glb out.glb [grow] [smooth]
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 const [src, dst, grow = '2', rounds = '14'] = process.argv.slice(2);
