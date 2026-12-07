@@ -215,23 +215,23 @@ export function Hall() {
   }, []);
 
   useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    // the halls share these materials, so they keep burning while this room is hidden
+    flicker.value = 1 + Math.sin(t * 7.3) * 0.018 + Math.sin(t * 12.9 + 1.7) * 0.012 + Math.sin(t * 3.1) * 0.02;
+    flameMaterial.uniforms.uTime.value = t;
+    sparksMaterial.uniforms.uTime.value = t;
+    embersMaterial.uniforms.uTime.value = t;
     const s = useStory.getState().s;
     const on = inHall(s);
     const g = group.current;
     if (g) g.visible = on > 0.001;
     if (!g?.visible) return;
-    const t = clock.elapsedTime;
-    const flick = 1 + Math.sin(t * 7.3) * 0.018 + Math.sin(t * 12.9 + 1.7) * 0.012 + Math.sin(t * 3.1) * 0.02;
-    flicker.value = flick;
-    flameMaterial.uniforms.uTime.value = t;
-    sparksMaterial.uniforms.uTime.value = t;
-    embersMaterial.uniforms.uTime.value = t;
     beamMaterial.uniforms.uTime.value = t;
     const f = (k: number) => 22 * (0.85 + Math.sin(t * 9 + k) * 0.08 + Math.sin(t * 15.7 + k * 2) * 0.06);
     if (fireA.current) fireA.current.intensity = f(0) * on;
     if (fireB.current) fireB.current.intensity = f(3) * on;
     if (moon.current) moon.current.intensity = 2.2 * on;
-    if (fill.current) fill.current.intensity = 1.1 * flick * on;
+    if (fill.current) fill.current.intensity = 1.1 * flicker.value * on;
   });
 
   return (
