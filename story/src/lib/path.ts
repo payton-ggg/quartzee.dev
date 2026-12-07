@@ -40,24 +40,16 @@ export interface Keyframe {
   look: Vector3;
   /** Camera roll (dutch angle), radians */
   roll: number;
-  /** Speed at this keyframe, in keyframes per scroll unit */
+  /** Speed at this keyframe, in keyframes per path unit */
   v: number;
-  /** Scroll length of the segment that starts here */
+  /** Length of the segment that starts here */
   w: number;
-  /**
-   * A stop: scroll length (before the segment) over which the camera holds
-   * this frame, only easing in a touch. Set v near 0 on a stop, so the
-   * camera settles into it and leaves it gently.
-   */
-  hold?: number;
   /** Index into COPY.tour (temple tour stops only) */
   caption?: number;
   /** Global chapter index (chapter keyframes only) */
   chapter?: number;
   world?: number;
 }
-
-const HOLD = 0.7;
 
 function buildKeyframes(): Keyframe[] {
   const kf: Keyframe[] = [];
@@ -80,7 +72,7 @@ function buildKeyframes(): Keyframe[] {
     return { pos, look: offsetLook(pos, s.focus, -side * 0.55) };
   };
   const socrates = stop("socrates", -1);
-  kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 0 });
+  kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, caption: 0 });
 
   const academy = new Vector3(-1.8, 1.9, -2.2);
   kf.push({
@@ -94,7 +86,7 @@ function buildKeyframes(): Keyframe[] {
   });
 
   const aristotle = stop("aristotle", 1, 2.7);
-  kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, hold: HOLD, caption: 2 });
+  kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, caption: 2 });
 
   // Back to Plato, eye to eye, far enough to see him to the shoulders. The
   // aim sits above his head so the quote has room at the top of the frame.
@@ -105,7 +97,6 @@ function buildKeyframes(): Keyframe[] {
     roll: 0,
     v: 0.06,
     w: 1.7,
-    hold: HOLD,
   });
 
   // Act II: the colonnade
@@ -193,7 +184,6 @@ function buildKeyframes(): Keyframe[] {
         roll: 0,
         v: 0.06,
         w: 1.5,
-        hold: HOLD,
         chapter: g,
         world: w,
       });
@@ -219,7 +209,6 @@ function buildKeyframes(): Keyframe[] {
     roll: 0,
     v: 0.08,
     w: 1.8,
-    hold: HOLD,
   });
   kf.push({
     kind: "dawn",
@@ -254,13 +243,10 @@ export function viewAt(s: number, dir: Vector3) {
   return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;
 }
 
-/** Where each keyframe's stop starts (STOP) and its segment starts (CUM), in scroll units. */
-const STOP: number[] = [];
+/** Where each keyframe's segment starts, in path units. */
 const CUM: number[] = [];
 let total = 0;
 for (const k of KEYFRAMES) {
-  STOP.push(total);
-  total += k.hold ?? 0;
   CUM.push(total);
   total += k.w;
 }
@@ -278,12 +264,11 @@ function slopes(k: number) {
   return [KEYFRAMES[k].v * w, KEYFRAMES[k + 1].v * w] as const;
 }
 
-/** Scroll progress 0..1 → path position s (0..LAST_S, in keyframes). */
+/** Story progress 0..1 → path position s (0..LAST_S, in keyframes). */
 export function sFromProgress(p: number) {
   const x = Math.min(Math.max(p, 0), 1) * TOTAL_WEIGHT;
   let k = 0;
-  while (k < KEYFRAMES.length - 2 && x >= STOP[k + 1]) k++;
-  if (x < CUM[k]) return k; // holding at a stop
+  while (k < KEYFRAMES.length - 2 && x >= CUM[k + 1]) k++;
   const t = Math.min(Math.max((x - CUM[k]) / KEYFRAMES[k].w, 0), 1);
   const [m0, m1] = slopes(k);
   return k + hermite(t, m0, m1);
@@ -292,8 +277,6 @@ export function sFromProgress(p: number) {
 export function progressFromS(s: number) {
   const k = Math.min(Math.floor(s), KEYFRAMES.length - 2);
   const f = s - k;
-  // On a stop: the middle of its hold.
-  if (f < 1e-6 && KEYFRAMES[k].hold) return (STOP[k] + CUM[k]) / 2 / TOTAL_WEIGHT;
   const [m0, m1] = slopes(k);
   let lo = 0;
   let hi = 1;
@@ -305,27 +288,13 @@ export function progressFromS(s: number) {
   return (CUM[k] + lo * KEYFRAMES[k].w) / TOTAL_WEIGHT;
 }
 
-export const STOPS = KEYFRAMES.flatMap((k, i) =>
-  k.hold ? [{ from: STOP[i] / TOTAL_WEIGHT, to: CUM[i] / TOTAL_WEIGHT }] : [],
-);
-
-export function stopProgress(p: number) {
-  for (const { from, to } of STOPS) if (p >= from && p <= to) return (p - from) / (to - from);
-  return -1;
-}
-
 /**
- * Scroll progress to settle at when the scroll comes to rest near a stop,
- * or -1. Just short of a stop or just past it, the camera eases into its frame.
+ * The steps of the story: one gesture flies the camera from one to the
+ * next. The keyframes in between (the lift-off, the colonnade, the rise into
+ * the halls, leaving a niche) are passed on the way.
  */
-const SNAP = 0.55 / TOTAL_WEIGHT;
-export function snapTarget(p: number) {
-  for (const { from, to } of STOPS) {
-    if (p > from - SNAP && p < from) return from + (to - from) * 0.2;
-    if (p > to && p < to + SNAP * 0.6) return to - (to - from) * 0.2;
-  }
-  return -1;
-}
+const STEP_KINDS: KeyframeKind[] = ["intro", "socrates", "academy", "aristotle", "plato", "shatter", "approach", "chapterA", "doors", "dawn"];
+export const STEPS = KEYFRAMES.flatMap((k, i) => (STEP_KINDS.includes(k.kind) ? [i] : []));
 
 const indexOf = (kind: KeyframeKind) => KEYFRAMES.findIndex((k) => k.kind === kind);
 export const S_PLATO = indexOf("plato");
@@ -441,19 +410,6 @@ export function activeChapter(s: number) {
 
 export function chapterStationS(g: number) {
   return CHAPTER_KEYS[g].a;
-}
-
-/**
- * A chapter's photo develops out of its shadow while the camera holds at
- * its niche: 0 = only the shadow on the wall, 1 = the photo. It follows the
- * scroll through the stop, so scrolling develops it.
- */
-export function photoReveal(g: number, s: number, progress: number) {
-  const a = CHAPTER_KEYS[g].a;
-  if (s < a - 0.001) return 0;
-  if (s > a + 0.001) return 1;
-  const stop = STOPS.find((x) => progress >= x.from && progress <= x.to);
-  return stop ? smooth(0.12, 0.62, (progress - stop.from) / (stop.to - stop.from)) : 1;
 }
 
 /** From here on the closing words are on screen. */

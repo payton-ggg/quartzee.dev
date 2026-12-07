@@ -29,6 +29,10 @@
 
 html,
 body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background: var(--night);
   color: var(--ink);
   font-family: var(--sans);

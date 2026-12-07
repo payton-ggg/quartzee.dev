@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Group, type Mesh, ShaderMaterial, Vector3 } from "three";
 import { CHAPTERS, type Chapter, type World } from "@/content";
-import { UP, chapterNiche, chapterVisibility, photoReveal } from "@/lib/path";
+import { CHAPTER_KEYS, UP, chapterNiche, chapterVisibility, smooth } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { ChapterCard } from "../ui/ChapterCard";
 import { flicker } from "./baked";
@@ -14,9 +14,9 @@ const PHOTO_H = PHOTO_W / 0.8; // 4:5 portrait prints
 
 /**
  * Plato's cave: before the photo there is only its shadow, thrown on the
- * back of the niche by the fire beside it, trembling with the flame. As the
- * camera holds at the niche, the photo develops out of the shadow, like a
- * print in the darkroom, and a thin gold frame comes up around it.
+ * back of the niche by the fire beside it, trembling with the flame. Once the
+ * camera comes to rest at the niche, the photo develops out of the shadow by
+ * itself, like a print in the darkroom, and a thin gold frame comes up around it.
  */
 function shadowPhotoMaterial() {
   return new ShaderMaterial({
@@ -104,11 +104,19 @@ function NicheChapter({ world, chapter, index, withCard }: { world: World; chapt
     cardHolder.current?.lookAt(cardAt.clone().add(n.normal));
   }, [n, photoAt, cardAt]);
 
-  useFrame(({ clock }) => {
-    const { s, progress } = useStory.getState();
+  const develop = useRef(0);
+  useFrame(({ clock }, dt) => {
+    const { s } = useStory.getState();
     const v = chapterVisibility(index, s);
     material.uniforms.uTime.value = clock.elapsedTime + index * 7.1;
-    material.uniforms.uReveal.value = photoReveal(index, s, progress);
+    // at the niche it develops over a few seconds; once passed it stays a
+    // photo; coming back from before it, there is only the shadow again
+    const at = CHAPTER_KEYS[index].a;
+    const d = develop.current;
+    if (s < at - 0.04) develop.current = Math.max(0, d - dt * 1.2);
+    else if (s > at + 0.3) develop.current = Math.min(1, d + dt * 1.2);
+    else if (Math.abs(s - at) < 0.04) develop.current = Math.min(1, d + dt / 3.2);
+    material.uniforms.uReveal.value = smooth(0.05, 1, develop.current);
     if (card.current) {
       card.current.style.opacity = v > 0.001 ? "1" : "0";
       card.current.style.setProperty("--vis", String(v));

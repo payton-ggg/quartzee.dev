@@ -19,7 +19,6 @@ import {
   progressFromS,
   sFromProgress,
   smooth,
-  stopProgress,
   tourCaption,
   viewAt,
   worldTitle,
@@ -48,7 +47,6 @@ export function CameraRig() {
   const s = useRef(sFromProgress(useStory.getState().progress));
   const started = useRef(false);
   const audio = useRef({ mood: -1 });
-  const dolly = useRef(0);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development")
@@ -65,11 +63,6 @@ export function CameraRig() {
 
     POS_CURVE.getPoint(sv / LAST_S, pos);
     const roll = viewAt(sv, dir);
-
-    // On a stop the frame holds and only eases in a little as you scroll on.
-    const hold = stopProgress(useStory.getState().progress);
-    dolly.current = MathUtils.damp(dolly.current, hold < 0 ? 0 : hold * 0.22, 2.4, dt);
-    pos.addScaledVector(dir, dolly.current);
 
     // The entrance: once the preloader lets go, the camera glides in to the
     // temple from further back and a little higher.
