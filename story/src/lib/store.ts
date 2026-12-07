@@ -1,9 +1,7 @@
 import { create } from "zustand";
-import type Lenis from "lenis";
-import { S_DOORS, chapterStationS, progressFromS } from "./path";
 
 interface StoryState {
-  /** Raw scroll progress, 0..1 (written by the scroll driver) */
+  /** Story progress, 0..1 (written by the step driver, lib/steps) */
   progress: number;
   /** Damped camera position on the path, in keyframes (written by the camera rig) */
   s: number;
@@ -19,7 +17,10 @@ interface StoryState {
   /** World whose title frame is shown, -1 for none */
   worldTitle: number;
   sound: boolean;
-  lenis: Lenis | null;
+  /** Index into STEPS of the step flown to */
+  step: number;
+  /** The camera is on its way between steps */
+  flying: boolean;
   /** Share of the 3D assets loaded, 0..1 (written by the scene) */
   loadProgress: number;
   /** Everything is loaded and the first frames are drawn */
@@ -39,26 +40,9 @@ export const useStory = create<StoryState>(() => ({
   worldTitle: -1,
   caption: -1,
   sound: false,
-  lenis: null,
+  step: 0,
+  flying: false,
   loadProgress: 0,
   loaded: false,
   enteredAt: 0,
 }));
-
-function scrollToProgress(p: number, duration = 2.8) {
-  const { lenis } = useStory.getState();
-  if (lenis) lenis.scrollTo(p * lenis.limit, { duration });
-  else window.scrollTo({ top: p * (document.documentElement.scrollHeight - innerHeight) });
-}
-
-export function flyToChapter(g: number) {
-  scrollToProgress(progressFromS(chapterStationS(g)));
-}
-
-export function flyToEnd() {
-  scrollToProgress(progressFromS(S_DOORS));
-}
-
-export function flyToStart() {
-  scrollToProgress(0);
-}

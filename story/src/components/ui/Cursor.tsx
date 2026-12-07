@@ -8,7 +8,7 @@ const LINKS = "a, button, [role='button'], label";
 /**
  * A dot that follows the pointer and a ring that trails it. The ring opens
  * over links and over the places on the final map (where it shows the
- * place's name), and stretches with the speed of the scroll. Mouse and
+ * place's name), and stretches with the speed of the flight. Mouse and
  * trackpad only: touch screens keep their own behaviour.
  *
  * Places in the 3D scene say they're hovered through data-hover and
@@ -29,6 +29,7 @@ export function Cursor() {
     let ry = y;
     let open = 0;
     let stretch = 0;
+    let lastP = 0;
     let seen = false;
     let overLink = false;
     let down = false;
@@ -56,7 +57,9 @@ export function Cursor() {
       open += (want - open) * 0.16;
       rx += (x - rx) * 0.18;
       ry += (y - ry) * 0.18;
-      const v = Math.min(Math.abs(useStory.getState().lenis?.velocity ?? 0) / 60, 1);
+      const p = useStory.getState().progress;
+      const v = Math.min(Math.abs(p - lastP) * 3000, 1);
+      lastP = p;
       stretch += (v - stretch) * 0.12;
 
       const scale = (1 + open * 1.6) * (down ? 0.82 : 1);

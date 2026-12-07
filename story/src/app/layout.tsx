@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import { SITE } from "@/content";
-import "lenis/dist/lenis.css";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({
