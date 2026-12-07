@@ -177,9 +177,15 @@ function buildKeyframes(): Keyframe[] {
     world.chapters.forEach((chapter, i) => {
       const g = CHAPTERS.findIndex((x) => x.chapter.id === chapter.id);
       const n = niches[i];
-      const dist = Math.min(4.6, hall.w - 1.4);
+      // in the gallery, step in between the columns so they frame the niche, not cover it
+      const inBay = world.hall === "sport";
+      const dist = inBay ? 3.3 : Math.min(4.6, hall.w - 1.4);
       const a = n.face.clone().addScaledVector(n.normal, dist).setY(BASE + EYE + 0.15);
-      const b = n.face.clone().addScaledVector(n.normal, dist * 0.8).addScaledVector(along, 1.6).setY(BASE + EYE + 0.1);
+      const b = n.face
+        .clone()
+        .addScaledVector(n.normal, inBay ? 3.6 : dist * 0.8)
+        .addScaledVector(along, 1.6)
+        .setY(BASE + EYE + 0.1);
       kf.push({
         kind: "chapterA",
         pos: a,
