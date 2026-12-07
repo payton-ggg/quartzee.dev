@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { MathUtils, PointLight, Quaternion, Vector3 } from "three";
+import { Color, MathUtils, PointLight, Quaternion, Vector3 } from "three";
 import { LAST_S, S_DOORS, S_EXIT, S_RISE, assemble, flight, smooth } from "@/lib/path";
 import { BASE } from "@/lib/enfilade";
 import { useStory } from "@/lib/store";
@@ -22,6 +22,10 @@ const e = new Vector3();
 const hallCentre = new Vector3();
 const hallQuat = new Quaternion();
 const yaw = new Vector3(0, 1, 0);
+const hallLight = new Vector3();
+const LIGHT_OFFSET = new Vector3(0.8, 1.4, 2.2);
+const WHITE = new Color("#fff6e8");
+const WARM = new Color("#ffc98a");
 
 export function FlyingPlato() {
   const plato = useShardScan("plato_full", PLATO_FULL_HEIGHT, 2.6);
@@ -66,18 +70,21 @@ export function FlyingPlato() {
     axisY.set(0, 1, 0).applyQuaternion(h.quaternion);
     h.position.copy(centre).addScaledVector(axisY, -PLATO_FULL_HEIGHT / 2);
     h.visible = release < 0.98;
-    plato.uniforms.uRim.value = 0.15 + f * 0.55;
+    // in the halls he is lit like the marble around him, warm from the front, not haloed
+    plato.uniforms.uRim.value = (0.15 + f * 0.55) * (1 - 0.75 * hall);
 
     if (light.current) {
       light.current.position.copy(camera.position).addScaledVector(up, 1.5);
-      light.current.intensity = f * MathUtils.lerp(28, 5, hall) * (1 - release);
+      light.current.position.lerp(hallLight.copy(centre).add(LIGHT_OFFSET), hall);
+      light.current.intensity = f * MathUtils.lerp(28, 9, hall) * (1 - release);
+      light.current.color.lerpColors(WHITE, WARM, hall);
     }
   });
 
   return (
     <>
       <primitive object={plato.holder} />
-      <pointLight ref={light} intensity={0} distance={40} decay={1.6} color="#fff6e8" />
+      <pointLight ref={light} intensity={0} distance={40} decay={1.2} color="#fff6e8" />
     </>
   );
 }
