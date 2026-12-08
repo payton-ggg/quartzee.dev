@@ -11,8 +11,14 @@ import {
   type Object3D,
   ShaderMaterial,
   IcosahedronGeometry,
+  LatheGeometry,
+  Matrix4,
+  Quaternion,
+  SphereGeometry,
+  Vector2,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { statueMarble } from "./marble";
 import { shardGeometry, withShards } from "./shards";
 
@@ -125,6 +131,8 @@ export interface LivingPlato {
   upperDir: Vector3;
   foreDir: Vector3;
   cores: Mesh[];
+  /** The scan's own arm: shown while he assembles, hidden once the carved arm is in. */
+  scanArm: Object3D[];
 }
 
 // The scan is a skin taken from the front: open at the back, hollow inside. A solid of stone is
@@ -221,6 +229,63 @@ function loft(points: Vector3[], y0: number, y1: number, shrink = 0.88) {
   return g;
 }
 
+// a rounded limb from a to b, its girth given at points along it (0..1)
+function limb(a: Vector3, b: Vector3, girth: [number, number][]) {
+  const len = a.distanceTo(b);
+  const r0 = girth[0][1];
+  const r1 = girth[girth.length - 1][1];
+  const prof: Vector2[] = [];
+  for (let i = 0; i <= 6; i++) {
+    const t = (i / 6) * (Math.PI / 2);
+    prof.push(new Vector2(Math.sin(t) * r0, -Math.cos(t) * r0));
+  }
+  for (let i = 1; i < girth.length - 1; i++)
+    prof.push(new Vector2(girth[i][1], girth[i][0] * len));
+  for (let i = 0; i <= 6; i++) {
+    const t = (i / 6) * (Math.PI / 2);
+    prof.push(new Vector2(Math.cos(t) * r1, len + Math.sin(t) * r1));
+  }
+  prof[prof.length - 1].x = 0.0001;
+  prof[0].x = 0.0001;
+  const g = new LatheGeometry(prof, 14);
+  return orient(g, a, b.clone().sub(a).normalize());
+}
+
+function orient(g: BufferGeometry, at: Vector3, dir: Vector3, roll = 0) {
+  const q = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dir);
+  q.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), roll));
+  return g.applyMatrix4(new Matrix4().compose(at, q, new Vector3(1, 1, 1)));
+}
+
+// a hand with the forefinger out, in its own frame: y along the forearm, z the back of the hand
+function hand() {
+  const parts: BufferGeometry[] = [];
+  const blob = (
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+  ) => new SphereGeometry(1, 12, 8).scale(sx, sy, sz).translate(x, y, z);
+  parts.push(blob(0, 0.05, 0, 0.042, 0.06, 0.022)); // palm
+  parts.push(blob(0.006, 0.105, -0.012, 0.036, 0.026, 0.024)); // curled fingers
+  parts.push(
+    limb(new Vector3(-0.024, 0.09, 0.002), new Vector3(-0.026, 0.175, 0.004), [
+      [0, 0.012],
+      [0.5, 0.011],
+      [1, 0.0085],
+    ]),
+  ); // forefinger
+  parts.push(
+    limb(new Vector3(-0.036, 0.03, -0.006), new Vector3(-0.034, 0.09, -0.028), [
+      [0, 0.014],
+      [1, 0.0105],
+    ]),
+  ); // thumb
+  return mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)));
+}
+
 function pivot(parent: Object3D, at: Vector3, from: Vector3) {
   const g = new Group();
   g.position.copy(at).sub(from);
@@ -289,6 +354,7 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
     const elbow = pivot(shoulder, ELBOW, SHOULDER);
     const glow = { head: { value: 0 }, arm: { value: 0 } };
     const meshes: Mesh[] = [];
+    const scanArm: Object3D[] = [];
     const place: Record<Part, [Object3D, Vector3]> = {
       body: [body, new Vector3()],
       head: [head, NECK],
@@ -304,6 +370,7 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
       m.frustumCulled = false;
       place[p][0].add(m);
       meshes.push(m);
+      if (p === "upper" || p === "fore") scanArm.push(m);
 
       // seam: this part's triangles that touch a cut, glowing towards the cut
       const seamTris = parts[p].filter((t) =>
@@ -325,6 +392,7 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
         s.renderOrder = 3;
         s.frustumCulled = false;
         place[p][0].add(s);
+        if (p === "upper" || p === "fore") scanArm.push(s);
       }
     });
     uniforms.uOrigin.value.copy(box.getCenter(new Vector3()));
@@ -353,9 +421,48 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
     const skull = new Mesh(loft(pts("head"), 2.0, 2.33, 0.85), fill);
     skull.position.copy(NECK).negate();
     head.add(skull);
-    const arm = new Mesh(loft(pts("upper"), 1.44, 1.86, 0.8), fill);
-    arm.position.copy(SHOULDER).negate();
-    shoulder.add(arm);
+
+    // the scan's arm is a thin shell of cloth, empty once it lifts: once he is whole, a carved arm takes its place
+    // faceted like the scan, so the carved arm reads as the same stone
+    const carved = statueMarble(3, 0.35, true);
+    carved.flatShading = true;
+    const WRIST = ELBOW.clone().addScaledVector(
+      HAND.clone().sub(ELBOW).normalize(),
+      0.36,
+    );
+    const upperArm = new Mesh(
+      mergeGeometries([
+        limb(SHOULDER, ELBOW, [
+          [0, 0.08],
+          [0.35, 0.076],
+          [0.7, 0.065],
+          [1, 0.056],
+        ]).toNonIndexed(),
+        new SphereGeometry(0.082, 14, 10)
+          .scale(1, 0.9, 1)
+          .translate(SHOULDER.x + 0.03, SHOULDER.y - 0.02, SHOULDER.z)
+          .toNonIndexed(),
+      ]),
+      carved,
+    );
+    upperArm.position.copy(SHOULDER).negate();
+    upperArm.castShadow = true;
+    shoulder.add(upperArm);
+    const foreArm = new Mesh(
+      mergeGeometries([
+        limb(ELBOW, WRIST, [
+          [0, 0.056],
+          [0.25, 0.058],
+          [0.6, 0.047],
+          [1, 0.034],
+        ]).toNonIndexed(),
+        orient(hand(), WRIST, HAND.clone().sub(ELBOW).normalize(), 0.0),
+      ]),
+      carved,
+    );
+    foreArm.position.copy(ELBOW).negate();
+    foreArm.castShadow = true;
+    elbow.add(foreArm);
 
     // stone behind the arm and under the head, so a joint that has turned never shows a gap
     const core = new Mesh(new IcosahedronGeometry(1, 3), fill);
@@ -377,7 +484,8 @@ export function useLivingPlato(height: number, spread: number): LivingPlato {
       glow,
       upperDir: ELBOW.clone().sub(SHOULDER).normalize(),
       foreDir: HAND.clone().sub(ELBOW).normalize(),
-      cores: [core, neckCore, trunk, skull, arm],
+      cores: [core, neckCore, trunk, skull, upperArm, foreArm],
+      scanArm,
     };
   }, [scene, height, spread]);
 }

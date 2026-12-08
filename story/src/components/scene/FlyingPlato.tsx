@@ -200,6 +200,7 @@ export function FlyingPlato() {
     plato.uniforms.uShatter.value = 1 - formed;
     for (const m of plato.meshes) m.castShadow = formed === 1;
     for (const c of plato.cores) c.visible = formed === 1;
+    for (const c of plato.scanArm) c.visible = formed < 1;
 
     const t = clock.elapsedTime;
     const dt = Math.min(0.05, Math.max(0.001, t - st.lastT));
