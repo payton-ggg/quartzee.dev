@@ -64,7 +64,7 @@ name, links, SEO, every text on screen, and the places and chapters.
 
 ## 3D models
 
-All sculptures are museum and photogrammetry scans from Sketchfab. They were
+All sculptures but the body of the living Plato are museum and photogrammetry scans from Sketchfab. They were
 decimated to 12–60k triangles and compressed (meshopt). Their textures are
 removed: every scan wears the same procedural marble. Credits (also listed in
 `src/content/credits.ts`, shown in the page's text version):
@@ -72,7 +72,7 @@ removed: every scan wears the same procedural marble. Credits (also listed in
 | File | Model | Author | Licence |
 |---|---|---|---|
 | plato.glb | [Plato / Platon](https://sketchfab.com/3d-models/plato-platon-a1329338f74045a3b9b84eb18a6111c0) | rjordanb2026 | CC BY 4.0 |
-| plato_full.glb | [Sophocles](https://sketchfab.com/3d-models/sophocles-7b83896720aa403fbfbb902f138624f7) (Lateran type, flies as Plato; base cut off) | Silas Merlin | CC BY 4.0 |
+| plato_living.glb | The body: generated with [Hunyuan3D 2.1](https://huggingface.co/tencent/Hunyuan3D-2.1) from Raphael's Plato (*The School of Athens*). The head: [Plato](https://sketchfab.com/3d-models/plato-1df8376b55e347fb9bb4cf49375d6e5a) | Fitzwilliam Museum (head) | CC BY 4.0 (head) |
 | socrates.glb | [Bust of the Ancient Greek Philosopher Socrates](https://sketchfab.com/3d-models/bust-of-the-ancient-greek-philosopher-socrates-34d7fd9ffa954e2e81a8f14a9bb51c91) | nikolettarok | CC BY 4.0 |
 | aristotle.glb | [Aristoteles2](https://sketchfab.com/3d-models/aristoteles2-f165888bc1e94b32aa7b6d62ebd0d210) | edioudi | CC BY 4.0 |
 | discobolus.glb | [Discobolus (The Discus Thrower)](https://sketchfab.com/3d-models/discobolus-the-discus-thrower-50f50abf45414ad8a658325df7a5fcb3) | SMK – National Gallery of Denmark | CC0 |
