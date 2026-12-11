@@ -30,7 +30,17 @@ export const STORY: StoryContent = {
   /** Photos in the swarm around Plato on the way up. */
   tunnel: [
     { src: "/photos/tunnel-1.webp", alt: "Platon behind a bouquet of lilac chrysanthemums" },
+    { src: "/photos/tunnel-3.webp", alt: "Four friends at night, in costume" },
     { src: "/photos/tunnel-2.webp", alt: "Platon in a gym mirror" },
+    { src: "/photos/tunnel-4.webp", alt: "Platon cheek to cheek with a girl" },
+    { src: "/photos/tunnel-5.webp", alt: "Platon on a sunny pavement, looking down" },
+    { src: "/photos/tunnel-6.webp", alt: "Friends in white shirts on a school basketball court" },
+    { src: "/photos/tunnel-7.webp", alt: "Platon kissing a newborn on the head" },
+    { src: "/photos/tunnel-8.webp", alt: "Platon with a big bouquet of roses in the street" },
+    { src: "/photos/tunnel-9.webp", alt: "Seven friends together after training" },
+    { src: "/photos/tunnel-10.webp", alt: "Platon in a white T-shirt, a mirror selfie" },
+    { src: "/photos/tunnel-11.webp", alt: "A night selfie with bunny-ear filters" },
+    { src: "/photos/tunnel-12.webp", alt: "Platon in a gym mirror, after a set" },
   ],
 
   copy: {
