@@ -153,6 +153,7 @@ export const STORY: StoryContent = {
         },
         {
           id: "code-2",
+          photo: "/photos/code-2.webp",
           title: "Engineer",
           years: "Then — now",
           body: "Then bigger builds: full online stores with the infrastructure behind them. The rest is in my CV, on platon.best.",
@@ -169,6 +170,7 @@ export const STORY: StoryContent = {
       chapters: [
         {
           id: "business-1",
+          photo: "/photos/business-1.webp",
           title: "Money loves silence",
           years: "To be continued",
           body: "When there is something worth telling, I will tell it.",
