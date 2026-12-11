@@ -4,6 +4,7 @@ import {
   AdditiveBlending,
   DoubleSide,
   type Group,
+  type Mesh,
   Matrix4,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -35,7 +36,14 @@ const rand = (i: number, k: number) => {
 
 function memoryMaterial(map: Texture) {
   return new ShaderMaterial({
-    uniforms: { uMap: { value: map }, uFade: { value: 0 }, uTime: { value: 0 }, uSeed: { value: 0 }, uImg: { value: 0.8 } },
+    uniforms: {
+      uMap: { value: map },
+      uFade: { value: 0 },
+      uTime: { value: 0 },
+      uSeed: { value: 0 },
+      uImg: { value: 0.8 },
+      uFrame: { value: 0.8 },
+    },
     transparent: true,
     depthWrite: false,
     side: DoubleSide,
@@ -53,13 +61,14 @@ function memoryMaterial(map: Texture) {
       uniform float uTime;
       uniform float uSeed;
       uniform float uImg;
+      uniform float uFrame;
       varying vec2 vUv;
       void main() {
         // the quad is the print plus a margin for its glow
         vec2 p = (vUv - 0.5) * ${PAD.toFixed(2)} + 0.5;
         vec2 q = abs(p - 0.5) - 0.5;
         float out_ = max(q.x, q.y);
-        vec2 cover = vec2(min(1.0, ${(PHOTO_W / PHOTO_H).toFixed(3)} / uImg), min(1.0, uImg / ${(PHOTO_W / PHOTO_H).toFixed(3)}));
+        vec2 cover = vec2(min(1.0, uFrame / uImg), min(1.0, uImg / uFrame));
         vec3 c = texture2D(uMap, (clamp(p, 0.0, 1.0) - 0.5) * cover + 0.5).rgb;
         // warm, a little faded, like a print held up to a lamp
         c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), 0.15) * vec3(1.05, 0.95, 0.82);
@@ -88,6 +97,7 @@ const x = new Vector3();
 export function Tunnel() {
   const group = useRef<Group>(null);
   const prints = useRef<Group[]>([]);
+  const quads = useRef<Mesh[]>([]);
 
   const slots = useMemo(
     () =>
@@ -148,7 +158,15 @@ export function Tunnel() {
       m.uniforms.uFade.value = arrive * near;
       m.uniforms.uTime.value = time;
       const img = (m.uniforms.uMap.value as Texture).image as { width?: number; height?: number } | undefined;
-      if (img?.width && img.height) m.uniforms.uImg.value = img.width / img.height;
+      if (img?.width && img.height && m.uniforms.uImg.value !== img.width / img.height) {
+        // the print takes the photo's own shape, so a wide group shot is not cropped to a portrait
+        const aspect = img.width / img.height;
+        const frame = Math.min(1.5, Math.max(0.6, aspect));
+        m.uniforms.uImg.value = aspect;
+        m.uniforms.uFrame.value = frame;
+        const k = Math.sqrt(frame / (PHOTO_W / PHOTO_H));
+        quads.current[i]?.scale.set(k, 1 / k, 1);
+      }
       p.visible = m.uniforms.uFade.value > 0.003;
     });
   });
@@ -163,7 +181,14 @@ export function Tunnel() {
             if (el) prints.current[i] = el;
           }}
         >
-          <mesh geometry={quad} material={materials[i]} renderOrder={2} />
+          <mesh
+            ref={(el) => {
+              if (el) quads.current[i] = el;
+            }}
+            geometry={quad}
+            material={materials[i]}
+            renderOrder={2}
+          />
         </group>
       ))}
     </group>
