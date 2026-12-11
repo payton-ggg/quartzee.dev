@@ -80,8 +80,8 @@ export function statueMarble(seed = 3, scale = 0.35, local = false) {
       .replace(
         "#include <worldpos_vertex>",
         `#include <worldpos_vertex>
-        vec4 triP = vec4(transformed, 1.0);
-        vec3 triN = objectNormal;
+        vec4 triP = vec4(${local ? "position" : "transformed"}, 1.0);
+        vec3 triN = ${local ? "normal" : "objectNormal"};
         #ifdef USE_INSTANCING
         triP = instanceMatrix * triP;
         triN = mat3(instanceMatrix) * triN;
