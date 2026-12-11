@@ -33,6 +33,13 @@ export const FIRES = HALL.fires.map(([x, y, z]) => new Vector3(x, y, z));
 
 const IN_HALL = HALL.statues.filter((s) => Math.hypot(s.pos[0], s.pos[2]) < HALL.R + 1);
 
+// the Discobolus at the end of the passage, seen through the door
+export function passageStatue() {
+  const s = HALL.statues.find((x) => Math.hypot(x.pos[0], x.pos[2]) >= HALL.R + 1)!;
+  const [x, base, z] = s.pos;
+  return { x, z, focus: new Vector3(x, base + (s.top - base) * 0.62, z) };
+}
+
 export function statue(model: string) {
   const s = IN_HALL.find((x) => x.model === model)!;
   const [x, base, z] = s.pos;

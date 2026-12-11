@@ -1,6 +1,6 @@
 import { CatmullRomCurve3, MathUtils, Vector3 } from "three";
 import { CHAPTERS, WORLDS, type Chapter, type World } from "@/content";
-import { BUST_FOCUS, TEMPLE, statue } from "./temple";
+import { BUST_FOCUS, passageStatue, statue } from "./temple";
 import { BASE, clearSide, BUSINESS, EXIT, EYE, HALLS, stationsOf } from "./enfilade";
 
 export const UP = new Vector3(0, 1, 0);
@@ -56,27 +56,30 @@ function buildKeyframes(): Keyframe[] {
     w: 1.4,
   });
 
-  const stop = (model: "socrates" | "aristotle", side: number, dist = 2.6) => {
+  const stop = (model: "socrates" | "aristotle", side: number, dist = 2.6, off = 0.55) => {
     const s = statue(model);
     const facing = s.facing.clone().setY(0).normalize();
     const pos = s.focus.clone().addScaledVector(facing, dist);
-    return { pos, look: offsetLook(pos, s.focus, -side * 0.55) };
+    return { pos, look: offsetLook(pos, s.focus, -side * off) };
   };
   const socrates = stop("socrates", -1);
   kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, caption: 0 });
 
-  const academy = new Vector3(-1.8, 1.9, -2.2);
+  // close on the Discobolus at the end of the passage, the inscription to his left
+  const disc = passageStatue();
+  const academy = new Vector3(disc.x - 0.2, 1.5, disc.z + 7.6);
   kf.push({
     kind: "academy",
     pos: academy,
-    look: offsetLook(academy, new Vector3(0, academy.y, -TEMPLE.radius), -0.9),
+    look: offsetLook(academy, disc.focus, -0.9),
     roll: 0,
     v: 0.45,
     w: 1.8,
     caption: 1,
   });
 
-  const aristotle = stop("aristotle", 1, 2.7);
+  // a little closer to his caption on the left
+  const aristotle = stop("aristotle", 1, 2.7, 0.3);
   kf.push({ kind: "aristotle", ...aristotle, roll: 0, v: 0.06, w: 1.7, caption: 2 });
 
   kf.push({
