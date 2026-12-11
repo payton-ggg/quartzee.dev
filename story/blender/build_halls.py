@@ -404,7 +404,9 @@ def build_school():
     r = d["w"] / 2 - 1.2
     for t, model, height, yaw in ((math.pi * 0.72, "aristotle", 1.0, 0), (math.pi * 0.28, "thalia", 1.5, 0)):
         x, y = r * math.cos(t), yc + r * math.sin(t)
-        face = math.degrees(math.atan2(yc - y, -x)) - 90
+        # the bust looks back at you as you come in; the muse at the orchestra
+        tx, ty = (0, d["y0"] + 1.0) if model == "aristotle" else (0, yc)
+        face = math.degrees(math.atan2(ty - y, tx - x)) - 90
         top_p = plinth((x, y, top), 0.7, 1.1 if model == "aristotle" else 0.5)
         import_model(model, height, (x, y, top_p), face)
     skirting("school")
