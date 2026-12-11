@@ -13,7 +13,20 @@ export function Cursor() {
   useEffect(() => {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const html = document.documentElement;
-    html.toggleAttribute("data-cursor", true);
+    // While the scene loads the page stalls on textures and shaders, and a cursor drawn by
+    // script stalls with it. Keep the system cursor until the scene is in, then take over.
+    let live = false;
+    const takeOver = () => {
+      if (live) return;
+      live = true;
+      html.toggleAttribute("data-cursor", true);
+      if (seen) html.toggleAttribute("data-cursor-on", true);
+      raf = requestAnimationFrame(frame);
+    };
+    let wait = 0;
+    const whenIn = (enteredAt: number) => {
+      if (enteredAt && !wait) wait = window.setTimeout(takeOver, 1200);
+    };
     let x = innerWidth / 2;
     let y = innerHeight / 2;
     let rx = x;
@@ -34,11 +47,11 @@ export function Cursor() {
         seen = true;
         rx = x;
         ry = y;
-        html.toggleAttribute("data-cursor-on", true);
+        if (live) html.toggleAttribute("data-cursor-on", true);
       }
     };
     const onLeave = () => html.toggleAttribute("data-cursor-on", false);
-    const onEnter = () => seen && html.toggleAttribute("data-cursor-on", true);
+    const onEnter = () => seen && live && html.toggleAttribute("data-cursor-on", true);
     const onDown = () => (down = true);
     const onUp = () => (down = false);
 
@@ -69,7 +82,8 @@ export function Cursor() {
       }
       raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
+    whenIn(useStory.getState().enteredAt);
+    const unsub = useStory.subscribe((st) => whenIn(st.enteredAt));
 
     addEventListener("pointermove", onMove, { passive: true });
     addEventListener("pointerdown", onDown);
@@ -78,6 +92,8 @@ export function Cursor() {
     document.addEventListener("pointerenter", onEnter);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(wait);
+      unsub();
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerdown", onDown);
       removeEventListener("pointerup", onUp);
