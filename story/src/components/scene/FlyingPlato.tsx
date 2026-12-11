@@ -25,7 +25,7 @@ import {
 } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { PLATO_FULL_HEIGHT, TEMPLE } from "@/lib/temple";
-import { ELBOW_AT, NECK_AT, SEAM_TIME, useLivingPlato } from "./living";
+import { NECK_AT, SEAM_TIME, SHOULDER_AT, useLivingPlato } from "./living";
 
 const AHEAD = 3.4;
 
@@ -50,8 +50,8 @@ const WHITE = new Color("#fff6e8");
 const WARM = new Color("#ffc98a");
 const ID = new Quaternion();
 
-// a welcoming hand: the forearm opens out to his right side, a little forward
-const WELCOME = new Vector3(-0.75, 0.15, 0.65).normalize();
+// a welcoming hand: out to his right side, a little forward and down
+const WELCOME = new Vector3(-0.78, -0.2, 0.6).normalize();
 const DOOR = new Vector3(EXIT.x, BASE, EXIT.z + 6);
 
 // a puff of stone dust where he sets down
@@ -260,15 +260,18 @@ export function FlyingPlato() {
     const travel =
       moving.lengthSq() > 0.01 ? Math.atan2(moving.x, moving.z) : toCam;
     // at a stop he faces you, turned a little towards what he shows
-    // he points with his right hand: a picture on that side turns him towards it; one on his
-    // other side gets the raised finger, and he stays turned to you
+    // he points with his right hand: a picture on his left turns him further towards it
     const off =
       MathUtils.euclideanModulo(toTarget - toCam + Math.PI, Math.PI * 2) -
       Math.PI;
+    // never so far round that you would see the open back of the scan
+    const away =
+      MathUtils.euclideanModulo(travel - toCam + Math.PI, Math.PI * 2) -
+      Math.PI;
     const want =
       p.at > 0.5
-        ? toCam + MathUtils.clamp(off * (off > 0 ? 0.5 : 0.1), -0.9, 1.1)
-        : travel;
+        ? toCam + MathUtils.clamp(off * (off > 0 ? 0.62 : 0.2), -0.45, 0.45)
+        : toCam + MathUtils.clamp(away, -0.6, 0.6);
     let dy =
       MathUtils.euclideanModulo(want - st.yaw + Math.PI, Math.PI * 2) - Math.PI;
     st.yaw += dy * (1 - Math.exp(-dt * 2.2));
@@ -291,25 +294,23 @@ export function FlyingPlato() {
     if (st.gesture === "point") {
       st.local.copy(p.stop.target);
       body.worldToLocal(st.local);
-      st.dir.copy(st.local).sub(ELBOW_AT).normalize();
-      if (st.dir.x > -0.15) {
-        // a picture on his left: no arm across him; the finger stays raised, as Raphael has it
-        st.dir.lerpVectors(plato.foreDir, st.dir, 0.15).normalize();
-      } else {
-        // the forearm swings out from the elbow, never back into his chest
-        st.dir.set(
-          st.dir.x,
-          MathUtils.clamp(st.dir.y, -0.25, 0.5),
-          Math.max(st.dir.z, 0.3),
-        );
-        // still a little raised: half-way between the sky and the picture
-        st.dir.normalize().lerp(plato.foreDir, 0.25).normalize();
-      }
+      st.dir.copy(st.local).sub(SHOULDER_AT).normalize();
+      if (st.dir.z < 0.15) st.dir.setZ(0.15).normalize();
     } else {
       st.dir.copy(WELCOME);
     }
-    st.foreQ.setFromUnitVectors(plato.foreDir, st.dir);
-    plato.elbow.quaternion.slerpQuaternions(ID, st.foreQ, Math.min(1.05, amt));
+    st.armQ.setFromUnitVectors(plato.upperDir, st.dir);
+    plato.shoulder.quaternion.slerpQuaternions(
+      ID,
+      st.armQ,
+      Math.min(1.08, amt),
+    );
+    st.foreQ.setFromUnitVectors(plato.foreDir, plato.upperDir);
+    plato.elbow.quaternion.slerpQuaternions(
+      ID,
+      st.foreQ,
+      Math.min(1, amt) * (st.gesture === "point" ? 0.88 : 0.55),
+    );
 
     // his head turns to you while he shows you the picture
     st.local.copy(camera.position);

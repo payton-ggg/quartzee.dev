@@ -123,12 +123,8 @@ function standBeside(
         };
         if (blocks(t, 0.65 * r) || keep.some((x) => blocks(x, 0.75 * r)))
           continue;
-        // he points with his right hand: best with the picture on his right, i.e. to your left of him
         const score =
-          Math.abs(p.distanceTo(t) - 1.4) +
-          ang * 1.2 +
-          Math.max(0, 1.2 - fire) +
-          (u < 0 ? 0.8 : 0);
+          Math.abs(p.distanceTo(t) - 1.4) + ang * 1.2 + Math.max(0, 1.2 - fire);
         if (score < bestScore) {
           bestScore = score;
           best = p;
