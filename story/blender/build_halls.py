@@ -407,6 +407,8 @@ def build_school():
         # the bust looks back at you as you come in; the muse at the orchestra
         tx, ty = (0, d["y0"] + 1.0) if model == "aristotle" else (0, yc)
         face = math.degrees(math.atan2(ty - y, tx - x)) - 90
+        if model == "aristotle":
+            face += 180   # the bust's scan looks down its -Y
         top_p = plinth((x, y, top), 0.7, 1.1 if model == "aristotle" else 0.5)
         import_model(model, height, (x, y, top_p), face)
     skirting("school")
