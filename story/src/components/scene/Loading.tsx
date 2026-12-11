@@ -13,12 +13,24 @@ export function LoadProgress() {
 
 export function Ready() {
   const { gl, scene, camera } = useThree();
+  const compiled = useRef(false);
   const frames = useRef(0);
   useEffect(() => {
-    gl.compile(scene, camera);
+    let alive = true;
+    // the driver links the shaders in the background (KHR_parallel_shader_compile) instead of
+    // stalling the page for every program at once
+    gl.compileAsync(scene, camera)
+      .catch(() => gl.compile(scene, camera))
+      .then(() => {
+        if (alive) compiled.current = true;
+      });
+    return () => {
+      alive = false;
+    };
   }, [gl, scene, camera]);
   useFrame(() => {
-    if (++frames.current === 4) useStory.setState({ loaded: true, loadProgress: 1 });
+    if (compiled.current && ++frames.current === 4)
+      useStory.setState({ loaded: true, loadProgress: 1 });
   });
   return null;
 }
