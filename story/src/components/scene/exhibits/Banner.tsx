@@ -109,12 +109,12 @@ function steleText(chapter: Chapter, world: World, index: number) {
     ctx.fillText(chapter.years.toUpperCase(), cx, y + 10);
     y += 90;
     ctx.fillRect(cx - 60, y, 120, 4);
-    y += 100;
+    y += 80;
     ctx.letterSpacing = "1px";
-    ctx.font = `600 50px ${serif}`;
-    for (const l of wrap(ctx, chapter.body, W * 0.84)) {
+    ctx.font = `600 42px ${serif}`;
+    for (const l of wrap(ctx, chapter.body, W * 0.86)) {
       ctx.fillText(l, cx, y);
-      y += 66;
+      y += 56;
     }
   });
 }
