@@ -147,6 +147,8 @@ export const STORY: StoryContent = {
       chapters: [
         {
           id: "code-1",
+          photo: "/photos/code-1.webp",
+          video: "/photos/code-1.mp4",
           title: "Hello, world",
           years: "2020",
           body: "An ITProger course, then straight into freelance and clients of my own. My father is well known in the industry, so serious work came early: a landing page and an ordering menu for a café.",
