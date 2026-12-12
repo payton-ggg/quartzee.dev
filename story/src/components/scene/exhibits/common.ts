@@ -21,7 +21,8 @@ export function useDevelop(index: number, seconds = 3.4) {
 export const rightOf = (into: Vector3) => new Vector3().crossVectors(into, UP).normalize();
 
 export function aspectOf(t: Texture, fallback = 0.8) {
-  const img = t.image as { width?: number; height?: number } | undefined;
+  const img = t.image as { width?: number; height?: number; videoWidth?: number; videoHeight?: number } | undefined;
+  if (img?.videoWidth && img.videoHeight) return img.videoWidth / img.videoHeight;
   return img?.width && img.height ? img.width / img.height : fallback;
 }
 

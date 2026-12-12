@@ -1,4 +1,4 @@
-import { CanvasTexture, LoadingManager, SRGBColorSpace, TextureLoader, type Texture } from "three";
+import { CanvasTexture, LoadingManager, SRGBColorSpace, TextureLoader, VideoTexture, type Texture } from "three";
 import type { Chapter } from "@/content";
 
 const cache = new Map<string, Texture>();
@@ -82,4 +82,50 @@ function figure(ctx: CanvasRenderingContext2D, w: number, h: number, index: numb
   ctx.quadraticCurveTo(x + u * 1.1, top + u * 1.5, x + u * 0.55, top + u * 1.25);
   ctx.closePath();
   ctx.fill();
+}
+
+/**
+ * A muted, looping clip (an .mp4 with a .webm beside it). Nothing is fetched until play() is first called, and the
+ * caller pauses it whenever the exhibit is out of view, so it costs nothing elsewhere.
+ */
+export function clipTexture(src: string) {
+  const video = document.createElement("video");
+  video.muted = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.preload = "none";
+  video.crossOrigin = "anonymous";
+  video.setAttribute("muted", "");
+  video.setAttribute("playsinline", "");
+  video.src = src;
+  // H.264 for Safari and most browsers; builds that cannot decode it (e.g. bare Chromium) get the VP9 twin
+  const webm = src.replace(/\.mp4$/, ".webm");
+  if (webm !== src)
+    video.addEventListener("error", () => {
+      if (video.currentSrc.endsWith(".webm")) return;
+      video.src = webm;
+      if (want) video.play().catch(() => {});
+    });
+  const tex = new VideoTexture(video);
+  tex.colorSpace = SRGBColorSpace;
+  let want = false;
+  return {
+    tex,
+    /** true once a frame is decoded and can replace the poster */
+    get ready() {
+      return video.readyState >= 2;
+    },
+    set playing(on: boolean) {
+      if (on === want) return;
+      want = on;
+      if (on) video.play().catch(() => (want = false));
+      else video.pause();
+    },
+    dispose() {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      tex.dispose();
+    },
+  };
 }
