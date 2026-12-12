@@ -1,5 +1,5 @@
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   Matrix4,
@@ -10,8 +10,9 @@ import {
 } from "three";
 import type { Chapter, World } from "@/content";
 import type { Niche } from "@/lib/enfilade";
-import { UP, smooth } from "@/lib/path";
-import { photoTexture } from "../photo";
+import { CHAPTER_KEYS, UP, smooth } from "@/lib/path";
+import { useStory } from "@/lib/store";
+import { clipTexture, photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
 
 const PHOTO_MAX_W = 2.0;
@@ -139,6 +140,7 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
   const q = useMemo(() => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(right, UP, n.normal)), [right, n]);
   const photo = useMemo(() => photoTexture(chapter, index), [chapter, index]);
   const screen = useMemo(() => screenMaterial(photo), [photo]);
+  const clip = useRef<ReturnType<typeof clipTexture> | null>(null);
   const text = useMemo(() => typed(chapter, world, index), [chapter, world, index]);
   const words = useMemo(() => glowText(text.tex), [text]);
   const screenAt = useMemo(() => n.back.clone().addScaledVector(n.normal, 0.015), [n]);
@@ -146,6 +148,15 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
     () => n.face.clone().addScaledVector(right, n.w / 2 + 0.3 + TEXT_W / 2).addScaledVector(n.normal, 0.26).setY(n.back.y + 0.1),
     [n, right],
   );
+  useEffect(() => {
+    if (!chapter.video) return;
+    const c = clipTexture(chapter.video);
+    clip.current = c;
+    return () => {
+      clip.current = null;
+      c.dispose();
+    };
+  }, [chapter.video]);
   useEffect(() => () => {
     screen.dispose();
     words.dispose();
@@ -156,7 +167,15 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const on = smooth(0, 0.25, develop.current);
-    const [w, h] = fit(aspectOf(photo), PHOTO_MAX_W * 0.9, PHOTO_MAX_H * 0.85);
+    let map: Texture = photo;
+    const c = clip.current;
+    if (c) {
+      // only decode while the niche is on screen
+      c.playing = Math.abs(useStory.getState().s - CHAPTER_KEYS[index].a) < 0.7;
+      if (c.ready) map = c.tex;
+    }
+    screen.uniforms.uMap.value = map;
+    const [w, h] = fit(aspectOf(map), PHOTO_MAX_W * 0.9, PHOTO_MAX_H * 0.85);
     (screen.uniforms.uSize.value as Vector2).set(w / PHOTO_MAX_W, h / PHOTO_MAX_H);
     screen.uniforms.uOn.value = on;
     screen.uniforms.uTime.value = t;

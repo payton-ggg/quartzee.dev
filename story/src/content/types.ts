@@ -6,6 +6,8 @@ export interface Chapter {
   body: string;
   /** Path under /public, e.g. "/photos/sport-1.jpg". Placeholder art if empty. */
   photo?: string;
+  /** Optional muted loop played over the photo (the photo is its poster). */
+  video?: string;
 }
 
 export type HallId = "sport" | "school" | "code" | "business";
