@@ -1,9 +1,10 @@
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { type Group, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type ShaderMaterial } from "three";
+import { type Group, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import { BASE, CANDLES, DOORS, ENFILADE, EXIT, HALL_FIRES, WELL } from "@/lib/enfilade";
 import { doorsOpen, inEnfilade } from "@/lib/path";
+import { HIGH_DETAIL } from "@/lib/quality";
 import { useStory } from "@/lib/store";
 import {
   type Bake,
@@ -21,7 +22,8 @@ import {
 
 const url = (name: string, ext: string) => `/halls/${name}.${ext}`;
 const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
-const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl)];
+const PROP_TEXTURES = HIGH_DETAIL ? [stoneUrl("wood"), stoneUrl("leather")] : [];
+const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl), ...PROP_TEXTURES];
 
 const GROUPS = {
   room_sport: { light: "vertex", stone: "by-face" },
@@ -30,7 +32,7 @@ const GROUPS = {
   room_business: { light: "vertex", stone: "by-face" },
   floor: { light: "map", stone: "baked" },
   columns: { light: "vertex", stone: 4 },
-  props: { light: "vertex", stone: "baked" },
+  props: { light: "vertex", stone: "props" },
   statues: { light: "vertex", stone: "baked", shade: true },
 } satisfies Record<string, Bake>;
 type Name = keyof typeof GROUPS;
@@ -86,20 +88,24 @@ function Doors() {
 
 export function Enfilade() {
   const group = useRef<Group>(null);
-  const [floorTex, ...stoneTex] = useTexture(TEXTURES);
+  const [floorTex, ...rest] = useTexture(TEXTURES);
   const materials = useMemo(() => {
-    const stones = stoneTex.map((t) => {
+    const stoneTex = rest.slice(0, STONES.length);
+    const propTex = rest.slice(STONES.length);
+    const tile = (t: Texture) => {
       t.wrapS = t.wrapT = RepeatWrapping;
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = 8;
       t.needsUpdate = true;
       return t;
-    });
+    };
+    const stones = stoneTex.map(tile);
+    const props = propTex.length ? { wood: tile(propTex[0]), leather: tile(propTex[1]) } : null;
     const floor = prepare(floorTex);
     return Object.fromEntries(
-      NAMES.map((n) => [n, bakedMaterial(GROUPS[n], n === "floor" ? floor : null, stones, SCALE)]),
+      NAMES.map((n) => [n, bakedMaterial(GROUPS[n], n === "floor" ? floor : null, stones, SCALE, props)]),
     ) as Record<Name, ShaderMaterial>;
-  }, [floorTex, stoneTex]);
+  }, [floorTex, rest]);
 
   useFrame(() => {
     const g = group.current;

@@ -50,7 +50,8 @@ export function prepare(tex: Texture) {
 
 export type Bake = {
   light: "map" | "vertex";
-  stone: "baked" | "by-face" | number;
+  /** props: by face as well, with the lecterns' wood, leather and paper above the stones */
+  stone: "baked" | "by-face" | "props" | number;
   shade?: boolean;
 };
 
@@ -74,6 +75,39 @@ export const STONE_GLSL = /* glsl */ `
   }
 `;
 
+// the lecterns and their books: wood and leather from photos where the device can afford them,
+// plain colours where not; paper with a little fibre in it either way
+const PROPS_GLSL = /* glsl */ `
+  uniform sampler2D uWood;
+  uniform sampler2D uLeather;
+  float pHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float pNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(pHash(i), pHash(i + vec2(1, 0)), u.x), mix(pHash(i + vec2(0, 1)), pHash(i + vec2(1, 1)), u.x), u.y);
+  }
+  vec3 prop(float id, vec3 p, vec3 n) {
+    vec3 w = pow(abs(n), vec3(4.0));
+    w /= w.x + w.y + w.z;
+    if (id < 6.5) {
+      #ifdef PROPS_TEXTURED
+        return tiled(uWood, p * 2.2, w) * vec3(0.85, 0.66, 0.54);
+      #else
+        return vec3(0.12, 0.06, 0.03);
+      #endif
+    }
+    if (id < 7.5) {
+      #ifdef PROPS_TEXTURED
+        return tiled(uLeather, p * 3.0, w) * vec3(0.55, 0.3, 0.24);
+      #else
+        return vec3(0.16, 0.05, 0.03);
+      #endif
+    }
+    float fibre = pNoise(p.xz * 180.0 + p.y * 40.0) * 0.5 + pNoise(p.xy * 420.0) * 0.5;
+    return vec3(0.8, 0.72, 0.56) * (0.93 + 0.1 * fibre);
+  }
+`;
+
 export type BakeScale = {
   /** Baked light maps are stored at 1/range so highlights survive 8 bits */
   range: number;
@@ -82,10 +116,18 @@ export type BakeScale = {
   fires: Vector3[];
 };
 
-export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[], scale: BakeScale) {
+export function bakedMaterial(
+  bake: Bake,
+  map: Texture | null,
+  stones: Texture[],
+  scale: BakeScale,
+  props?: { wood: Texture; leather: Texture } | null,
+) {
   const defines: Record<string, string> = {};
   if (bake.light === "map") defines.LIGHT_MAP = "";
-  if (bake.stone === "by-face") defines.STONE_BY_FACE = "";
+  if (bake.stone === "by-face" || bake.stone === "props") defines.STONE_BY_FACE = "";
+  if (bake.stone === "props") defines.PROPS = "";
+  if (bake.stone === "props" && props) defines.PROPS_TEXTURED = "";
   else if (typeof bake.stone === "number") defines.STONE_ID = bake.stone.toFixed(1);
   if (bake.shade) defines.FIRE_SHADE = "";
   return new ShaderMaterial({
@@ -96,9 +138,11 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
       uFlicker: flicker,
       uStone0: { value: stones[0] },
       uStone1: { value: stones[1] },
+      uWood: { value: props?.wood ?? null },
+      uLeather: { value: props?.leather ?? null },
       uFires: { value: scale.fires },
     },
-    vertexColors: bake.light === "vertex" || bake.stone === "by-face",
+    vertexColors: bake.light === "vertex" || bake.stone === "by-face" || bake.stone === "props",
     // the scans are open skins, not all wound the same way
     side: bake.shade ? DoubleSide : FrontSide,
     vertexShader: /* glsl */ `
@@ -130,6 +174,7 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
       varying vec3 vWorld;
       varying vec3 vNormalW;
       ${STONE_GLSL}
+      ${bake.stone === "props" ? PROPS_GLSL : ""}
       void main() {
         #ifdef LIGHT_MAP
           vec3 light = texture2D(uLightMap, vUv).rgb;
@@ -140,7 +185,12 @@ export function bakedMaterial(bake: Bake, map: Texture | null, stones: Texture[]
         vec3 c = light;
         #if defined(STONE_BY_FACE)
           // the stone's id rides in the alpha of the vertex light
-          vec3 s = stone(floor(vColor.a * 8.0 + 0.5), vWorld, normalize(vNormalW));
+          float id = floor(vColor.a * 8.0 + 0.5);
+          #ifdef PROPS
+            vec3 s = id > 5.5 ? prop(id, vWorld, normalize(vNormalW)) : stone(id, vWorld, normalize(vNormalW));
+          #else
+            vec3 s = stone(id, vWorld, normalize(vNormalW));
+          #endif
           c = s.r < 0.0 ? vec3(1.0, 0.5, 0.22) * 0.18 : light * s;
         #elif defined(STONE_ID)
           c = light * stone(STONE_ID, vWorld, normalize(vNormalW));

@@ -3,6 +3,7 @@ import { WORLDS } from "@/content";
 import {
   BASE,
   CANDLES,
+  HALLS,
   HALL_FIRES,
   type Station,
   clearSide,
@@ -123,12 +124,8 @@ function standBeside(
         };
         if (blocks(t, 0.65 * r) || keep.some((x) => blocks(x, 0.75 * r)))
           continue;
-        // he points with his right hand: best with the picture on his right, i.e. to your left of him
         const score =
-          Math.abs(p.distanceTo(t) - 1.4) +
-          ang * 1.2 +
-          Math.max(0, 1.2 - fire) +
-          (u < 0 ? 0.8 : 0);
+          Math.abs(p.distanceTo(t) - 1.4) + ang * 1.2 + Math.max(0, 1.2 - fire);
         if (score < bestScore) {
           bestScore = score;
           best = p;
@@ -145,11 +142,14 @@ function buildStops(): Stop[] {
   KEYFRAMES.forEach((k, s) => {
     if (k.kind === "approach") {
       const dir = k.look.clone().sub(k.pos).setY(0).normalize();
-      const feet = k.pos
-        .clone()
-        .addScaledVector(dir, 5.2)
-        .addScaledVector(rightOf(dir), 0.9)
-        .setY(BASE);
+      // off to the right of the hall's title, as far as the room and its fires allow
+      const hall = k.world !== undefined ? WORLDS[k.world].hall : "sport";
+      const at = (off: number) =>
+        k.pos.clone().addScaledVector(dir, 6).addScaledVector(rightOf(dir), off).setY(BASE);
+      let off = Math.min(2.6, HALLS[hall].w / 2 - 1.1);
+      while (off > 0.9 && Math.min(...FIRES.map((f) => Math.hypot(f.x - at(off).x, f.z - at(off).z))) < 1.0)
+        off -= 0.1;
+      const feet = at(off);
       stops.push({
         s,
         feet,
@@ -171,8 +171,8 @@ function buildStops(): Stop[] {
         n.kind === "book"
           ? n.centre
               .clone()
-              .addScaledVector(n.reader.clone().setY(0).normalize(), -1.5)
-              .addScaledVector(n.right, -0.95)
+              .addScaledVector(n.reader.clone().setY(0).normalize(), -2.4)
+              .addScaledVector(n.right, -1.3)
               .setY(BASE)
           : standBeside(ex.target, k.pos, k.look, ex.keep, ex.wall);
       stops.push({

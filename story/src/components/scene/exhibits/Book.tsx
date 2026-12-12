@@ -4,6 +4,7 @@ import { BufferGeometry, Float32BufferAttribute, Matrix4, ShaderMaterial, type T
 import type { Chapter, World } from "@/content";
 import type { Book as BookStation } from "@/lib/enfilade";
 import { smooth } from "@/lib/path";
+import { HIGH_DETAIL } from "@/lib/quality";
 import { flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, useDevelop, uvVertex, wrap } from "./common";
@@ -47,12 +48,28 @@ const paperGlsl = /* glsl */ `
     c *= mix(0.45, 1.0, smoothstep(0.0, 0.22, gutter)) * mix(0.78, 1.0, smoothstep(0.0, 0.06, edge));
     float outer = abs(uv.x - (1.0 - spine));
     c *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.025, outer)) * step(0.5, fract(outer * 900.0));
+    #ifdef HIGH_DETAIL
+      // laid paper: chain lines across, fine laid lines along, long fibres, a few foxing spots,
+      // the curl of the page catching the light towards the fore-edge
+      float laid = 0.012 * sin(uv.y * 1400.0) + 0.02 * smoothstep(0.92, 1.0, sin(uv.x * 60.0));
+      float fibre = noise(vec2(uv.x * 900.0, uv.y * 90.0)) * noise(vec2(uv.x * 70.0, uv.y * 700.0));
+      float fox = smoothstep(0.78, 0.92, noise(uv * vec2(9.0, 13.0) + 3.7)) * noise(uv * 60.0);
+      c *= 1.0 + laid - 0.1 * fibre;
+      c = mix(c, vec3(0.3, 0.17, 0.07), fox * 0.35);
+      c *= 0.94 + 0.12 * sin(3.14159 * (0.15 + 0.85 * gutter * 2.0));
+      // the deckle: the outer edge is torn, not cut
+      float deckle = noise(vec2(uv.y * 80.0, 1.0)) * 0.012;
+      c *= smoothstep(0.0, 0.006, outer - deckle) * 0.7 + 0.3;
+    #endif
     return c * (0.84 + 0.12 * flick);
   }
 `;
 
+const defines = HIGH_DETAIL ? { HIGH_DETAIL: "" } : {};
+
 function photoMaterial(map: Texture) {
   return new ShaderMaterial({
+    defines,
     uniforms: { uMap: { value: map }, uRect: { value: new Vector4(0.1, 0.1, 0.9, 0.9) }, uReveal: { value: 0 }, uFlicker: flicker },
     vertexShader: uvVertex,
     fragmentShader: /* glsl */ `
@@ -83,6 +100,7 @@ function photoMaterial(map: Texture) {
 
 function inkMaterial(map: Texture) {
   return new ShaderMaterial({
+    defines,
     uniforms: { uMap: { value: map }, uReveal: { value: 0 }, uFlicker: flicker },
     vertexShader: uvVertex,
     fragmentShader: /* glsl */ `

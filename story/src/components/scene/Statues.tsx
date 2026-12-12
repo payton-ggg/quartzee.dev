@@ -59,4 +59,4 @@ export function Plato() {
 }
 
 useGLTF.preload(url("plato"));
-useGLTF.preload(url("plato_living"));
+useGLTF.preload(url("plato_full"));

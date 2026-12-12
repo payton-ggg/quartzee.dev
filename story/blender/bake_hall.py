@@ -50,13 +50,16 @@ if SCENE == "halls":
         **{f"room_{h}": ("vroom", 0, 1.0) for h in ("sport", "school", "code", "business")},
         "floor": ("combined", 4096, 1.0),
         "columns": ("vlight", 0, 1.0),
-        "props": ("vertex", 0, 1.0),
-        "statues": ("vertex", 0, 0.6),
+        # the light alone, the stuff's id in the alpha: the site lays real wood and leather on it
+        "props": ("vroom", 0, 1.0),
+        "statues": ("vertex", 0, 0.85),
         "braziers": ("plain", 0, 1.0),
         "metal": ("plain", 0, 1.0),
     }
 # material → id of the tiling texture the site paints it with (see Hall.tsx)
-MATERIAL_ID = {"travertine": 0, "plaster": 1, "grey_marble": 2, "beyond": 3, "travertine_col": 4}
+MATERIAL_ID = {"travertine": 0, "plaster": 1, "grey_marble": 2, "beyond": 3, "travertine_col": 4,
+               # the lecterns and their books
+               "lectern_marble": 0, "wax": 1, "wood": 6, "leather": 7, "page": 8}
 # per-vertex light is stored / this (16-bit), it can run hotter than the maps
 VRANGE = 16.0
 # light is stored divided by this, so highlights survive 8 bits; the site multiplies back
