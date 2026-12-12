@@ -11,7 +11,7 @@ import {
 } from "./enfilade";
 import { KEYFRAMES, UP } from "./path";
 
-// Where the living Plato stands at each stop in the halls, and what he points at.
+// The stops in the halls: where the golden dust gathers, and the picture it rings with light.
 export type Gesture = "welcome" | "point";
 
 export interface Stop {
@@ -21,6 +21,9 @@ export interface Stop {
   face: Vector3;
   gesture: Gesture;
   target: Vector3;
+  /** Half the width and height of the picture at the target, for the ring of light round it. */
+  /** ... and how far in front of it the ring hangs, clear of the niche round it. */
+  ring: [number, number, number];
 }
 
 const rightOf = (into: Vector3) =>
@@ -36,6 +39,7 @@ function exhibit(n: Station, hall: string, cam: Vector3) {
       target: n.centre.clone().addScaledVector(n.right, -0.35),
       keep: [lectern, ...LIGHTS],
       wall: null,
+      ring: [0.36, 0.3, 0.05] as [number, number, number],
     };
   }
   const right = rightOf(n.normal.clone().negate());
@@ -48,14 +52,14 @@ function exhibit(n: Station, hall: string, cam: Vector3) {
       .clone()
       .addScaledVector(right, clearSide(n) * 1.2)
       .addScaledVector(n.normal, 1.7);
-    return { target: banner, keep: [stele], wall: n };
+    return { target: banner, keep: [stele], wall: n, ring: [0.78, 0.9, 0.2] as [number, number, number] };
   }
   if (hall === "code") {
     const text = n.face
       .clone()
       .addScaledVector(right, n.w / 2 + 0.3 + 0.75)
       .addScaledVector(n.normal, 0.26);
-    return { target: n.back.clone(), keep: [text], wall: n };
+    return { target: n.back.clone(), keep: [text], wall: n, ring: [1.0, 1.25, 0.8] as [number, number, number] };
   }
   const look = cam.clone().sub(n.face).setY(0).normalize();
   const r = rightOf(look.clone().negate());
@@ -71,6 +75,7 @@ function exhibit(n: Station, hall: string, cam: Vector3) {
     target: easel.clone().setY(BASE + 1.6),
     keep: [easel, plate],
     wall: n,
+    ring: [0.6, 0.72, 0.12] as [number, number, number],
   };
 }
 
@@ -156,6 +161,7 @@ function buildStops(): Stop[] {
         face: k.pos.clone(),
         gesture: "welcome",
         target: k.look.clone(),
+        ring: [0.6, 0.6, 0],
       });
     }
     if (
@@ -181,6 +187,7 @@ function buildStops(): Stop[] {
         face: k.pos.clone(),
         gesture: "point",
         target: ex.target,
+        ring: ex.ring,
       });
     }
   });
