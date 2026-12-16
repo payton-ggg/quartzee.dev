@@ -1,0 +1,24 @@
+{
+  "name": "Platon Marynych (Платон Маринич) — Full Stack Engineer",
+  "short_name": "Platon Marynych",
+  "description": "Official portfolio and engineering timeline of Platon Marynych (Платон Маринич, quartzee).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0d0e",
+  "theme_color": "#0c0d0e",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

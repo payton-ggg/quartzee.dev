@@ -1,15 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://quartzee.dev/</loc>
-    <lastmod>2026-03-01</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
   <url>
     <loc>https://platon.best/</loc>
-    <lastmod>2026-03-01</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://platon.best/og-image.png</image:loc>
+      <image:title>Platon Marynych (Платон Маринич) — Full Stack Engineer Portfolio</image:title>
+      <image:caption>Official portfolio preview of Platon Marynych (Платон Маринич, quartzee)</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://platon.best/cv-preview.png</image:loc>
+      <image:title>Platon Marynych (Платон Маринич) — Full Stack Engineer CV</image:title>
+      <image:caption>Curriculum Vitae preview of Platon Marynych (Платон Маринич)</image:caption>
+    </image:image>
   </url>
 </urlset>
