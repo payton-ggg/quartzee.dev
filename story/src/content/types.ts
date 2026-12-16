@@ -31,8 +31,15 @@ export interface TunnelPhoto {
 export interface StoryContent {
   person: {
     name: string;
+    fullName: string;
+    nativeName: string;
+    aliases: string[];
     displayName: string;
     mainSite: string;
+    personId: string;
+    email: string;
+    locations: string[];
+    sameAs: string[];
   };
   site: {
     url: string;

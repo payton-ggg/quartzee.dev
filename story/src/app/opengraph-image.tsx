@@ -54,7 +54,7 @@ export default async function OpengraphImage() {
             color: "#c9a45c",
           }}
         >
-          {COPY.ogTagline.toUpperCase()}
+          {PERSON.fullName.toUpperCase()} · {COPY.ogTagline.toUpperCase()}
         </div>
         <div
           style={{

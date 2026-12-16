@@ -26,8 +26,17 @@ export const metadata: Metadata = {
   keywords: SITE.keywords,
   authors: [{ name: SITE.author, url: SITE.mainSite }],
   creator: SITE.author,
+  publisher: SITE.author,
   category: "portfolio",
-  alternates: { canonical: "/" },
+  alternates: {
+    canonical: "/",
+    languages: {
+      en: "/",
+      ru: "/",
+      uk: "/",
+      "x-default": "/",
+    },
+  },
   openGraph: {
     type: "website",
     url: "/",
@@ -35,16 +44,24 @@ export const metadata: Metadata = {
     title: SITE.title,
     description: SITE.description,
     locale: "en_US",
+    alternateLocale: ["ru_RU", "uk_UA"],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE.title,
     description: SITE.description,
+    creator: "@quartzee",
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
   },
 };
 

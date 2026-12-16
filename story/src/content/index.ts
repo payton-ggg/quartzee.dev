@@ -14,7 +14,7 @@ export const CHAPTERS = WORLDS.flatMap((world, w) =>
 
 export const SITE = {
   ...STORY.site,
-  author: PERSON.name,
+  author: PERSON.fullName,
   mainSite: PERSON.mainSite,
   keywords: [...STORY.site.keywords, ...WORLDS.map((w) => w.name)],
 };
