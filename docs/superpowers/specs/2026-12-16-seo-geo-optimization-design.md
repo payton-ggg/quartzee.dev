@@ -51,7 +51,7 @@ Right now, the codebase actively undermines this goal:
   - Name: `Platon Marynych` / `Платон Маринич` / `Маринич Платон`
   - Handles: `quartzee`, `payton-ggg`, `Plato`
   - Email: `platonmarynych@gmail.com`
-  - Location: Kyiv, Ukraine (`UTC+2`)
+  - Location: `Kyiv, Ukraine` and `Chisinau` (`UTC+2`). Keep `[KISHINEV]` in `KyivClock.tsx` and keep the component name `KyivClock` unchanged (as explicitly requested by the user); preserve `Kyiv, Chisinau` in keywords and reconcile both locations in structured data and `llms.txt` so pre-rendered HTML and JSON-LD stay consistent.
   - Profiles: `https://github.com/payton-ggg`, `https://www.linkedin.com/in/marynych-platon-0b0407291/`, `https://t.me/quartzee`, `https://t.me/PhilosophDiferent`, Google Drive CV link in `CVFolder.tsx`.
   - Career & Achievements: Zernote, DevelopsToday (Kazaar Fragrances, Skiinfo), Ontheproduct (Chrome MV3 Extension, KeyCRM); Candidate Master of Sport in rowing (Ukraine, top 15 juniors 500m), Ukrainian national programming olympiad participant & national-level research papers.
 - **Build toolchains:** `main.dev` uses Vite 5 + React 18 + TypeScript + Tailwind CSS; `story` uses Next.js 16.5 + React 19 + TypeScript.
@@ -105,7 +105,7 @@ Use a shared JSON-LD schema module / structure with consistent `@id`s:
   - `mainEntityOfPage`: `{ "@id": "https://platon.best/#profilepage" }`
   - `image`: `{ "@type": "ImageObject", "url": "https://platon.best/og-image.png", "width": 1200, "height": 630 }`
   - `email`: `"mailto:platonmarynych@gmail.com"`
-  - `homeLocation`: `{ "@type": "Place", "name": "Kyiv, Ukraine" }`
+  - `homeLocation`: `[{ "@type": "Place", "name": "Kyiv, Ukraine" }, { "@type": "Place", "name": "Chisinau" }]`
   - `nationality`: `{ "@type": "Country", "name": "Ukraine" }`
   - `sameAs`: `["https://story.platon.best/", "https://github.com/payton-ggg", "https://www.linkedin.com/in/marynych-platon-0b0407291/", "https://t.me/quartzee", "https://t.me/PhilosophDiferent", "https://drive.google.com/file/d/1G_JEO9ode-_t6RzfodpLJH1BRONJwuMN/view?usp=sharing"]`
   - `worksFor`: `{ "@type": "Organization", "name": "Zernote" }`
