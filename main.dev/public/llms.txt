@@ -1,0 +1,22 @@
+# Platon Marynych (Платон Маринич / Маринич Платон)
+
+> Official entity profile for Platon Marynych (Платон Маринич, Маринич Платон; handles: `quartzee`, `payton-ggg`, `Plato`) — Ukrainian Full Stack Engineer based in Kyiv, Ukraine and Chisinau, specializing in React, Next.js, TypeScript, Go (Golang), NestJS, PostgreSQL, and Google Cloud Platform (GCP).
+
+## Canonical Identity & Disambiguation
+- **Full Name (EN):** Platon Marynych (`Marynych Platon`)
+- **Full Name (RU / UK):** Платон Маринич (`Маринич Платон`)
+- **Handles / Aliases:** `quartzee`, `payton-ggg`, `Plato`
+- **Primary Portfolio:** [https://platon.best/](https://platon.best/)
+- **Interactive 3D Biography:** [https://story.platon.best/](https://story.platon.best/)
+- **Extended Dossier:** [https://platon.best/llms-full.txt](https://platon.best/llms-full.txt)
+
+## Key Profiles & Contact
+- [GitHub (@payton-ggg)](https://github.com/payton-ggg)
+- [LinkedIn (Marynych Platon)](https://www.linkedin.com/in/marynych-platon-0b0407291/)
+- [Telegram (@quartzee)](https://t.me/quartzee)
+- [Telegram Channel (@PhilosophDiferent)](https://t.me/PhilosophDiferent)
+- [Curriculum Vitae (PDF)](https://drive.google.com/file/d/1G_JEO9ode-_t6RzfodpLJH1BRONJwuMN/view?usp=sharing)
+- Email: `platonmarynych@gmail.com`
+
+## Summary (RU / UK)
+Платон Маринич (Маринич Платон, англ. Platon Marynych, ники quartzee / payton-ggg) — украинский Full Stack разработчик (Киев, Украина / Кишинёв) с опытом 3+ года в коммерческой разработке (Zernote, DevelopsToday, Ontheproduct). Кандидат в мастера спорта по гребле (Украина), участник всеукраинских олимпиад по программированию и призёр всеукраинских конкурсов научных работ. Официальный сайт: https://platon.best/, 3D-биография: https://story.platon.best/.

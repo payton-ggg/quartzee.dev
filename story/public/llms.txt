@@ -1,0 +1,17 @@
+# Platon Marynych (Платон Маринич / Маринич Платон) — Interactive 3D Biography
+
+> `https://story.platon.best/` is the interactive 3D museum biography of **Platon Marynych** (**Платон Маринич** / **Маринич Платон**, handles: `quartzee`, `payton-ggg`, `Plato`), companion to his primary engineering portfolio at [https://platon.best/](https://platon.best/).
+
+## Chapters & Facts
+- **Identity:** Platon Marynych (Платон Маринич, Маринич Платон) — Full Stack Engineer (Kyiv, Ukraine & Chisinau).
+- **Hall I — Sport:** Karate (5 years from age 5), football, sambo, jiu-jitsu, boxing, water polo, and competitive rowing — Candidate Master of Sport, Ukrainian championship medals, top 15 juniors in Ukraine over 500 m.
+- **Hall II — School:** Programming olympiads up to the national stage in Ukraine; two national-level awarded research papers.
+- **Hall III — Code:** Started programming and freelance client work in 2020, advancing to full-scale web systems and cloud infrastructure documented at [https://platon.best/](https://platon.best/).
+- **Hall IV — Business:** Trade, risk, and entrepreneurial initiatives.
+
+## Canonical Links
+- [Primary Engineering Portfolio (platon.best)](https://platon.best/)
+- [Full Bilingual Entity Dossier (llms-full.txt)](https://story.platon.best/llms-full.txt)
+- [GitHub (@payton-ggg)](https://github.com/payton-ggg)
+- [LinkedIn (Marynych Platon)](https://www.linkedin.com/in/marynych-platon-0b0407291/)
+- [Telegram (@quartzee)](https://t.me/quartzee)
