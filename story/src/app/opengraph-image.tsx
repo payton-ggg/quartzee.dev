@@ -41,6 +41,7 @@ export default async function OpengraphImage() {
           left: 90,
           top: 0,
           bottom: 0,
+          maxWidth: 740,
           display: "flex",
           flexDirection: "column",
           justifyContent: "center",
@@ -49,8 +50,8 @@ export default async function OpengraphImage() {
         <div
           style={{
             display: "flex",
-            fontSize: 26,
-            letterSpacing: 12,
+            fontSize: 22,
+            letterSpacing: 6,
             color: "#c9a45c",
           }}
         >

@@ -28,6 +28,7 @@ test("story content and metadata include full bilingual name and unified entity 
   assert.match(pageTsx, /<h1>[\s\S]*PERSON\.fullName[\s\S]*PERSON\.nativeName/);
 
   assert.match(ogTsx, /fullName|MARYNYCH/i);
+  assert.match(ogTsx, /maxWidth:\s*7[0-9]{2}/);
   assert.match(robotsTs, /Google-Extended/);
   assert.match(robotsTs, /OAI-SearchBot/);
 });
