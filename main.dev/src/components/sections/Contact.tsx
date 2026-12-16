@@ -133,6 +133,21 @@ const Contact: React.FC = () => {
                   <span className="font-semibold text-[11px] sm:text-xs">platon.best</span>
                 </div>
               </a>
+
+              <a
+                href="https://story.platon.best/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2.5 sm:gap-3 p-2 sm:p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:border-green-500/40 hover:bg-white/[0.06] text-gray-300 hover:text-green-400 transition-all text-xs"
+              >
+                <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                  <Globe size={13} />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[9px] sm:text-[10px] text-gray-500">3D Biography</span>
+                  <span className="font-semibold text-[11px] sm:text-xs">story.platon.best</span>
+                </div>
+              </a>
             </div>
           </div>
 

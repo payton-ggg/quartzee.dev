@@ -307,6 +307,30 @@ const ExperienceSection = () => {
           })}
         </div>
       </div>
+
+      {/* Semantic career timeline for non-active tabs so crawlers & screen readers index all companies */}
+      <div className="sr-only" aria-label="Additional career history">
+        {experiences
+          .filter((_, idx) => idx !== activeCompanyIdx)
+          .map((exp) => (
+            <article key={exp.id}>
+              <h3>
+                {exp.company} — {exp.role} ({exp.period})
+              </h3>
+              {exp.projects.map((proj) => (
+                <section key={proj.name}>
+                  <h4>{proj.name}</h4>
+                  <p>{proj.stack.join(", ")}</p>
+                  <ul>
+                    {proj.achievements.map((ach, achIdx) => (
+                      <li key={achIdx}>{ach}</li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </article>
+          ))}
+      </div>
     </div>
   );
 };

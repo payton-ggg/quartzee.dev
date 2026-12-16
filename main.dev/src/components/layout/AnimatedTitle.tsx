@@ -1,27 +1,40 @@
 import { useEffect } from "react";
 
+const SEO_TITLE = "Platon Marynych (Платон Маринич) — Full Stack Engineer | platon.best";
+
+const TITLE_FRAMES = [
+  "Platon Marynych (Платон Маринич) — Full Stack Engineer | platon.best",
+  "Platon Marynych (Платон Маринич) — quartzee ★ dev | platon.best",
+];
+
 const AnimatedTitle = () => {
-  const isActive = true;
+  useEffect(() => {
+    document.title = SEO_TITLE;
 
-  // Бегущая строка
-  const useScrollingTitle = (text: string, speed = 200) => {
-    useEffect(() => {
-      if (!isActive) return;
+    let frameIdx = 0;
+    const interval = setInterval(() => {
+      if (document.visibilityState === "hidden") {
+        document.title = SEO_TITLE;
+        return;
+      }
+      frameIdx = (frameIdx + 1) % TITLE_FRAMES.length;
+      document.title = TITLE_FRAMES[frameIdx];
+    }, 2400);
 
-      let index = 0;
-      const interval = setInterval(() => {
-        document.title = text.substring(index) + text.substring(0, index);
-        index = (index + 1) % text.length;
-      }, speed);
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        document.title = SEO_TITLE;
+      }
+    };
 
-      return () => {
-        clearInterval(interval);
-        document.title = "quartzee ★ dev";
-      };
-    }, [text, speed]);
-  };
+    document.addEventListener("visibilitychange", handleVisibility);
 
-  useScrollingTitle(" quartzee ★ dev    ");
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      document.title = SEO_TITLE;
+    };
+  }, []);
 
   return <></>;
 };

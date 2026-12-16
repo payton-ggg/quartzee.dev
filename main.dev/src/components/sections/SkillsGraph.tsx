@@ -891,6 +891,14 @@ const SkillsGraph = () => {
           )}
         </div>
       </div>
+
+      <ul className="sr-only" aria-label="Technical skills">
+        {initialNodes.map((node) => (
+          <li key={node.id}>
+            {node.label} ({node.category})
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

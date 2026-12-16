@@ -13,7 +13,7 @@ const longestPhrase =
   "Frontend architecture & scalable backend APIs in TypeScript, NestJS & Go.";
 
 const ChangingText = () => {
-  const [currentText, setCurrentText] = useState("");
+  const [currentText, setCurrentText] = useState(phrases[0]);
   const [isDeleting, setIsDeleting] = useState(false);
   const [loopNum, setLoopNum] = useState(0);
   const [typingSpeed, setTypingSpeed] = useState(50);
@@ -55,15 +55,20 @@ const ChangingText = () => {
       handleTyping();
     }, typingSpeed);
 
+    let pauseTimer: ReturnType<typeof setTimeout> | undefined;
+
     if (!isDeleting && currentText === fullText) {
       clearTimeout(timer);
-      setTimeout(() => setIsDeleting(true), 2000);
+      pauseTimer = setTimeout(() => setIsDeleting(true), 2000);
     } else if (isDeleting && currentText === "") {
       setIsDeleting(false);
       setLoopNum(loopNum + 1);
     }
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (pauseTimer) clearTimeout(pauseTimer);
+    };
   }, [currentText, isDeleting, loopNum, isVisible]);
 
   return (
