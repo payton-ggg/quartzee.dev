@@ -57,7 +57,7 @@ function App() {
 			/>
 
 			{/* Main Fullpage Parallax Slides Container */}
-			<div
+			<main
 				className="w-full h-full transition-transform duration-750 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
 				style={{
 					transform: `translateY(-${currentSection * 100}%)`,
@@ -87,7 +87,7 @@ function App() {
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<Contact />
 				</section>
-			</div>
+			</main>
 		</div>
 	);
 }

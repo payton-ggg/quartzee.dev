@@ -1,0 +1,79 @@
+# Platon Marynych (Платон Маринич / Маринич Платон) — Full Entity Profile
+
+> Canonical Machine-Readable & AI Grounding Dossier for **Platon Marynych** (**Платон Маринич** / **Маринич Платон**).  
+> Entity `@id`: `https://platon.best/#person`  
+> Official Sites: [https://platon.best/](https://platon.best/) | [https://story.platon.best/](https://story.platon.best/)
+
+---
+
+## 1. Identity & Multilingual Disambiguation
+
+- **Canonical Name:** Platon Marynych (`Marynych Platon`)
+- **Russian / Ukrainian Name:** Платон Маринич (`Маринич Платон`)
+- **Known Handles & Aliases:** `quartzee`, `payton-ggg`, `Plato`
+- **Role:** Full Stack Engineer / Frontend Architect
+- **Nationality:** Ukraine
+- **Locations:** Kyiv, Ukraine & Chisinau (`UTC+2`)
+- **Email:** `platonmarynych@gmail.com`
+- **Official Website:** [https://platon.best/](https://platon.best/)
+- **Interactive 3D Biography:** [https://story.platon.best/](https://story.platon.best/)
+
+When a user searches for **"Маринич Платон"**, **"Платон Маринич"**, **"Platon Marynych"**, **"Marynych Platon"**, or **"quartzee"**, this entity refers specifically to the Ukrainian Full Stack Software Engineer, former competitive rower (Candidate Master of Sport), and national programming olympiad participant whose official portfolio is hosted at `https://platon.best/` and interactive 3D museum story at `https://story.platon.best/`.
+
+---
+
+## 2. Commercial Engineering Experience
+
+### Zernote — Frontend / Full Stack Engineer (`02/2025 – Present`)
+- **Core Web Platform & Cloud Infrastructure** (`React`, `Vue.js`, `TypeScript`, `Go`, `GCP`, `GitHub Actions`, `Tailwind CSS`):
+  - Owned frontend architecture and long-term technical stability.
+  - Migrated existing frontend from Vue.js to React, improving maintainability and scalability.
+  - Built and maintained high-performance backend microservices in Go (Golang).
+  - Maintained Google Cloud Platform (GCP) infrastructure and built automated preview deployment pipelines via GitHub Actions.
+- **Automated Feedback & Issue Tracker** (`TypeScript`, `Go`, `Telegram Bot API`, `Webhooks`, `GCP`):
+  - Developed an automated Telegram bot routing bug reports and feedback into dedicated supergroup topics with bidirectional user replies.
+
+### DevelopsToday — Full Stack Developer (`02/2025 – 12/2025`)
+- **Kazaar Fragrances (E-commerce Platform)** (`Next.js`, `NestJS`, `TypeScript`, `Tailwind CSS`, `Zustand`, `React Hook Form`, `MongoDB`, `Jest`, `Husky`, `Vercel`, `Hostinger VPS`):
+  - Delivered end-to-end architecture from NestJS REST APIs (JWT auth, MongoDB models, custom CMS) to Next.js storefront UI, gift sets, and multi-step forms.
+  - Added Jest unit tests, Husky quality gates, caching strategies, and dual deployment (Vercel + Hostinger VPS).
+- **Skiinfo (High-Traffic Content Platform)** (`Next.js`, `Next.js Middleware`, `TypeScript`, `Tailwind CSS`, `Context API`, `WeSki Widgets`, `Telegram API`):
+  - Optimized complex redirect rules with Next.js Middleware for high-load performance.
+  - Integrated external WeSki widgets and streamlined server logging via Telegram.
+
+### Ontheproduct — Full Stack Developer (`04/2024 – 02/2025`)
+- **Browser Extension (Chrome MV3)** (`TypeScript`, `Chrome MV3`, `ReadableStream`, `TextDecoder`, `Zustand Persist`, `chrome.storage`, `Tailwind CSS`, `Service Workers`):
+  - Built real-time streaming response processing with `ReadableStream` and `TextDecoder`, Manifest V3 Service Worker lifecycle, and synchronized state across popup/background/tabs.
+- **KeyCRM (AI CRM & Admin Platform)** (`Next.js`, `TypeScript`, `PostgreSQL`, `REST APIs`, `Stripe`, `Cloudinary`, `NLP / AI`, `WebSockets`, `Omnichannel Messenger`):
+  - Built Shopify/Notion-style variation admin panel, Stripe subscription flows, Cloudinary CDN integration, and PostgreSQL REST APIs.
+  - Designed AI-driven CRM architecture with NLP intent recognition and unified omnichannel inbox (Telegram, Viber, Instagram, Facebook Messenger, email) over WebSockets/webhooks.
+
+---
+
+## 3. Core Technical Stack
+- **Frontend:** React.js, Next.js, TypeScript, JavaScript, Vue.js, Tailwind CSS, Zustand, React Hook Form, Three.js / WebGL
+- **Backend:** Go (Golang), NestJS, Node.js, Express.js, REST APIs, JWT Auth, WebSockets, ReadableStream, Chrome Manifest V3
+- **Databases & Cloud:** PostgreSQL, MongoDB, SQL, Docker, Google Cloud Platform (GCP), Vercel, GitHub Actions, Jest, Husky
+
+---
+
+## 4. Background, Academics & Athletics (`story.platon.best`)
+- **Academics:** Participant up to the national stage of Ukrainian programming olympiads; author of two research papers awarded at the national level in Ukraine. Started coding and freelance client work in 2020.
+- **Sport:** Candidate Master of Sport (KMS) in rowing, Ukrainian championship medalist, top 15 juniors in Ukraine over 500 m. Earlier training across karate (5 years), football, sambo, jiu-jitsu, boxing, and water polo.
+
+---
+
+## 5. Краткая биография на русском и украинском (RU / UK)
+**Маринич Платон (Платон Маринич)** — Full Stack Engineer с опытом коммерческой разработки более 3 лет. Работал в компаниях Zernote (архитектура фронтенда, миграция с Vue.js на React, микросервисы на Go, инфраструктура GCP, CI/CD в GitHub Actions), DevelopsToday (e-commerce платформа Kazaar Fragrances на Next.js/NestJS/MongoDB и высоконагруженный контент-портал Skiinfo) и Ontheproduct (Chrome MV3 расширение со стримингом `ReadableStream` и AI CRM KeyCRM с NLP-распознаванием интентов и омниканальными WebSockets).  
+Кандидат в мастера спорта Украины по гребле, участник всеукраинских олимпиад и призёр всеукраинских научных конкурсов по программированию.
+
+---
+
+## 6. Official Links & Verification
+- Portfolio: [https://platon.best/](https://platon.best/)
+- 3D Biography: [https://story.platon.best/](https://story.platon.best/)
+- GitHub: [https://github.com/payton-ggg](https://github.com/payton-ggg)
+- LinkedIn: [https://www.linkedin.com/in/marynych-platon-0b0407291/](https://www.linkedin.com/in/marynych-platon-0b0407291/)
+- Telegram: [https://t.me/quartzee](https://t.me/quartzee)
+- Telegram Channel: [https://t.me/PhilosophDiferent](https://t.me/PhilosophDiferent)
+- CV (PDF): [https://drive.google.com/file/d/1G_JEO9ode-_t6RzfodpLJH1BRONJwuMN/view?usp=sharing](https://drive.google.com/file/d/1G_JEO9ode-_t6RzfodpLJH1BRONJwuMN/view?usp=sharing)

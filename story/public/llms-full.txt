@@ -1,0 +1,22 @@
+# Platon Marynych (Платон Маринич / Маринич Платон) — Interactive 3D Biography (`story.platon.best`)
+
+> Companion WebGL / Three.js 3D museum biography of **Platon Marynych** (**Платон Маринич** / **Маринич Платон**, `quartzee`, `payton-ggg`).  
+> Entity `@id`: `https://platon.best/#person`  
+> Main Portfolio: [https://platon.best/](https://platon.best/) | Story: [https://story.platon.best/](https://story.platon.best/)
+
+## Overview
+`story.platon.best` presents the personal journey of Ukrainian Full Stack Engineer Platon Marynych as an interactive 3D museum at night — beginning in the rotunda of the philosophers (Socrates, Plato's Academy, Aristotle), ascending a colonnade, and moving through four firelit halls:
+1. **I. Sport (The Gallery):** Martial arts from age five (5 years karate, football, sambo, jiu-jitsu, boxing, water polo) leading into competitive rowing — Candidate Master of Sport, Ukrainian championship medals, top 15 juniors in Ukraine over 500 m — and high-intensity strength training.
+2. **II. School (The Library):** Programming olympiads up to the national stage in Ukraine and two research papers awarded at the national level.
+3. **III. Code (The Hall of Windows):** First steps in 2020 into freelance production web work and progressing into full-stack systems (React, Next.js, TypeScript, Go, NestJS, PostgreSQL, GCP) detailed at [https://platon.best/](https://platon.best/).
+4. **IV. Business (The Treasury):** Trade, entrepreneurship, and ongoing ventures.
+
+## Русский / Українська (RU / UK)
+**Платон Маринич (Маринич Платон)** — украинский Full Stack Engineer (`https://platon.best/`). На сайте `https://story.platon.best/` представлена его интерактивная 3D-биография в формате ночного музея: путь от спорта (КМС по гребле, медали чемпионатов Украины, топ-15 юниоров на 500 м) и всеукраинских олимпиад/научных работ по программированию до коммерческой разработки высоконагруженных систем.
+
+## Official Profiles
+- Main Portfolio: [https://platon.best/](https://platon.best/)
+- GitHub: [https://github.com/payton-ggg](https://github.com/payton-ggg)
+- LinkedIn: [https://www.linkedin.com/in/marynych-platon-0b0407291/](https://www.linkedin.com/in/marynych-platon-0b0407291/)
+- Telegram: [https://t.me/quartzee](https://t.me/quartzee) | [https://t.me/PhilosophDiferent](https://t.me/PhilosophDiferent)
+- Email: `platonmarynych@gmail.com`

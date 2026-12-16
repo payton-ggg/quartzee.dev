@@ -20,6 +20,14 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
           <Sparkles size={13} className="text-yellow-400" />
           <span>3+ YEARS EXP</span>
         </div>
+        <a
+          href="https://story.platon.best/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/[0.03] hover:bg-green-500/10 border border-white/10 hover:border-green-500/30 text-gray-300 hover:text-green-400 text-[10px] sm:text-xs font-mono transition-all"
+        >
+          3D BIOGRAPHY // STORY.PLATON.BEST ↗
+        </a>
       </div>
 
       {/* Main Title & Changing text */}
@@ -27,6 +35,10 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
         <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-mono font-extrabold text-white tracking-tight mb-1 sm:mb-2">
           <span className="text-gray-600"># </span>
           platon marynych
+          <span className="sr-only">
+            {" "}
+            — Платон Маринич (Маринич Платон), Full Stack Engineer
+          </span>
         </h1>
         <div className="py-1 sm:py-2">
           <ChangingText />
