@@ -18,10 +18,40 @@ test("main.dev technical SEO files exist and purge dead domains", () => {
   }
 
   assert.equal(existsSync(resolve(root, "public/icon.svg")), true);
+  assert.equal(existsSync(resolve(root, "public/favicon.ico")), true);
   assert.equal(existsSync(resolve(root, "public/site.webmanifest")), true);
 
+  const expectedPngs = [
+    ["public/favicon-48x48.png", 48],
+    ["public/favicon-96x96.png", 96],
+    ["public/apple-touch-icon.png", 180],
+    ["public/icon-192x192.png", 192],
+    ["public/icon-512x512.png", 512],
+  ];
+  for (const [relPath, size] of expectedPngs) {
+    const buf = readFileSync(resolve(root, relPath));
+    assert.equal(buf.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", `${relPath} must be PNG`);
+    const width = buf.readUInt32BE(16);
+    const height = buf.readUInt32BE(20);
+    assert.equal(width, size, `${relPath} width`);
+    assert.equal(height, size, `${relPath} height`);
+  }
+
+  const manifest = JSON.parse(readFileSync(resolve(root, "public/site.webmanifest"), "utf8"));
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    if (icon.sizes !== "any") {
+      const [w, h] = icon.sizes.split("x");
+      assert.equal(w, h, `manifest icon ${icon.src} must be square`);
+    }
+  }
+
   assert.match(indexHtml, /<link rel="canonical" href="https:\/\/platon\.best\/"\s*\/?>/);
+  assert.match(indexHtml, /<link rel="icon" href="\/favicon\.ico" sizes="48x48"\s*\/?>/);
   assert.match(indexHtml, /<link rel="icon" type="image\/svg\+xml" href="\/icon\.svg"\s*\/?>/);
+  assert.match(indexHtml, /<link rel="icon" type="image\/png" sizes="96x96" href="\/favicon-96x96\.png"\s*\/?>/);
+  assert.match(indexHtml, /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon\.png"\s*\/?>/);
+  assert.doesNotMatch(indexHtml, /<link rel="apple-touch-icon" href="\/og-image\.png"/);
   assert.match(indexHtml, /<link rel="manifest" href="\/site\.webmanifest"\s*\/?>/);
   assert.match(indexHtml, /hreflang="ru" href="https:\/\/platon\.best\/"/);
   assert.match(indexHtml, /hreflang="uk" href="https:\/\/platon\.best\/"/);
