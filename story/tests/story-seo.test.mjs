@@ -21,6 +21,7 @@ test("story content and metadata include full bilingual name and unified entity 
   assert.match(layoutTsx, /alternateLocale/);
   assert.match(layoutTsx, /creator:\s*"@quartzee"/);
   assert.match(layoutTsx, /max-snippet/);
+  assert.match(layoutTsx, /mCcUVYLHl4R15Sq60d-CidT_Qw0iedRKf1b_9HxZ7Rw/);
 
   assert.match(pageTsx, /PERSON\.personId/);
   assert.match(pageTsx, /ProfilePage/);

@@ -26,6 +26,10 @@ test("main.dev technical SEO files exist and purge dead domains", () => {
   assert.match(indexHtml, /hreflang="ru" href="https:\/\/platon\.best\/"/);
   assert.match(indexHtml, /hreflang="uk" href="https:\/\/platon\.best\/"/);
   assert.match(indexHtml, /property="og:see_also" content="https:\/\/story\.platon\.best\/"/);
+  assert.match(
+    indexHtml,
+    /<meta\s+name="google-site-verification"\s+content="mCcUVYLHl4R15Sq60d-CidT_Qw0iedRKf1b_9HxZ7Rw"\s*\/?>/,
+  );
   assert.doesNotMatch(indexCss, /@import url\(/);
 
   assert.match(robots, /Sitemap:\s*https:\/\/platon\.best\/sitemap\.xml/);
