@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 
 const phrases = [
-  "Full Stack Developer with 3+ years building production-grade web systems.",
+  "Full Stack Developer with 4+ years building production-grade web systems.",
   "I build products by thinking in systems, not features.",
   "Frontend architecture & scalable backend APIs in TypeScript, NestJS & Go.",
   "No overengineering. Just sharp, high-performance execution.",
