@@ -18,7 +18,7 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
         </div>
         <div className="hidden sm:flex items-center gap-1.5 text-xs text-gray-500 font-mono">
           <Sparkles size={13} className="text-yellow-400" />
-          <span>3+ YEARS EXP</span>
+          <span>5+ YEARS EXP</span>
         </div>
         <a
           href="https://story.platon.best/"
