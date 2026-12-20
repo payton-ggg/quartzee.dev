@@ -60,6 +60,9 @@ test("main.dev technical SEO files exist and purge dead domains", () => {
     indexHtml,
     /<meta\s+name="google-site-verification"\s+content="mCcUVYLHl4R15Sq60d-CidT_Qw0iedRKf1b_9HxZ7Rw"\s*\/?>/,
   );
+  assert.match(indexHtml, /5\+ years of production experience/);
+  assert.match(indexHtml, /5\+ годами опыта/);
+  assert.doesNotMatch(indexHtml, /[34]\+\s*(?:years|года|годами)/i);
   assert.doesNotMatch(indexCss, /@import url\(/);
 
   assert.match(robots, /Sitemap:\s*https:\/\/platon\.best\/sitemap\.xml/);

@@ -14,6 +14,8 @@ test("AnimatedTitle preserves Platon Marynych in document.title", () => {
 test("ChangingText initializes with non-empty primary phrase", () => {
   const src = readFileSync(resolve(root, "src/components/ui/ChangingText.tsx"), "utf8");
   assert.match(src, /useState\((phrases\[0\]|"Full Stack Developer)/);
+  assert.match(src, /5\+ years building production-grade web systems/);
+  assert.doesNotMatch(src, /[34]\+ years/);
 });
 
 test("ExperienceSection exposes inactive companies in sr-only without duplicating active company", () => {
@@ -29,6 +31,8 @@ test("About, Contact, SkillsGraph, and App provide semantic landmarks and story.
   const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
   const kyivClock = readFileSync(resolve(root, "src/components/widgets/KyivClock.tsx"), "utf8");
 
+  assert.match(about, /5\+ YEARS EXP/);
+  assert.doesNotMatch(about, /[34]\+ YEARS EXP/);
   assert.match(about, /Платон Маринич/);
   assert.match(contact, /https:\/\/story\.platon\.best/);
   assert.match(skills, /sr-only/);

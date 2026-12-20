@@ -24,4 +24,10 @@ test("llms.txt and llms-full.txt exist on both domains with complete bilingual i
     assert.doesNotMatch(content, /quartzee\.dev/i);
     assert.doesNotMatch(content, /quartzee\.site/i);
   }
+  const mainLlms = readFileSync(resolve(repoRoot, "main.dev/public/llms.txt"), "utf8");
+  const mainLlmsFull = readFileSync(resolve(repoRoot, "main.dev/public/llms-full.txt"), "utf8");
+  assert.match(mainLlms, /5\+ лет/);
+  assert.doesNotMatch(mainLlms, /[34]\+\s*года/);
+  assert.match(mainLlmsFull, /более 5 лет/);
+  assert.doesNotMatch(mainLlmsFull, /более [34] лет/);
 });
