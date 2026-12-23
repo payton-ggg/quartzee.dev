@@ -3,15 +3,12 @@ import { useCallback, useEffect, useState } from "react";
 // Tracks which section is in view during native page scroll.
 export function useScrollSpy(sectionIds: string[]) {
   const [currentSection, setCurrentSection] = useState(0);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     const update = () => {
       const maxScroll =
         document.documentElement.scrollHeight - window.innerHeight;
       const ratio = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-      setProgress(Math.min(100, Math.max(0, ratio * 100)));
-
       // Active section: the last one whose top has passed the viewport middle
       const middle = window.innerHeight / 2;
       let active = 0;
@@ -49,5 +46,5 @@ export function useScrollSpy(sectionIds: string[]) {
     [sectionIds],
   );
 
-  return { currentSection, progress, goToSection };
+  return { currentSection, goToSection };
 }
