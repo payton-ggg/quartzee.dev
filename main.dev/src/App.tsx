@@ -11,6 +11,7 @@ import {
 	CVFolder,
 	MusicPlayer,
 	ParallaxBackground,
+	SnowEffect,
 } from "./components";
 import { useScrollSpy } from "./hooks/useScrollSpy";
 
@@ -29,6 +30,8 @@ function App() {
 				currentSection={currentSection}
 				totalSections={SECTION_IDS.length}
 			/>
+
+			<SnowEffect />
 
 			{/* Floating System Widgets */}
 			<FontSelector />

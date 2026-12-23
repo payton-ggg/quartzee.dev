@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        display: ["var(--font-display)", "monospace"],
         mono: [
           "var(--font-primary)",
           "Cascadia Code",

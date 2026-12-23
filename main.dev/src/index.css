@@ -4,6 +4,8 @@
 
 :root {
   --font-primary: "Cascadia Code", "JetBrains Mono", monospace;
+  /* Headings. Put the accent font here. */
+  --font-display: var(--font-primary);
 }
 
 html,

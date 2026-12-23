@@ -182,7 +182,7 @@ const ExperienceSection = () => {
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-5">
         <div>
-          <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white font-display flex flex-wrap items-baseline">
             <span className="text-gray-600 mr-1.5 sm:mr-2">## </span>
             experience
             <span className="text-green-500 text-xs sm:text-base ml-2 sm:ml-3 font-normal">
@@ -216,7 +216,7 @@ const ExperienceSection = () => {
       </div>
 
       {/* Main Experience Glass Container */}
-      <div className="bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-2xl flex flex-col relative">
+      <div data-snow className="bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-2xl flex flex-col relative">
         {/* Company Info Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-white/10 mb-3 sm:mb-4">
           <div className="flex items-center gap-2.5 sm:gap-3">
