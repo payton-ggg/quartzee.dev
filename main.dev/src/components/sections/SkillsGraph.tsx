@@ -706,8 +706,7 @@ const SkillsGraph = () => {
 
       <div
         ref={containerRef}
-        data-scrollable="false"
-        className={`relative w-full bg-[#111317]/95 border border-white/10 rounded-2xl shadow-2xl overflow-hidden touch-none ${
+        className={`relative w-full bg-[#111317]/95 border border-white/10 rounded-2xl shadow-2xl overflow-hidden touch-pan-y ${
           mode === "graph"
             ? "cursor-grab active:cursor-grabbing"
             : "cursor-crosshair"
@@ -720,6 +719,7 @@ const SkillsGraph = () => {
         onTouchStart={handleTouchStartGraph}
         onTouchMove={handleTouchMoveGraph}
         onTouchEnd={handleTouchEndGraph}
+        onTouchCancel={handleTouchEndGraph}
       >
         {mode === "graph" ? (
           <svg

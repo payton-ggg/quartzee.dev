@@ -216,7 +216,7 @@ const ExperienceSection = () => {
       </div>
 
       {/* Main Experience Glass Container */}
-      <div className="bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-2xl flex flex-col max-h-[60vh] sm:max-h-[68vh] relative overflow-hidden">
+      <div className="bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-2xl flex flex-col relative">
         {/* Company Info Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-white/10 mb-3 sm:mb-4">
           <div className="flex items-center gap-2.5 sm:gap-3">
@@ -239,12 +239,8 @@ const ExperienceSection = () => {
           </div>
         </div>
 
-        {/* Scrollable Projects Container */}
-        <div
-          data-scrollable="true"
-          className="overflow-y-auto space-y-3 sm:space-y-4 pr-1 sm:pr-2 custom-scrollbar focus:outline-none"
-          tabIndex={0}
-        >
+        {/* Projects Container */}
+        <div className="space-y-3 sm:space-y-4">
           {currentExp.projects.map((proj, projIdx) => {
             const isExpanded = expandedProjects[projIdx] ?? true;
 

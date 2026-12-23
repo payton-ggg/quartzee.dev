@@ -136,11 +136,7 @@ const TelegramFeed = () => {
       )}
 
       {/* Posts Container */}
-      <div
-        data-scrollable="true"
-        className="overflow-y-auto max-h-[60vh] sm:max-h-[64vh] pr-1 sm:pr-2 custom-scrollbar focus:outline-none"
-        tabIndex={0}
-      >
+      <div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {visiblePosts.map((post) => (
             <div

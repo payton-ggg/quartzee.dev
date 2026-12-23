@@ -13,7 +13,7 @@ import {
 	ParallaxBackground,
 	FullpageNavigation,
 } from "./components";
-import { useFullpageScroll } from "./hooks/useFullpageScroll";
+import { useScrollSpy } from "./hooks/useScrollSpy";
 
 const SECTIONS = [
 	{ id: "hero", label: "Overview", short: "01" },
@@ -23,15 +23,16 @@ const SECTIONS = [
 	{ id: "contact", label: "Connect", short: "05" },
 ];
 
+const SECTION_IDS = SECTIONS.map((section) => section.id);
+
+const SECTION_CLASS =
+	"w-full flex justify-center relative z-10 px-2 sm:px-4 md:px-8 py-10 sm:py-16";
+
 function App() {
-	const { currentSection, goToSection, nextSection, progress } =
-		useFullpageScroll({
-			totalSections: SECTIONS.length,
-			transitionDuration: 750,
-		});
+	const { currentSection, progress, goToSection } = useScrollSpy(SECTION_IDS);
 
 	return (
-		<div className="relative w-screen h-[100dvh] overflow-hidden bg-[#0c0d0e] text-white font-mono select-none">
+		<div className="relative w-full min-h-[100dvh] overflow-x-clip bg-[#0c0d0e] text-white font-mono select-none">
 			{/* Background Parallax Multi-layer */}
 			<ParallaxBackground
 				currentSection={currentSection}
@@ -56,35 +57,24 @@ function App() {
 				progress={progress}
 			/>
 
-			{/* Main Fullpage Parallax Slides Container */}
-			<main
-				className="w-full h-full transition-transform duration-750 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
-				style={{
-					transform: `translateY(-${currentSection * 100}%)`,
-				}}
-			>
-				{/* Slide 01: Hero / Overview */}
-				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
-					<About onScrollDown={nextSection} />
+			<main className="w-full">
+				<section id="hero" className={`${SECTION_CLASS} min-h-[100dvh] items-center`}>
+					<About onScrollDown={() => goToSection(1)} />
 				</section>
 
-				{/* Slide 02: Skills Network */}
-				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
+				<section id="skills" className={SECTION_CLASS}>
 					<SkillsGraph />
 				</section>
 
-				{/* Slide 03: Experience */}
-				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
+				<section id="experience" className={SECTION_CLASS}>
 					<ExperienceSection />
 				</section>
 
-				{/* Slide 04: Transmissions / Telegram Feed */}
-				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
+				<section id="transmissions" className={SECTION_CLASS}>
 					<TelegramFeed />
 				</section>
 
-				{/* Slide 05: Contact & Socials Hub */}
-				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
+				<section id="contact" className={SECTION_CLASS}>
 					<Contact />
 				</section>
 			</main>
