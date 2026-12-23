@@ -15,7 +15,7 @@ const SWIPE_STEP = 46;
 export function StoryDriver() {
   useEffect(() => {
     const root = document.documentElement;
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "development" || location.search.includes("debug")) {
       Object.assign(window, { __story: useStory, __goToStep: goToStep, __steps: STEPS, __base: BASE, __pOf: progressFromS });
     }
     const can = () => {

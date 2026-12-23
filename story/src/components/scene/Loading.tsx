@@ -1,7 +1,7 @@
 import { useProgress } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { HalfFloatType, type Material, type Mesh, type Object3D, Texture, WebGLRenderTarget, type WebGLRenderer } from "three";
+import { HalfFloatType, type Object3D, WebGLRenderTarget } from "three";
 import { useStory } from "@/lib/store";
 
 export function LoadProgress() {
@@ -18,34 +18,31 @@ export function Ready() {
   const frames = useRef(0);
   useEffect(() => {
     let alive = true;
-    // Everything that appears later (tunnel, halls, exhibits, flashes) is hidden now, and three
-    // compiles only what is visible: show it all for the call, so nothing links mid-flight.
-    const hidden: Object3D[] = [];
-    scene.traverse((o) => {
-      if (!o.visible) {
-        hidden.push(o);
-        o.visible = true;
-      }
-      const m = (o as Mesh).material;
-      if (m) for (const mat of Array.isArray(m) ? m : [m]) uploadTextures(gl, mat);
-    });
-    // the driver links the shaders in the background (KHR_parallel_shader_compile) instead of
-    // stalling the page for every program at once
-    // with post-processing on, the scene is drawn into an offscreen buffer, and three builds
-    // different programs for that (linear output, no tone mapping): compile those
+    // With post-processing on, the scene is drawn into an offscreen buffer, and three builds
+    // different programs for that (linear output, no tone mapping): warm up into one like it.
     const fx = !new URLSearchParams(location.search).has("nofx");
     const target = fx ? new WebGLRenderTarget(1, 1, { type: HalfFloatType }) : null;
-    const was = gl.getRenderTarget();
-    gl.setRenderTarget(target);
-    const job = gl.compileAsync(scene, camera);
-    gl.setRenderTarget(was);
-    target?.dispose();
-    for (const o of hidden) o.visible = false;
+    const into = (fn: () => void) => {
+      const was = gl.getRenderTarget();
+      gl.setRenderTarget(target);
+      everything(scene, fn);
+      gl.setRenderTarget(was);
+    };
+    // Everything that appears later (tunnel, halls, exhibits, flashes) is hidden now, and three
+    // compiles only what is visible. The driver links the programs in the background
+    // (KHR_parallel_shader_compile) instead of stalling the page for each at once.
+    let job!: Promise<unknown>;
+    into(() => (job = gl.compileAsync(scene, camera)));
     job
-      .catch(() => gl.compile(scene, camera))
+      .catch(() => into(() => gl.compile(scene, camera)))
       .then(() => {
-        if (alive) compiled.current = true;
-      });
+        if (!alive) return;
+        // one frame of the whole journey into a single pixel, behind the preloader: geometry
+        // and textures go up to the GPU now, not on the frame each first appears
+        into(() => gl.render(scene, camera));
+        compiled.current = true;
+      })
+      .finally(() => target?.dispose());
     return () => {
       alive = false;
     };
@@ -57,18 +54,20 @@ export function Ready() {
   return null;
 }
 
-const seen = new WeakSet<Texture>();
-/** Upload every texture a material uses now, not on the frame it first shows. */
-function uploadTextures(gl: WebGLRenderer, mat: Material) {
-  const vals: unknown[] = Object.values(mat);
-  const u = (mat as Material & { uniforms?: Record<string, { value: unknown }> }).uniforms;
-  if (u) for (const k in u) vals.push(u[k].value);
-  for (const v of vals) {
-    if (!(v instanceof Texture) || seen.has(v)) continue;
-    const img = v.image as { width?: number; videoWidth?: number } | undefined;
-    // images still loading and videos upload themselves when ready
-    if (!img || !img.width || img.videoWidth !== undefined) continue;
-    seen.add(v);
-    gl.initTexture(v);
+/** Run fn with every object shown and none culled, then put them back. */
+function everything(scene: Object3D, fn: () => void) {
+  const hidden: Object3D[] = [];
+  const culled: Object3D[] = [];
+  scene.traverse((o) => {
+    if (!o.visible) hidden.push(o);
+    if (o.frustumCulled) culled.push(o);
+    o.visible = true;
+    o.frustumCulled = false;
+  });
+  try {
+    fn();
+  } finally {
+    for (const o of hidden) o.visible = false;
+    for (const o of culled) o.frustumCulled = true;
   }
 }

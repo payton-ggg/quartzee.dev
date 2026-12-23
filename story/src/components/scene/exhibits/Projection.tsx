@@ -101,11 +101,16 @@ function typed(chapter: Chapter, world: World, index: number) {
     draw(ctx);
     tex.needsUpdate = true;
   };
+  let last = 0;
   return {
     tex,
     set(n: number, blink: boolean) {
       const c = Math.round(n * total);
       if (c === chars && blink === cursor) return;
+      // each redraw re-uploads the whole canvas: a few characters at a time reads the same
+      const now = performance.now();
+      if (c !== total && now - last < 66) return;
+      last = now;
       chars = c;
       cursor = blink;
       redraw();

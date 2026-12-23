@@ -8,3 +8,14 @@ export const HIGH_DETAIL = (() => {
   if (nav.deviceMemory !== undefined && nav.deviceMemory < 4) return false;
   return true;
 })();
+
+// A phone or tablet: a small GPU behind a dense screen, so fewer pixels and lighter effects.
+export const MOBILE = (() => {
+  if (typeof navigator === "undefined") return false;
+  if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) return true;
+  // iPadOS reports itself as a Mac
+  return navigator.maxTouchPoints > 1 && matchMedia("(pointer: coarse)").matches;
+})();
+
+/** Render resolution range: the monitor moves between these by how the frames keep up. */
+export const DPR: [number, number] = MOBILE ? [1, 1.5] : [1, 1.75];
