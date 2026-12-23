@@ -68,7 +68,11 @@ export function startSnow(canvas: HTMLCanvasElement) {
       const columns = Math.ceil(rect.width / COLUMN);
       let pile = piles.get(el);
       if (!pile || pile.length !== columns) {
-        pile = new Float32Array(columns);
+        // data-snow="full" blocks start with a drift already on them
+        const full = el.getAttribute("data-snow") === "full";
+        pile = new Float32Array(columns).map((_, i) =>
+          full ? pileCap(i, rect.width) * (0.75 + 0.25 * Math.sin(i / 5) * Math.sin(i / 13)) : 0,
+        );
         piles.set(el, pile);
       }
       return {

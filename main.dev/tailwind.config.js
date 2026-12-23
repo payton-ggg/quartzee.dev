@@ -4,6 +4,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        sans: ["Onest", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "monospace"],
         mono: [
           "var(--font-primary)",

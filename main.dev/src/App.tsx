@@ -1,66 +1,61 @@
 import {
 	About,
-	SkillsGraph,
+	Skills,
 	ExperienceSection,
 	TelegramFeed,
 	Contact,
 	AnimatedTitle,
-	FontSelector,
-	KyivClock,
-	KyivWeather,
 	CVFolder,
 	MusicPlayer,
-	ParallaxBackground,
+	CrystalBackground,
 	SnowEffect,
 } from "./components";
-import { useScrollSpy } from "./hooks/useScrollSpy";
 
-const SECTION_IDS = ["hero", "skills", "experience", "transmissions", "contact"];
-
-const SECTION_CLASS =
-	"w-full flex justify-center relative z-10 px-2 sm:px-4 md:px-8 py-10 sm:py-16";
+const SECTION = "relative z-10 px-5 md:px-16 py-10 md:py-20";
+const WRAP = "mx-auto w-full max-w-[1312px]";
 
 function App() {
-	const { currentSection, goToSection } = useScrollSpy(SECTION_IDS);
-
 	return (
-		<div className="relative w-full min-h-[100dvh] overflow-x-clip bg-[#0c0d0e] text-white font-mono select-none">
-			{/* Background Parallax Multi-layer */}
-			<ParallaxBackground
-				currentSection={currentSection}
-				totalSections={SECTION_IDS.length}
-			/>
-
+		<div className="relative w-full min-h-[100dvh] overflow-x-clip bg-[#0b0d0e] text-white select-none">
+			<CrystalBackground />
 			<SnowEffect />
 
-			{/* Floating System Widgets */}
-			<FontSelector />
 			<MusicPlayer />
-			<KyivClock />
-
-			<KyivWeather />
 			<CVFolder />
 			<AnimatedTitle />
 
-			<main className="w-full">
-				<section id="hero" className={`${SECTION_CLASS} min-h-[100dvh] items-center`}>
-					<About onScrollDown={() => goToSection(1)} />
+			<main>
+				<section id="hero" className={SECTION}>
+					<div className={WRAP}>
+						<About />
+					</div>
 				</section>
 
-				<section id="skills" className={SECTION_CLASS}>
-					<SkillsGraph />
+				<section id="skills" className={SECTION}>
+					<div className={WRAP}>
+						<Skills />
+					</div>
 				</section>
 
-				<section id="experience" className={SECTION_CLASS}>
-					<ExperienceSection />
+				<section id="experience" className={SECTION}>
+					<div className={WRAP}>
+						<ExperienceSection />
+					</div>
 				</section>
 
-				<section id="transmissions" className={SECTION_CLASS}>
-					<TelegramFeed />
+				<section id="transmissions" className={SECTION}>
+					<div className={WRAP}>
+						<TelegramFeed />
+					</div>
 				</section>
 
-				<section id="contact" className={SECTION_CLASS}>
-					<Contact />
+				<section id="contact" className="relative z-10 mt-12">
+					<div data-snow="full" className="h-px bg-green-400" />
+					<div className="bg-green-400 px-5 md:px-16 pt-12 pb-8 md:pb-28">
+						<div className={WRAP}>
+							<Contact />
+						</div>
+					</div>
 				</section>
 			</main>
 		</div>
