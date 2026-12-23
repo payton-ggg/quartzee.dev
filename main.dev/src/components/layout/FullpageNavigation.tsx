@@ -26,7 +26,7 @@ export const FullpageNavigation: React.FC<FullpageNavigationProps> = ({
       {/* Top slim progress bar */}
       <div className="fixed top-0 left-0 w-full h-[2px] bg-white/5 z-50">
         <div
-          className="h-full bg-gradient-to-r from-green-500 via-emerald-400 to-cyan-400 transition-all duration-700 ease-out shadow-[0_0_10px_rgba(34,197,94,0.6)]"
+          className="h-full bg-gradient-to-r from-green-500 via-emerald-400 to-cyan-400 transition-all duration-150 ease-out shadow-[0_0_10px_rgba(34,197,94,0.6)]"
           style={{ width: `${progress}%` }}
         />
       </div>

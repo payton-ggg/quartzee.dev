@@ -32,8 +32,7 @@ const Contact: React.FC = () => {
 
       {/* Main Glass Grid */}
       <div
-        data-scrollable="true"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-2xl max-h-[60vh] sm:max-h-none overflow-y-auto sm:overflow-visible custom-scrollbar"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-2xl"
       >
         {/* Left column: Direct Message Form */}
         <div className="lg:col-span-7 flex flex-col justify-between space-y-3 sm:space-y-4">

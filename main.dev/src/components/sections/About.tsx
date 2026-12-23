@@ -47,8 +47,7 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
 
       {/* Glassmorphic Summary Card */}
       <div
-        data-scrollable="true"
-        className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.5)] max-h-[60vh] sm:max-h-none overflow-y-auto sm:overflow-visible custom-scrollbar"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
       >
         {/* Left column: Bio */}
         <div className="lg:col-span-7 space-y-3 sm:space-y-4 font-mono text-xs sm:text-sm md:text-base text-gray-300 leading-relaxed border-b lg:border-b-0 lg:border-r border-white/10 pb-4 lg:pb-0 lg:pr-6">
