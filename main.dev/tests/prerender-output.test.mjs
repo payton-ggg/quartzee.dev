@@ -26,7 +26,7 @@ test("renderAppHtml prerenders full portfolio markup safely in Node", async () =
     assert.match(html, /KeyCRM/);
     assert.match(html, /platonmarynych@gmail\.com/);
     assert.match(html, /https:\/\/story\.platon\.best/);
-    assert.match(html, /\[KISHINEV\]/);
+    assert.match(html, /Telegram Bot API/);
   } finally {
     await vite.close();
   }
