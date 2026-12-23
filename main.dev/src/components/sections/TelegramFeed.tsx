@@ -84,7 +84,7 @@ const TelegramFeed = () => {
     <div className="w-full max-w-5xl mx-auto flex flex-col justify-center min-h-full py-2 sm:py-6 px-1 sm:px-4 md:px-8">
       {/* Header */}
       <div className="flex flex-wrap sm:flex-nowrap sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
-        <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
+        <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white font-display flex flex-wrap items-baseline">
           <span className="text-gray-600 mr-1.5 sm:mr-2">## </span>
           transmissions
           <span className="text-green-500 text-xs sm:text-sm font-normal ml-2 sm:ml-3">
@@ -141,6 +141,7 @@ const TelegramFeed = () => {
           {visiblePosts.map((post) => (
             <div
               key={post.id}
+              data-snow
               className="bg-[#111317]/95 border border-white/10 rounded-xl p-3 sm:p-4 flex flex-col gap-2.5 sm:gap-3 transition-all duration-300 hover:border-green-500/40 hover:shadow-[0_0_15px_rgba(34,197,94,0.12)] group relative overflow-hidden"
             >
               <div className="text-[10px] sm:text-[11px] font-mono text-gray-500 flex justify-between items-center border-b border-white/5 pb-2 relative z-10">

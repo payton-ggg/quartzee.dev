@@ -681,7 +681,7 @@ const SkillsGraph = () => {
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col justify-center min-h-full py-2 sm:py-6 px-1 sm:px-4 md:px-8">
       <div className="flex flex-wrap justify-between items-center mb-2 sm:mb-4 gap-2">
-        <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
+        <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white font-display flex flex-wrap items-baseline">
           <span className="text-gray-600 mr-1.5 sm:mr-2">## </span>
           skills network
           <span className="text-green-500 text-[10px] sm:text-sm font-normal ml-2 sm:ml-3">
@@ -706,6 +706,7 @@ const SkillsGraph = () => {
 
       <div
         ref={containerRef}
+        data-snow
         className={`relative w-full bg-[#111317]/95 border border-white/10 rounded-2xl shadow-2xl overflow-hidden touch-pan-y ${
           mode === "graph"
             ? "cursor-grab active:cursor-grabbing"

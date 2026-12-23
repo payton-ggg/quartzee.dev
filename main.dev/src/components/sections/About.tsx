@@ -32,7 +32,7 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
 
       {/* Main Title & Changing text */}
       <div className="mb-3 sm:mb-5">
-        <h1 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-mono font-extrabold text-white tracking-tight mb-1 sm:mb-2">
+        <h1 className="text-3xl sm:text-5xl md:text-7xl lg:text-[5.5rem] lg:leading-none font-display font-extrabold text-white tracking-tight mb-1 sm:mb-2">
           <span className="text-gray-600"># </span>
           platon marynych
           <span className="sr-only">
@@ -47,6 +47,7 @@ const About: React.FC<AboutProps> = ({ onScrollDown }) => {
 
       {/* Glassmorphic Summary Card */}
       <div
+        data-snow
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-[0_8px_32px_rgba(0,0,0,0.5)]"
       >
         {/* Left column: Bio */}

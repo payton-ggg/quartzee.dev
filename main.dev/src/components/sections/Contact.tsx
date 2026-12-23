@@ -15,7 +15,7 @@ const Contact: React.FC = () => {
       {/* Header */}
       <div className="flex flex-wrap sm:flex-nowrap sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
         <div>
-          <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-white font-display flex flex-wrap items-baseline">
             <span className="text-gray-600 mr-1.5 sm:mr-2">## </span>
             <GlitchText text="reach out" />
             <span className="text-green-500 text-xs sm:text-sm font-normal ml-2 sm:ml-3">
@@ -32,6 +32,7 @@ const Contact: React.FC = () => {
 
       {/* Main Glass Grid */}
       <div
+        data-snow
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-2xl"
       >
         {/* Left column: Direct Message Form */}
