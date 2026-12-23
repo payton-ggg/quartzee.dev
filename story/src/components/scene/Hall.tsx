@@ -1,3 +1,4 @@
+import { tex } from "@/lib/quality";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -180,9 +181,10 @@ const beamMaterial = new ShaderMaterial({
 export function Hall() {
   const group = useRef<Group>(null);
   const textures = useTexture({
-    ...Object.fromEntries([...MAPPED, "floor"].map((n) => [n, url(n, "webp")])),
-    ...Object.fromEntries(STONES.map((n) => [n, url(`tex_${n}`, "webp")])),
-  });
+    ...Object.fromEntries(MAPPED.map((n) => [n, url(n, "webp")])),
+    floor: url(tex("floor"), "webp"),
+    ...Object.fromEntries(STONES.map((n) => [n, url(tex(`tex_${n}`), "webp")])),
+  } as Record<string, string>);
   const materials = useMemo(() => {
     const stones = STONES.map((n) => {
       const t = textures[n];
@@ -225,46 +227,48 @@ export function Hall() {
     const on = inHall(s);
     const g = group.current;
     if (g) g.visible = on > 0.001;
-    if (!g?.visible) return;
-    beamMaterial.uniforms.uTime.value = t;
+    // the lights stay in the scene at zero: a change in the number of lights recompiles every lit material
     const f = (k: number) => 22 * (0.85 + Math.sin(t * 9 + k) * 0.08 + Math.sin(t * 15.7 + k * 2) * 0.06);
     if (fireA.current) fireA.current.intensity = f(0) * on;
     if (fireB.current) fireB.current.intensity = f(3) * on;
     if (moon.current) moon.current.intensity = 2.2 * on;
     if (fill.current) fill.current.intensity = 1.1 * flicker.value * on;
+    if (g?.visible) beamMaterial.uniforms.uTime.value = t;
   });
 
   return (
-    <group ref={group}>
-      {NAMES.map((n) => (
-        <Baked key={n} name={n} material={materials[n]} />
-      ))}
-      <Braziers />
-      <Floor map={floorTex} />
-      {FIRES.map((p, i) => (
-        <mesh key={i} position={brazierAt(p).coals} rotation-x={-Math.PI / 2} material={embersMaterial}>
-          <circleGeometry args={[0.36 * brazierAt(p).s, 32]} />
+    <>
+      <group ref={group}>
+        {NAMES.map((n) => (
+          <Baked key={n} name={n} material={materials[n]} />
+        ))}
+        <Braziers />
+        <Floor map={floorTex} />
+        {FIRES.map((p, i) => (
+          <mesh key={i} position={brazierAt(p).coals} rotation-x={-Math.PI / 2} material={embersMaterial}>
+            <circleGeometry args={[0.36 * brazierAt(p).s, 32]} />
+          </mesh>
+        ))}
+        {FIRES.map((p, i) => (
+          <Flame key={i} at={brazierAt(p).root} size={0.55 * brazierAt(p).s} seed={i * 1.37} />
+        ))}
+        <mesh
+          ref={beam}
+          material={beamMaterial}
+          position={[0, TEMPLE.domeTop / 2, -0.7]}
+          rotation-x={0.087}
+          renderOrder={1}
+          onUpdate={() => (beamMaterial.uniforms.uHeight.value = TEMPLE.domeTop)}
+        >
+          <cylinderGeometry args={[TEMPLE.oculus * 0.95, TEMPLE.oculus * 1.2, TEMPLE.domeTop, 48, 1, true]} />
         </mesh>
-      ))}
-      {FIRES.map((p, i) => (
-        <Flame key={i} at={brazierAt(p).root} size={0.55 * brazierAt(p).s} seed={i * 1.37} />
-      ))}
-      <mesh
-        ref={beam}
-        material={beamMaterial}
-        position={[0, TEMPLE.domeTop / 2, -0.7]}
-        rotation-x={0.087}
-        renderOrder={1}
-        onUpdate={() => (beamMaterial.uniforms.uHeight.value = TEMPLE.domeTop)}
-      >
-        <cylinderGeometry args={[TEMPLE.oculus * 0.95, TEMPLE.oculus * 1.2, TEMPLE.domeTop, 48, 1, true]} />
-      </mesh>
+        <Plato />
+      </group>
       <pointLight ref={fireA} position={platoFires[0].clone().setY(platoFires[0].y + 0.4)} color="#ffa865" distance={7} decay={1.6} />
       <pointLight ref={fireB} position={platoFires[1].clone().setY(platoFires[1].y + 0.4)} color="#ffa865" distance={7} decay={1.6} />
       <hemisphereLight ref={fill} args={["#c99a6b", "#3a2516", 1.1]} />
       <directionalLight ref={moon} position={[0, TEMPLE.domeTop + 4, 1.6]} color="#a9bdf2" />
-      <Plato />
-    </group>
+    </>
   );
 }
 

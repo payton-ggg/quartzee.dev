@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react";
 import { type Group, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type ShaderMaterial, type Texture } from "three";
 import { BASE, CANDLES, DOORS, ENFILADE, EXIT, HALL_FIRES, WELL } from "@/lib/enfilade";
 import { doorsOpen, inEnfilade } from "@/lib/path";
-import { HIGH_DETAIL } from "@/lib/quality";
+import { HIGH_DETAIL, tex } from "@/lib/quality";
 import { useStory } from "@/lib/store";
 import {
   type Bake,
@@ -23,7 +23,7 @@ import {
 const url = (name: string, ext: string) => `/halls/${name}.${ext}`;
 const stoneUrl = (name: string) => `/hall/tex_${name}.webp`;
 const PROP_TEXTURES = HIGH_DETAIL ? [stoneUrl("wood"), stoneUrl("leather")] : [];
-const TEXTURES = [url("floor", "webp"), ...STONES.map(stoneUrl), ...PROP_TEXTURES];
+const TEXTURES = [url(tex("floor"), "webp"), ...STONES.map((n) => stoneUrl(tex(n))), ...PROP_TEXTURES];
 
 const GROUPS = {
   room_sport: { light: "vertex", stone: "by-face" },

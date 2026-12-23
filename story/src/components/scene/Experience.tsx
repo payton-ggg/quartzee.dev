@@ -1,8 +1,9 @@
 import { Canvas } from "@react-three/fiber";
-import { AdaptiveDpr } from "@react-three/drei";
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { BlendFunction, ToneMappingMode } from "postprocessing";
 import { Suspense } from "react";
+import { MOBILE } from "@/lib/quality";
+import { Resolution } from "./Resolution";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./Atmosphere";
 import { Hall } from "./Hall";
@@ -22,7 +23,7 @@ export default function Experience() {
   return (
     <Canvas
       className="!fixed inset-0"
-      dpr={[1, 1.75]}
+      dpr={[1, MOBILE ? 1.25 : 1.5]}
       camera={{ fov: 50, near: 0.1, far: 8000, position: [0, 2.6, 24] }}
       gl={{ antialias: false, powerPreference: "high-performance" }}
     >
@@ -44,13 +45,13 @@ export default function Experience() {
         <Ready />
       </Suspense>
       <CameraRig />
-      <AdaptiveDpr pixelated={false} />
+      <Resolution />
       {fx && (
         <EffectComposer multisampling={0}>
           <Bloom mipmapBlur intensity={0.45} luminanceThreshold={0.82} luminanceSmoothing={0.2} />
           {/* The baked firelight goes past 1; AgX rolls it off like film */}
           <ToneMapping mode={ToneMappingMode.AGX} />
-          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.08} />
+          <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={MOBILE ? 0 : 0.08} />
           <Vignette eskil={false} offset={0.25} darkness={0.55} />
         </EffectComposer>
       )}

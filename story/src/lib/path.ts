@@ -42,6 +42,8 @@ export interface Keyframe {
   caption?: number;
   chapter?: number;
   world?: number;
+  /** What the shot is of, for a portrait screen: there the caption sits below, not beside it. */
+  centre?: Vector3;
 }
 
 function buildKeyframes(): Keyframe[] {
@@ -60,7 +62,7 @@ function buildKeyframes(): Keyframe[] {
     const s = statue(model);
     const facing = s.facing.clone().setY(0).normalize();
     const pos = s.focus.clone().addScaledVector(facing, dist);
-    return { pos, look: offsetLook(pos, s.focus, -side * off) };
+    return { pos, look: offsetLook(pos, s.focus, -side * off), centre: s.focus.clone() };
   };
   const socrates = stop("socrates", -1);
   kf.push({ kind: "socrates", ...socrates, roll: 0, v: 0.06, w: 1.7, caption: 0 });
@@ -72,6 +74,7 @@ function buildKeyframes(): Keyframe[] {
     kind: "academy",
     pos: academy,
     look: offsetLook(academy, disc.focus, -0.9),
+    centre: disc.focus.clone(),
     roll: 0,
     v: 0.45,
     w: 1.8,
@@ -168,7 +171,8 @@ function buildKeyframes(): Keyframe[] {
           .setY(BASE + EYE + 0.1);
         lookB = offsetLook(b, n.back, 0.9).addScaledVector(along, 1.2);
       }
-      kf.push({ kind: "chapterA", pos: a, look: lookA, roll: 0, v: 0.06, w: 1.5, chapter: g, world: w });
+      const centre = n.kind === "book" ? lookA : n.back.clone();
+      kf.push({ kind: "chapterA", pos: a, look: lookA, centre, roll: 0, v: 0.06, w: 1.5, chapter: g, world: w });
       kf.push({ kind: "chapterB", pos: b, look: lookB, roll: 0, v: 0.5, w: 1.3, chapter: g, world: w });
     });
   });
@@ -204,10 +208,20 @@ export const POS_CURVE = new CatmullRomCurve3(
 const ROLL_SCALE = 0.5;
 
 const DIRS = KEYFRAMES.map((k) => k.look.clone().sub(k.pos).normalize());
+const CENTRED = KEYFRAMES.map((k) => (k.centre ?? k.look).clone().sub(k.pos).normalize());
+const dirA = new Vector3();
+const dirB = new Vector3();
+
+/** 0 on a landscape screen, 1 on a phone held upright; the camera rig keeps it current. */
+export const frame = { portrait: 0 };
+
 export function viewAt(s: number, dir: Vector3) {
   const k = Math.min(Math.floor(s), LAST_S - 1);
   const t = smooth(0, 1, s - k);
-  dir.lerpVectors(DIRS[k], DIRS[k + 1], t);
+  const p = frame.portrait;
+  dirA.lerpVectors(DIRS[k], CENTRED[k], p);
+  dirB.lerpVectors(DIRS[k + 1], CENTRED[k + 1], p);
+  dir.lerpVectors(dirA, dirB, t);
   if (dir.lengthSq() < 1e-6) dir.copy(DIRS[k + 1]);
   dir.normalize();
   return MathUtils.lerp(KEYFRAMES[k].roll, KEYFRAMES[k + 1].roll, t) * ROLL_SCALE;

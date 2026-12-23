@@ -19,11 +19,12 @@ import {
   type Texture,
   Vector2,
   Vector3,
+  type Group,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Chapter, World } from "@/content";
 import { BASE, type Niche } from "@/lib/enfilade";
-import { UP, smooth } from "@/lib/path";
+import { UP, smooth, frame as layout } from "@/lib/path";
 import { bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
@@ -259,7 +260,10 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
   const picMesh = useRef<Mesh>(null);
   const linerMesh = useRef<Mesh>(null);
   const develop = useDevelop(index, 3.2);
+  const side = useRef<Group>(null);
   useFrame(() => {
+    // on an upright phone the words are in the card below, and the plate would only be cut off
+    if (side.current) side.current.visible = layout.portrait < 0.5;
     const [w, h] = fit(aspectOf(photo), MAX_W, MAX_H);
     picMesh.current?.scale.set(w, h, 1);
     const f = frame.current;
@@ -342,7 +346,7 @@ export function Easel({ n, world, chapter, index, camera }: { n: Niche; world: W
           </mesh>
         </group>
       </group>
-      <group position={place.plateAt} quaternion={place.q}>
+      <group ref={side} position={place.plateAt} quaternion={place.q}>
         <mesh geometry={POST} material={bronze} />
         <group position-y={1.08} rotation-x={-0.45}>
           <mesh position-z={-0.012} material={bronze}>

@@ -14,6 +14,7 @@ import {
   atBook,
   bridgeVisible,
   dawnLight,
+  frame,
   inEnfilade,
   impact,
   introVisible,
@@ -52,6 +53,10 @@ export function CameraRig() {
     s.current = MathUtils.damp(s.current, target, 2.4, dt);
     const sv = s.current;
     const speed = Math.abs(sv - prev) / Math.max(dt, 1e-4);
+
+    // upright phone: centre the subject, widen the lens, keep the lower part of the screen for text
+    const portrait = MathUtils.clamp((0.95 - state.size.width / state.size.height) / 0.4, 0, 1);
+    frame.portrait = portrait;
 
     POS_CURVE.getPoint(sv / LAST_S, pos);
     const roll = viewAt(sv, dir);
@@ -104,11 +109,11 @@ export function CameraRig() {
       started.current = true;
     } else camera.quaternion.slerp(aim.quaternion, 1 - Math.exp(-3.5 * dt));
 
-    const fov = BASE_FOV + MathUtils.clamp(speed * 3, 0, 6);
+    const fov = BASE_FOV + 20 * portrait + MathUtils.clamp(speed * 3, 0, 6);
     camera.fov = MathUtils.damp(camera.fov, fov, 2.5, dt);
     // The shift lens: move the frame up (or down) by the pitch we took out.
     const { width, height } = state.size;
-    const shift = (Math.tan(pitch) / Math.tan(MathUtils.degToRad(camera.fov / 2))) * level;
+    const shift = (Math.tan(pitch) / Math.tan(MathUtils.degToRad(camera.fov / 2))) * level - 0.26 * portrait;
     if (Math.abs(shift) > 1e-4) camera.setViewOffset(width, height, 0, (-shift * height) / 2, width, height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
