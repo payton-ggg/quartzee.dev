@@ -494,7 +494,8 @@ button {
 :root[data-ready][data-bridge] .bridge .r,
 :root[data-ready][data-outro] .outro .r,
 :root[data-ready] .world-title.is-on .r,
-:root[data-ready] .caption.is-on .r {
+:root[data-ready] .caption.is-on .r,
+:root[data-ready] .chapter-card.is-active .r {
   opacity: 1;
   filter: none;
   transform: none;
@@ -596,4 +597,147 @@ button {
   letter-spacing: 0.35em;
   text-transform: uppercase;
   color: var(--gold);
+}
+
+/* ------------------------------------------------------------------ */
+/* Upright phones                                                      */
+/* ------------------------------------------------------------------ */
+
+.chapter-card {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .brand {
+    font-size: 16px;
+    gap: 0.55rem;
+  }
+  .brand-tag {
+    display: none;
+  }
+  .hud-links {
+    gap: 1.1rem;
+    white-space: nowrap;
+  }
+}
+
+/* the camera puts the subject in the upper part of the frame (CameraRig), the words go below */
+@media (max-aspect-ratio: 4/5) {
+  .hud-index {
+    display: none;
+  }
+  /* the bust stands in the upper half: the name goes under it, above the scroll hint */
+  .intro {
+    justify-content: flex-end;
+    padding: 0 1.25rem 11.5rem;
+  }
+  .kicker {
+    letter-spacing: 0.3em;
+  }
+  .intro-title {
+    font-size: min(17vw, 6rem);
+  }
+  .caption,
+  .caption[data-side="left"],
+  .caption[data-side="right"] {
+    top: auto;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 4.25rem;
+    width: auto;
+    transform: none;
+    gap: 0.6rem;
+  }
+  .caption-title {
+    font-size: clamp(2rem, 9vw, 3rem);
+  }
+  .caption-quote {
+    font-size: clamp(1.05rem, 4.6vw, 1.4rem);
+  }
+  .caption::before,
+  .chapter-card::before {
+    content: "";
+    position: absolute;
+    inset: -3rem -1.25rem -4.25rem;
+    z-index: -1;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.45) 60%, transparent);
+  }
+  .chapter-card {
+    position: fixed;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 4.25rem;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    color: #ecebe6;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.7s ease;
+  }
+  .chapter-card.is-active {
+    opacity: 1;
+  }
+  .chapter-card .kicker {
+    color: var(--gold);
+  }
+  .chapter-card-title {
+    font-family: var(--serif);
+    font-weight: 300;
+    font-size: clamp(1.9rem, 8.5vw, 2.6rem);
+    line-height: 1.05;
+  }
+  .chapter-card-years {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1rem;
+    color: rgb(236 235 230 / 0.65);
+  }
+  .chapter-card-body {
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgb(236 235 230 / 0.9);
+  }
+  .chapter-card-body .r {
+    transition-delay: calc(400ms + var(--i) * 12ms);
+  }
+  .world-title .name {
+    font-size: min(10.5vw, 4.5rem);
+    letter-spacing: 0.16em;
+    margin-left: 0.16em;
+  }
+  .world-title .numeral {
+    font-size: 15px;
+    letter-spacing: 0.22em;
+  }
+}
+
+/* phones on their side: little height, so a smaller frame of text around the scene */
+@media (max-height: 500px) and (min-aspect-ratio: 4/5) {
+  .hud-top,
+  .hud-bottom {
+    padding: 0.75rem 1.25rem;
+  }
+  .hud-index {
+    gap: 0.1rem;
+  }
+  .hud-index .label {
+    display: none;
+  }
+  .intro-title {
+    font-size: min(15vw, 22vh);
+  }
+  .intro-hint {
+    display: none;
+  }
+  .caption-title {
+    font-size: clamp(1.8rem, 9vh, 3rem);
+  }
+  .caption-quote {
+    font-size: 1rem;
+  }
+  .world-title .name {
+    font-size: min(14vw, 24vh);
+  }
 }

@@ -64,6 +64,22 @@ export function Hud() {
         </section>
       ))}
 
+      {/* upright phones: the chapter's words below the exhibit, where they fit the screen */}
+      {CHAPTERS.map(({ chapter, world }, g) => (
+        <section key={chapter.id} className="chapter-card" data-chapter={g} aria-hidden>
+          <p className="kicker">
+            {String(g + 1).padStart(2, "0")} · {world.numeral} · {world.name}
+          </p>
+          <h2 className="chapter-card-title">
+            <Reveal text={chapter.title} />
+          </h2>
+          <p className="chapter-card-years">{chapter.years}</p>
+          <p className="chapter-card-body">
+            <Reveal text={chapter.body} />
+          </p>
+        </section>
+      ))}
+
       <section className="bridge">
         <blockquote>
           <Reveal text={COPY.bridge.text} />

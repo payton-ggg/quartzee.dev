@@ -7,10 +7,11 @@ import {
   ShaderMaterial,
   type Texture,
   Vector2,
+  type Mesh,
 } from "three";
 import type { Chapter, World } from "@/content";
 import type { Niche } from "@/lib/enfilade";
-import { CHAPTER_KEYS, UP, smooth } from "@/lib/path";
+import { CHAPTER_KEYS, UP, smooth, frame as layout } from "@/lib/path";
 import { useStory } from "@/lib/store";
 import { clipTexture, photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, uvVertex, wrap } from "./common";
@@ -169,7 +170,10 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
   }, [screen, words, text]);
 
   const develop = useDevelop(index, 5.5);
+  const side = useRef<Mesh>(null);
   useFrame(({ clock }) => {
+    // on an upright phone the words are in the card below, and these would only be cut off
+    if (side.current) side.current.visible = layout.portrait < 0.5;
     const t = clock.elapsedTime;
     const on = smooth(0, 0.25, develop.current);
     let map: Texture = photo;
@@ -193,7 +197,7 @@ export function Projection({ n, world, chapter, index }: { n: Niche; world: Worl
       <mesh position={screenAt} quaternion={q} material={screen} renderOrder={3}>
         <planeGeometry args={[PHOTO_MAX_W, PHOTO_MAX_H]} />
       </mesh>
-      <mesh position={textAt} quaternion={q} material={words} renderOrder={3}>
+      <mesh ref={side} position={textAt} quaternion={q} material={words} renderOrder={3}>
         <planeGeometry args={[TEXT_W, TEXT_H]} />
       </mesh>
     </>

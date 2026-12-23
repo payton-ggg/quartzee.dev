@@ -1,10 +1,10 @@
 import { RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo } from "react";
-import { DoubleSide, LoadingManager, RepeatWrapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Shape, type Texture, Vector2, Vector3 } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import { DoubleSide, type Group, LoadingManager, RepeatWrapping, SRGBColorSpace, TextureLoader, ExtrudeGeometry, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Shape, type Texture, Vector2, Vector3 } from "three";
 import type { Chapter, World } from "@/content";
 import { BASE, HALL_FIRES, clearSide, type Niche } from "@/lib/enfilade";
-import { UP, smooth } from "@/lib/path";
+import { UP, smooth, frame as layout } from "@/lib/path";
 import { STONE_GLSL, bronze, flicker } from "../baked";
 import { photoTexture } from "../photo";
 import { aspectOf, canvasTexture, fit, fonts, grainGlsl, kicker, rightOf, useDevelop, wrap } from "./common";
@@ -227,7 +227,10 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
   }, [n, right, camera]);
 
   const develop = useDevelop(index, 3.0);
+  const side = useRef<Group>(null);
   useFrame(({ clock }) => {
+    // on an upright phone the words are in the card below, and the stele would only be cut off
+    if (side.current) side.current.visible = layout.portrait < 0.5;
     cloth.uniforms.uTime.value = clock.elapsedTime + index * 3.3;
     cloth.uniforms.uUnfurl.value = 0.04 + 0.96 * smooth(0, 0.6, develop.current);
     const [w, h] = fit(aspectOf(photo), 0.76 * BANNER_W, 0.62 * BANNER_H);
@@ -248,7 +251,7 @@ export function Banner({ n, world, chapter, index, camera }: { n: Niche; world: 
           </mesh>
         ))}
       </group>
-      <group position={stele.at} quaternion={stele.q} scale={0.78}>
+      <group ref={side} position={stele.at} quaternion={stele.q} scale={0.78}>
         <RoundedBox args={[1.2, 0.4, 0.5]} radius={0.018} smoothness={3} position-y={0.2} material={plain} />
         <RoundedBox args={[0.92, 1.78, 0.22]} radius={0.018} smoothness={3} position-y={0.4 + 0.95 + 0.06} material={plain} />
         <mesh position={[0, 0.4 + 0.95 + 0.06, 0.111]} material={face}>
