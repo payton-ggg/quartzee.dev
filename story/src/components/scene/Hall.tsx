@@ -1,3 +1,4 @@
+import { tex } from "@/lib/quality";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -180,9 +181,10 @@ const beamMaterial = new ShaderMaterial({
 export function Hall() {
   const group = useRef<Group>(null);
   const textures = useTexture({
-    ...Object.fromEntries([...MAPPED, "floor"].map((n) => [n, url(n, "webp")])),
-    ...Object.fromEntries(STONES.map((n) => [n, url(`tex_${n}`, "webp")])),
-  });
+    ...Object.fromEntries(MAPPED.map((n) => [n, url(n, "webp")])),
+    floor: url(tex("floor"), "webp"),
+    ...Object.fromEntries(STONES.map((n) => [n, url(tex(`tex_${n}`), "webp")])),
+  } as Record<string, string>);
   const materials = useMemo(() => {
     const stones = STONES.map((n) => {
       const t = textures[n];
