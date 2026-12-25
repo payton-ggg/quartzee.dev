@@ -179,7 +179,6 @@ const ExperienceSection = () => {
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col justify-center min-h-full py-2 sm:py-6 px-1 sm:px-4 md:px-8">
-      {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-5">
         <div>
           <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
@@ -191,7 +190,6 @@ const ExperienceSection = () => {
           </h2>
         </div>
 
-        {/* Company Switcher Tabs */}
         <div className="flex items-center gap-1.5 sm:gap-2 p-1 rounded-xl bg-[#111317] border border-white/10 overflow-x-auto no-scrollbar max-w-full">
           {experiences.map((exp, idx) => {
             const isActive = activeCompanyIdx === idx;
@@ -215,9 +213,7 @@ const ExperienceSection = () => {
         </div>
       </div>
 
-      {/* Main Experience Glass Container */}
       <div className="bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-7 shadow-2xl flex flex-col max-h-[60vh] sm:max-h-[68vh] relative overflow-hidden">
-        {/* Company Info Banner */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-white/10 mb-3 sm:mb-4">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-green-500/10 border border-green-500/30 flex items-center justify-center text-green-400 flex-shrink-0">
@@ -239,7 +235,6 @@ const ExperienceSection = () => {
           </div>
         </div>
 
-        {/* Scrollable Projects Container */}
         <div
           data-scrollable="true"
           className="overflow-y-auto space-y-3 sm:space-y-4 pr-1 sm:pr-2 custom-scrollbar focus:outline-none"
@@ -253,7 +248,6 @@ const ExperienceSection = () => {
                 key={projIdx}
                 className="rounded-xl border border-white/10 bg-white/[0.02] hover:border-green-500/30 hover:bg-white/[0.04] transition-all duration-300 overflow-hidden"
               >
-                {/* Project Header */}
                 <button
                   onClick={() => toggleProject(projIdx)}
                   className="w-full p-3 sm:p-4 text-left flex items-start justify-between gap-2.5 focus:outline-none"
@@ -271,7 +265,6 @@ const ExperienceSection = () => {
                       </h4>
                     </div>
 
-                    {/* Tech Badges */}
                     <div className="flex flex-wrap gap-1 sm:gap-1.5 pl-4 sm:pl-6">
                       {proj.stack.map((tech, techIdx) => (
                         <span
@@ -285,7 +278,6 @@ const ExperienceSection = () => {
                   </div>
                 </button>
 
-                {/* Project Achievements */}
                 {isExpanded && (
                   <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1 pl-6 sm:pl-10 border-t border-white/5 space-y-1.5 sm:space-y-2">
                     {proj.achievements.map((ach, achIdx) => (

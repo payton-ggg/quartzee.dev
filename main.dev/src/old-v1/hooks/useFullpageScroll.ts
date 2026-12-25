@@ -49,13 +49,11 @@ export function useFullpageScroll({
 
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
-      // If a transition is already in progress, ignore wheel delta
       if (isScrollingRef.current) {
         wheelAccumulatorRef.current = 0;
         return;
       }
 
-      // Check if event originated inside a container that ACTUALLY has internal scroll
       let target = e.target as HTMLElement | null;
       let hasInternalScroll = false;
 
@@ -91,10 +89,8 @@ export function useFullpageScroll({
         return;
       }
 
-      // Accumulate wheel delta
       wheelAccumulatorRef.current += e.deltaY;
 
-      // Reset accumulator if scrolling stops for 250ms
       if (wheelResetTimeoutRef.current) {
         clearTimeout(wheelResetTimeoutRef.current);
       }
@@ -102,7 +98,6 @@ export function useFullpageScroll({
         wheelAccumulatorRef.current = 0;
       }, 250);
 
-      // Only trigger if threshold is exceeded
       if (wheelAccumulatorRef.current >= wheelThreshold) {
         wheelAccumulatorRef.current = 0;
         nextSection();
@@ -155,9 +150,7 @@ export function useFullpageScroll({
       // Ignore predominantly horizontal swipes (e.g. tabs or graph drags)
       if (Math.abs(diffX) > Math.abs(diffY) * 1.5) return;
 
-      // Must exceed touchThreshold (e.g. 85px)
       if (Math.abs(diffY) >= touchThreshold) {
-        // Check if touch originated inside a container that ACTUALLY has internal scroll
         let target = touchTarget.current;
         let hasInternalScroll = false;
 

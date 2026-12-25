@@ -60,7 +60,6 @@ const KyivWeather = () => {
 	return (
 		<>
 			{weather.isRaining && <AsciiRain />}
-			{/* Positioned right below the Clock on desktop */}
 			<div className="fixed top-24 right-6 flex-col items-end gap-1 z-50 pointer-events-none hidden md:flex">
 				<div className="font-mono text-[10px] text-gray-500 tracking-wider uppercase bg-black/40 backdrop-blur-sm px-2 py-1 rounded">
 					{weather.vibe}

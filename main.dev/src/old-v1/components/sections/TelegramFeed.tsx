@@ -42,7 +42,6 @@ const CustomVideoPlayer = ({ src }: { src: string }) => {
         playsInline
       />
 
-      {/* Play/Pause Overlay */}
       <div
         className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300 ${isPlaying ? "opacity-0" : "opacity-100 group-hover:opacity-100"}`}
       >
@@ -55,7 +54,6 @@ const CustomVideoPlayer = ({ src }: { src: string }) => {
         </div>
       </div>
 
-      {/* Mute Button */}
       <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={toggleMute}
@@ -82,7 +80,6 @@ const TelegramFeed = () => {
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col justify-center min-h-full py-2 sm:py-6 px-1 sm:px-4 md:px-8">
-      {/* Header */}
       <div className="flex flex-wrap sm:flex-nowrap sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
         <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
           <span className="text-gray-600 mr-1.5 sm:mr-2">## </span>
@@ -135,7 +132,6 @@ const TelegramFeed = () => {
         </div>
       )}
 
-      {/* Posts Container */}
       <div
         data-scrollable="true"
         className="overflow-y-auto max-h-[60vh] sm:max-h-[64vh] pr-1 sm:pr-2 custom-scrollbar focus:outline-none"

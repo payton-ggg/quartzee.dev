@@ -35,7 +35,6 @@ export function useWeather(lat = 50.4547, lon = 30.5238) {
         const isSnowing = [71, 73, 75, 77, 85, 86].includes(code);
         const isThunder = [95, 96, 99].includes(code);
 
-        // Get local hour to determine day/night
         const hour = new Date().getHours();
         const isNight = hour >= 22 || hour < 6;
 
@@ -67,7 +66,6 @@ export function useWeather(lat = 50.4547, lon = 30.5238) {
     };
 
     fetchWeather();
-    // Refresh every 10 minutes
     const interval = setInterval(fetchWeather, 10 * 60 * 1000);
 
     return () => {

@@ -45,7 +45,6 @@ const CustomVideoPlayer = ({ src }: { src: string }) => {
         playsInline
       />
 
-      {/* Play/Pause Overlay */}
       <div
         className={`absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-300 ${isPlaying ? "opacity-0" : "opacity-100 group-hover:opacity-100"}`}
       >
@@ -58,7 +57,6 @@ const CustomVideoPlayer = ({ src }: { src: string }) => {
         </div>
       </div>
 
-      {/* Mute Button */}
       <div className="absolute bottom-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={toggleMute}

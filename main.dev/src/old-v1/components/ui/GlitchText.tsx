@@ -11,7 +11,7 @@ const GlitchText: React.FC<GlitchTextProps> = ({ text, className = '' }) => {
 
   useEffect(() => {
     const glitchInterval = setInterval(() => {
-      if (Math.random() < 0.1) { // 10% chance to glitch
+      if (Math.random() < 0.1) {
         setGlitching(true);
         const chars = '!@#$%^&*()_+-=[]{}|;:,.<>?';
         let corrupted = '';

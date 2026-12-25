@@ -82,7 +82,6 @@ const FontSelector: React.FC = () => {
         <Type className="w-4 h-4 md:w-5 md:h-5" />
       </button>
 
-      {/* Font Options Dropdown */}
       <div
         className={`flex flex-col gap-1.5 transition-all duration-300 ${
           isOpen

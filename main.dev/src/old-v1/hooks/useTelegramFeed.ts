@@ -21,32 +21,32 @@ export function useTelegramFeed(channelName: string) {
       {
         id: "mock-1",
         text: `In a world of constant connection, selective isolation is the ultimate power move. Protect your bandwidth, refine your inputs, and guard your consciousness. <br/><br/><i>"The price of anything is the amount of life you exchange for it."</i>`,
-        date: new Date(Date.now() - 3600000 * 4).toISOString(), // 4 hours ago
+        date: new Date(Date.now() - 3600000 * 4).toISOString(),
       },
       {
         id: "mock-2",
         text: `We consume information like sugar, yet starve for wisdom. The modern oracle isn't Google; it is the quiet space between your thoughts. <br/><br/><b>Unplug to find the signal.</b>`,
-        date: new Date(Date.now() - 3600000 * 24 * 1.5).toISOString(), // 1.5 days ago
+        date: new Date(Date.now() - 3600000 * 24 * 1.5).toISOString(),
       },
       {
         id: "mock-3",
         text: `The illusion of choice in the digital sphere: we choose which feed to scroll, but we don't choose what the algorithm feeds us. True autonomy starts when you step off the grid. #cybernetics #philosophy`,
-        date: new Date(Date.now() - 3600000 * 24 * 3).toISOString(), // 3 days ago
+        date: new Date(Date.now() - 3600000 * 24 * 3).toISOString(),
       },
       {
         id: "mock-4",
         text: `Is logic the operating system of the mind, or just a program we run to convince ourselves of order in a chaotic universe? Sometimes the most rational action is to accept the absurd. #absurdism`,
-        date: new Date(Date.now() - 3600000 * 24 * 5).toISOString(), // 5 days ago
+        date: new Date(Date.now() - 3600000 * 24 * 5).toISOString(),
       },
       {
         id: "mock-5",
         text: `Excellence is never an accident. It is always the result of high intention, sincere effort, and intelligent execution; it represents the wise choice of many alternatives - choice, not chance, determines your destiny.`,
-        date: new Date(Date.now() - 3600000 * 24 * 8).toISOString(), // 8 days ago
+        date: new Date(Date.now() - 3600000 * 24 * 8).toISOString(),
       },
       {
         id: "mock-6",
         text: `The signal remains stable. As we navigate the complex currents of the web, remember to calibrate your compass. The truth is rarely loud; listen to the whispers.`,
-        date: new Date(Date.now() - 3600000 * 24 * 12).toISOString(), // 12 days ago
+        date: new Date(Date.now() - 3600000 * 24 * 12).toISOString(),
       }
     ];
 
@@ -89,7 +89,7 @@ export function useTelegramFeed(channelName: string) {
           }
           
           console.log(`[TelegramFeed] Success with RSSHub instance: ${instance}`);
-          break; // Exit the loop on success
+          break;
         } catch (err: any) {
           console.warn(`[TelegramFeed] RSSHub instance ${instance} failed:`, err.message || err);
         }
@@ -116,14 +116,12 @@ export function useTelegramFeed(channelName: string) {
           let photoUrl = undefined;
           let videoUrl = undefined;
 
-          // RSSHub telegram usually puts images as <img> tags
           const imgNode = doc.querySelector("img");
           if (imgNode) {
             photoUrl = imgNode.getAttribute("src") || undefined;
             imgNode.remove();
           }
 
-          // And videos as <video> tags
           const videoNode = doc.querySelector("video");
           if (videoNode) {
             videoUrl = videoNode.getAttribute("src") || undefined;
@@ -132,7 +130,6 @@ export function useTelegramFeed(channelName: string) {
 
           text = doc.body.innerHTML.trim();
 
-          // Ignore empty or service messages
           if (text === "Channel photo removed" || text === "Channel created") text = "";
 
           if (text || photoUrl || videoUrl) {
