@@ -19,7 +19,6 @@ const SkillsGraph = () => {
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Graph state
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
@@ -34,7 +33,6 @@ const SkillsGraph = () => {
   const lastNodePosRef = useRef({ x: 0, y: 0, time: 0 });
   const nodeAnimationFrameRef = useRef<number | null>(null);
 
-  // Sphere state
   const [sphereRotation, setSphereRotation] = useState({ x: 0, y: 0 });
   const [targetRotation, setTargetRotation] = useState({ x: 0, y: 0 });
   const [isAutoRotating, setIsAutoRotating] = useState(true);
@@ -272,8 +270,6 @@ const SkillsGraph = () => {
         return "#888888";
     }
   };
-
-  // --- Graph Interaction Logic ---
 
   const isNodeConnected = (nodeId: string) => {
     if (!hoveredNode) return true;
@@ -560,7 +556,6 @@ const SkillsGraph = () => {
     }
   };
 
-  // --- Sphere Animation Logic ---
   useEffect(() => {
     let animationFrameId: number;
     let prevTime = performance.now();
@@ -863,7 +858,6 @@ const SkillsGraph = () => {
           </div>
         )}
 
-        {/* Legend */}
         <div className="absolute bottom-1.5 sm:bottom-3 left-2 sm:left-4 font-mono text-[9px] sm:text-xs flex sm:flex-col gap-2 sm:gap-1 pointer-events-none bg-black/60 sm:bg-transparent p-1 sm:p-0 rounded border border-white/5 sm:border-0">
           <div className="flex items-center gap-1 sm:gap-1.5">
             <div className="w-1.5 h-1.5 sm:w-2.5 sm:h-2.5 rounded-full bg-[#00ff00]"></div>

@@ -8,14 +8,14 @@ const VisitorCounter = () => {
   useEffect(() => {
     const onlineInterval = setInterval(() => {
       setOnline((prev) => {
-        const change = Math.floor(Math.random() * 5) - 2; // -2 to +2
+        const change = Math.floor(Math.random() * 5) - 2;
         const newValue = prev + change;
-        return Math.max(38, Math.min(46, newValue)); // Держим около 42 (38-46)
+        return Math.max(38, Math.min(46, newValue));
       });
     }, 3000);
 
     const totalInterval = setInterval(() => {
-      setTotal((prev) => prev + Math.floor(Math.random() * 3)); // +0 to +2
+      setTotal((prev) => prev + Math.floor(Math.random() * 3));
     }, 100000);
 
     const glitchInterval = setInterval(() => {

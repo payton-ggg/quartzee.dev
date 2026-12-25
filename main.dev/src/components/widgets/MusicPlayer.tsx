@@ -21,7 +21,6 @@ const MusicPlayer = ({ onReady }: { onReady?: () => void }) => {
   const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
-    // Only attempt auto-play on desktop/larger screens (>= 768px)
     const isMobileDevice =
       typeof window !== "undefined" && window.innerWidth < 768;
 
@@ -72,7 +71,6 @@ const MusicPlayer = ({ onReady }: { onReady?: () => void }) => {
     <>
       <audio ref={audioRef} src={TRACK.src} loop preload="auto" />
 
-      {/* Hidden on mobile, only visible on desktop / tablet (md+) */}
       <div className="hidden md:flex fixed bottom-6 left-6 z-50 items-end gap-0 transition-all duration-500 ease-out">
         <div className="bg-black/80 backdrop-blur-md border border-gray-800 rounded-xl p-3 pr-0 flex items-center shadow-2xl overflow-hidden group hover:border-terminal-green/50 transition-colors">
           <div className="flex flex-col gap-2 pr-4 min-w-[120px]">

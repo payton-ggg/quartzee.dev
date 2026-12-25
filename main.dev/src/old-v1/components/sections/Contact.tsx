@@ -12,7 +12,6 @@ import GlitchText from "../ui/GlitchText";
 const Contact: React.FC = () => {
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col justify-center min-h-full py-2 sm:py-6 px-1 sm:px-4 md:px-8">
-      {/* Header */}
       <div className="flex flex-wrap sm:flex-nowrap sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4">
         <div>
           <h2 className="text-xl sm:text-3xl md:text-4xl font-extrabold text-white font-mono flex items-center">
@@ -30,12 +29,10 @@ const Contact: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Glass Grid */}
       <div
         data-scrollable="true"
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 bg-[#111317]/95 border border-white/10 rounded-2xl p-3.5 sm:p-5 md:p-6 shadow-2xl max-h-[60vh] sm:max-h-none overflow-y-auto sm:overflow-visible custom-scrollbar"
       >
-        {/* Left column: Direct Message Form */}
         <div className="lg:col-span-7 flex flex-col justify-between space-y-3 sm:space-y-4">
           <div className="text-[11px] sm:text-xs uppercase tracking-widest text-gray-400 font-mono font-bold">
             [ SEND DIRECT TRANSMISSION ]
@@ -96,7 +93,6 @@ const Contact: React.FC = () => {
           </form>
         </div>
 
-        {/* Right column: Connect & Socials Hub */}
         <div className="lg:col-span-5 flex flex-col justify-between gap-3 sm:gap-4 border-t lg:border-t-0 lg:border-l border-white/10 pt-3 sm:pt-4 lg:pt-0 lg:pl-5">
           <div>
             <div className="text-[11px] sm:text-xs uppercase tracking-widest text-gray-400 font-mono font-bold mb-2.5 sm:mb-3">
@@ -196,7 +192,6 @@ const Contact: React.FC = () => {
         </div>
       </div>
 
-      {/* Footer Navigation Credits */}
       <div className="mt-2.5 sm:mt-4 text-center font-mono text-[10px] sm:text-[11px] text-gray-600">
         PLATON MARYNYCH © {new Date().getFullYear()} // CRAFTED WITH REACT, TS &
         PARALLAX

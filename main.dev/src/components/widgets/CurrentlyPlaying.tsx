@@ -50,7 +50,7 @@ export default function CurrentlyPlaying() {
 
 	useEffect(() => {
 		fetchCurrentlyPlaying();
-		const interval = setInterval(fetchCurrentlyPlaying, 10000); // обновление каждые 10 сек
+		const interval = setInterval(fetchCurrentlyPlaying, 10000);
 		return () => clearInterval(interval);
 	}, []);
 

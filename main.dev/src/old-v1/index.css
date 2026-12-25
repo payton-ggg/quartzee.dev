@@ -24,7 +24,6 @@ body {
   text-rendering: geometricPrecision;
 }
 
-/* Slim Glass Custom Scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 5px;
 }
@@ -48,7 +47,6 @@ body {
   scrollbar-color: rgba(34, 197, 94, 0.3) rgba(255, 255, 255, 0.02);
 }
 
-/* Hide scrollbar for tabs on mobile */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -57,7 +55,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Custom animations */
 @keyframes glitch {
   0% {
     transform: translate(0);
@@ -83,7 +80,6 @@ body {
   animation: glitch 0.3s ease-in-out;
 }
 
-/* Terminal cursor animation */
 @keyframes blink {
   0%,
   50% {

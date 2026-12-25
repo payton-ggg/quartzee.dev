@@ -32,13 +32,11 @@ function App() {
 
 	return (
 		<div className="relative w-screen h-[100dvh] overflow-hidden bg-[#0c0d0e] text-white font-mono select-none">
-			{/* Background Parallax Multi-layer */}
 			<ParallaxBackground
 				currentSection={currentSection}
 				totalSections={SECTIONS.length}
 			/>
 
-			{/* Floating System Widgets */}
 			<FontSelector />
 			<MusicPlayer />
 			<KyivClock />
@@ -47,7 +45,6 @@ function App() {
 			<CVFolder />
 			<AnimatedTitle />
 
-			{/* Side Dots & Progress Bar Navigation */}
 			<FullpageNavigation
 				currentSection={currentSection}
 				totalSections={SECTIONS.length}
@@ -56,34 +53,28 @@ function App() {
 				progress={progress}
 			/>
 
-			{/* Main Fullpage Parallax Slides Container */}
 			<main
 				className="w-full h-full transition-transform duration-750 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
 				style={{
 					transform: `translateY(-${currentSection * 100}%)`,
 				}}
 			>
-				{/* Slide 01: Hero / Overview */}
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<About onScrollDown={nextSection} />
 				</section>
 
-				{/* Slide 02: Skills Network */}
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<SkillsGraph />
 				</section>
 
-				{/* Slide 03: Experience */}
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<ExperienceSection />
 				</section>
 
-				{/* Slide 04: Transmissions / Telegram Feed */}
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<TelegramFeed />
 				</section>
 
-				{/* Slide 05: Contact & Socials Hub */}
 				<section className="w-full h-[100dvh] flex items-center justify-center relative z-10 px-2 sm:px-4 md:px-8 py-6 sm:py-6 overflow-hidden">
 					<Contact />
 				</section>

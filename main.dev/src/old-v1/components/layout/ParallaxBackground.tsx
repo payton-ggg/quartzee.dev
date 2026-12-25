@@ -26,7 +26,6 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0 bg-[#0c0d0e]">
-      {/* Dynamic Cyber Grid */}
       <div
         className="absolute inset-0 opacity-[0.12] transition-transform duration-1000 ease-out"
         style={{
@@ -39,8 +38,6 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({
         }}
       />
 
-      {/* Radial ambient glow orbs */}
-      {/* Green Orb */}
       <div
         className="absolute w-[600px] h-[600px] rounded-full blur-[140px] opacity-20 bg-green-500 transition-transform duration-1000 ease-out"
         style={{
@@ -52,7 +49,6 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({
         }}
       />
 
-      {/* Cyan/Blue Orb */}
       <div
         className="absolute w-[700px] h-[700px] rounded-full blur-[160px] opacity-15 bg-cyan-600 transition-transform duration-1000 ease-out"
         style={{
@@ -64,7 +60,6 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({
         }}
       />
 
-      {/* Purple Accent Orb */}
       <div
         className="absolute w-[500px] h-[500px] rounded-full blur-[150px] opacity-10 bg-emerald-700 transition-transform duration-1000 ease-out"
         style={{
@@ -76,7 +71,6 @@ export const ParallaxBackground: React.FC<ParallaxBackgroundProps> = ({
         }}
       />
 
-      {/* Vignette & Noise overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/80" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)]" />
     </div>
