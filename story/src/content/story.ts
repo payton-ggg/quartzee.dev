@@ -31,7 +31,7 @@ export const STORY: StoryContent = {
   site: {
     url: "https://story.platon.best",
     name: "Platon Marynych — Story",
-    title: "Platon Marynych (Платон Маринич) — A Night in the Museum",
+    title: "Platon Marynych — A Night in the Museum",
     description:
       "Interactive 3D biography of Full Stack Engineer Platon Marynych (Платон Маринич, quartzee): from the rotunda of the philosophers through four halls — sport (rowing CMS), national programming olympiads, software engineering, and business — linked with platon.best.",
     keywords: [
