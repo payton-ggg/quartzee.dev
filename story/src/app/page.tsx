@@ -18,7 +18,8 @@ const jsonLd = {
       homeLocation: PERSON.locations.map((name) => ({ "@type": "Place", name })),
       nationality: { "@type": "Country", name: "Ukraine" },
       award: [
-        "Candidate Master of Sport in Rowing (Ukraine, top 15 juniors 500m)",
+        "Candidate Master of Sport in kayak sprint (Ukraine, top 15 juniors 500m)",
+        "2nd place, K-4 500m, Ukrainian Junior Cup 2025 in memory of Yuliia Riabchynska",
         "Ukrainian National Programming Olympiad Participant & Two National-Level Research Paper Awards",
       ],
       knowsAbout: [

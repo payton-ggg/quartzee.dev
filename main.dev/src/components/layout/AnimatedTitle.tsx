@@ -1,10 +1,10 @@
 import { useEffect } from "react";
 
-const SEO_TITLE = "Platon Marynych (Платон Маринич) — Full Stack Engineer | platon.best";
+const SEO_TITLE = "Platon Marynych — Full Stack Engineer | platon.best";
 
 const TITLE_FRAMES = [
-  "Platon Marynych (Платон Маринич) — Full Stack Engineer | platon.best",
-  "Platon Marynych (Платон Маринич) — quartzee ★ dev | platon.best",
+  "Platon Marynych — Full Stack Engineer | platon.best",
+  "Platon Marynych — quartzee ★ dev | platon.best",
 ];
 
 const AnimatedTitle = () => {
