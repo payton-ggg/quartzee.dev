@@ -50,7 +50,7 @@ function App() {
 				</section>
 
 				<section id="contact" className="relative z-10 mt-12">
-					<div data-snow="full" className="h-px bg-green-400" />
+					<div data-snow className="h-px bg-green-400" />
 					<div className="bg-green-400 px-5 md:px-16 pt-12 pb-8 md:pb-28">
 						<div className={WRAP}>
 							<Contact />
