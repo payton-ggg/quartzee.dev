@@ -3,6 +3,7 @@ import {
 	Skills,
 	ExperienceSection,
 	TelegramFeed,
+	Sport,
 	Contact,
 	AnimatedTitle,
 	CVFolder,
@@ -40,6 +41,12 @@ function App() {
 				<section id="experience" className={SECTION}>
 					<div className={WRAP}>
 						<ExperienceSection />
+					</div>
+				</section>
+
+				<section id="sport" className={SECTION}>
+					<div className={WRAP}>
+						<Sport />
 					</div>
 				</section>
 

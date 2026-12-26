@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, "..");
 
 test("AnimatedTitle preserves Platon Marynych in document.title", () => {
   const src = readFileSync(resolve(root, "src/components/layout/AnimatedTitle.tsx"), "utf8");
-  assert.match(src, /Platon Marynych \(Платон Маринич\)/);
+  assert.match(src, /Platon Marynych — Full Stack Engineer/);
   assert.doesNotMatch(src, /document\.title = "quartzee ★ dev"/);
 });
 
