@@ -1,5 +1,7 @@
 // Falling snow that piles up on [data-snow] blocks and can be rolled into snowballs.
 // Flakes live in viewport coordinates, piles and balls in page coordinates.
+// Piles and balls are separate canvases inside a page-sized layer, so the browser
+// scrolls them together with the content instead of us chasing it every frame.
 
 const COLUMN = 4; // px per pile column
 const MAX_PILE = 15; // snow limit on a block, px
@@ -23,6 +25,8 @@ type Ball = { x: number; y: number; r: number; vy: number; support: Support | nu
 
 type Block = { el: Element; left: number; top: number; width: number; pile: Float32Array };
 
+type Sprite = { canvas: HTMLCanvasElement; key: string };
+
 const pileCap = (column: number, width: number) => {
   const x = (column + 0.5) * COLUMN;
   return MAX_PILE * Math.max(0, Math.min(1, x / CORNER, (width - x) / CORNER));
@@ -32,7 +36,17 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
+  const page = document.getElementById("root") ?? document.body;
+  const layer = document.createElement("div");
+  layer.setAttribute("aria-hidden", "true");
+  layer.style.cssText =
+    "position:absolute;left:0;top:0;width:100%;overflow:hidden;pointer-events:none;z-index:40";
+  document.body.appendChild(layer);
+
   const piles = new WeakMap<Element, Float32Array>();
+  const pileSprites = new Map<Element, Sprite>();
+  const ballSprites = new Map<Ball, Sprite>();
+  const unsettled = new WeakSet<Float32Array>();
   const balls: Ball[] = [];
   let blocks: Block[] = [];
   let flakes: Flake[] = [];
@@ -52,17 +66,45 @@ export function startSnow(canvas: HTMLCanvasElement) {
   });
 
   const resize = () => {
-    const ratio = window.devicePixelRatio || 1;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const widthChanged = canvas.clientWidth !== width;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     canvas.width = width * ratio;
     canvas.height = height * ratio;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const count = calm ? 0 : Math.round(Math.min(160, Math.max(60, width / 9)));
+    // Phones resize on every address bar show/hide, so keep the flakes then
+    if (!widthChanged) return;
+    const count = calm ? 0 : Math.round(Math.min(130, Math.max(40, width / 10)));
     flakes = Array.from({ length: count }, () => newFlake(-Math.random() * height));
   };
 
+  const sprite = (): Sprite => {
+    const el = document.createElement("canvas");
+    el.style.cssText = "position:absolute;left:0;top:0";
+    layer.appendChild(el);
+    return { canvas: el, key: "" };
+  };
+
+  // Resizes a sprite (which clears it) and returns its context in CSS pixels
+  const paint = (target: Sprite, w: number, h: number) => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    target.canvas.width = Math.ceil(w * ratio);
+    target.canvas.height = Math.ceil(h * ratio);
+    target.canvas.style.width = `${w}px`;
+    target.canvas.style.height = `${h}px`;
+    const context = target.canvas.getContext("2d")!;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    return context;
+  };
+
+  const place = (target: Sprite, x: number, y: number) => {
+    const transform = `translate(${x}px, ${y}px)`;
+    if (target.canvas.style.transform !== transform) target.canvas.style.transform = transform;
+  };
+
   const measure = () => {
+    layer.style.height = `${page.offsetHeight}px`;
     blocks = Array.from(document.querySelectorAll("[data-snow]"), (el) => {
       const rect = el.getBoundingClientRect();
       const columns = Math.ceil(rect.width / COLUMN);
@@ -74,6 +116,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
           full ? pileCap(i, rect.width) * (0.75 + 0.25 * Math.sin(i / 5) * Math.sin(i / 13)) : 0,
         );
         piles.set(el, pile);
+        unsettled.add(pile);
       }
       return {
         el,
@@ -83,6 +126,12 @@ export function startSnow(canvas: HTMLCanvasElement) {
         pile,
       };
     });
+    for (const [el, old] of pileSprites) {
+      if (!blocks.some((block) => block.el === el)) {
+        old.canvas.remove();
+        pileSprites.delete(el);
+      }
+    }
   };
 
   const snowAt = (block: Block, x: number) => {
@@ -98,6 +147,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
       const added = block.pile[i] + DEPOSIT * (1 - Math.abs(k) / 4);
       block.pile[i] = Math.min(added, pileCap(i, block.width));
     }
+    unsettled.add(block.pile);
   };
 
   // Removes the snow under the held ball and returns its area
@@ -108,8 +158,10 @@ export function startSnow(canvas: HTMLCanvasElement) {
       const from = Math.max(0, Math.floor((x - reach - block.left) / COLUMN));
       const to = Math.min(block.pile.length - 1, Math.floor((x + reach - block.left) / COLUMN));
       for (let i = from; i <= to; i++) {
+        if (!block.pile[i]) continue;
         area += block.pile[i] * COLUMN;
         block.pile[i] = 0;
+        unsettled.add(block.pile);
       }
     }
     return area;
@@ -122,7 +174,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const fall = (ball: Ball, dt: number) => {
     ball.vy += GRAVITY * dt;
     const nextY = ball.y + ball.vy * dt;
-    let surface = document.documentElement.scrollHeight;
+    let surface = page.offsetHeight;
     let support: Support = { kind: "floor" };
 
     for (const block of blocks) {
@@ -179,82 +231,129 @@ export function startSnow(canvas: HTMLCanvasElement) {
       ball.x = base.x + support.dx;
       ball.y = base.y - base.r * STACK_OVERLAP - ball.r;
     } else {
-      ball.y = document.documentElement.scrollHeight - ball.r;
+      ball.y = page.offsetHeight - ball.r;
     }
   };
 
-  const drawPile = (block: Block) => {
-    const top = block.top - window.scrollY;
-    if (top < -MAX_PILE || top > height + MAX_PILE) return;
-    const left = block.left - window.scrollX;
-    ctx.beginPath();
-    ctx.moveTo(left, top + 1);
-    block.pile.forEach((h, i) => {
-      ctx.lineTo(left + Math.min(block.width, (i + 0.5) * COLUMN), top - h);
+  // Let steep bumps slide into their neighbours, then redraw if anything changed
+  const updatePile = (block: Block) => {
+    let target = pileSprites.get(block.el);
+    if (!target) pileSprites.set(block.el, (target = sprite()));
+    place(target, block.left, block.top - MAX_PILE - 1);
+    const key = `${block.width}`;
+    const pile = block.pile;
+    if (!unsettled.has(pile) && target.key === key) return;
+    target.key = key;
+
+    let settled = true;
+    for (let i = 1; i < pile.length; i++) {
+      const slope = pile[i] - pile[i - 1];
+      if (Math.abs(slope) > 1.5) {
+        const moved = (Math.abs(slope) - 1.5) * 0.25 * Math.sign(slope);
+        pile[i] -= moved;
+        pile[i - 1] = Math.min(pile[i - 1] + moved, pileCap(i - 1, block.width));
+        if (Math.abs(moved) > 0.05) settled = false;
+      }
+    }
+    if (settled) unsettled.delete(pile);
+
+    const context = paint(target, block.width, MAX_PILE + 2);
+    const base = MAX_PILE + 1;
+    context.beginPath();
+    context.moveTo(0, base + 1);
+    pile.forEach((h, i) => {
+      context.lineTo(Math.min(block.width, (i + 0.5) * COLUMN), base - h);
     });
-    ctx.lineTo(left + block.width, top + 1);
-    ctx.fillStyle = "#e8f1ff";
-    ctx.fill();
+    context.lineTo(block.width, base + 1);
+    context.fillStyle = "#e8f1ff";
+    context.fill();
   };
 
-  const circle = (x: number, y: number, r: number, color: string) => {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
+  const circle = (context: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) => {
+    context.beginPath();
+    context.arc(x, y, r, 0, Math.PI * 2);
+    context.fillStyle = color;
+    context.fill();
   };
 
-  const drawBall = (ball: Ball) => {
-    const x = ball.x - window.scrollX;
-    const y = ball.y - window.scrollY;
-    const shade = ctx.createRadialGradient(
-      x - ball.r * 0.35, y - ball.r * 0.35, ball.r * 0.2, x, y, ball.r,
-    );
-    shade.addColorStop(0, "#ffffff");
-    shade.addColorStop(1, "#b9cbe6");
-    ctx.beginPath();
-    ctx.arc(x, y, ball.r, 0, Math.PI * 2);
-    ctx.fillStyle = shade;
-    ctx.fill();
-  };
-
-  const drawSnowman = (head: Ball) => {
-    if (head.support?.kind !== "ball") return;
-    const body = head.support.ball;
-    const bx = body.x - window.scrollX;
-    const by = body.y - window.scrollY;
-    ctx.strokeStyle = "#8a5a33";
-    ctx.lineWidth = 2.5;
-    ctx.lineCap = "round";
+  const drawArms = (context: CanvasRenderingContext2D, c: number, r: number) => {
+    context.strokeStyle = "#8a5a33";
+    context.lineWidth = 2.5;
+    context.lineCap = "round";
     for (const side of [-1, 1]) {
-      const elbow = bx + side * body.r * 1.7;
-      ctx.beginPath();
-      ctx.moveTo(bx + side * body.r * 0.85, by);
-      ctx.lineTo(elbow, by - body.r * 0.6);
-      ctx.moveTo(elbow - side * body.r * 0.3, by - body.r * 0.45);
-      ctx.lineTo(elbow, by - body.r * 0.15);
-      ctx.stroke();
+      const elbow = c + side * r * 1.7;
+      context.beginPath();
+      context.moveTo(c + side * r * 0.85, c);
+      context.lineTo(elbow, c - r * 0.6);
+      context.moveTo(elbow - side * r * 0.3, c - r * 0.45);
+      context.lineTo(elbow, c - r * 0.15);
+      context.stroke();
     }
-    const x = head.x - window.scrollX;
-    const y = head.y - window.scrollY;
-    const eye = Math.max(1.3, head.r * 0.11);
-    circle(x - head.r * 0.35, y - head.r * 0.2, eye, "#111317");
-    circle(x + head.r * 0.3, y - head.r * 0.2, eye, "#111317");
-    ctx.beginPath();
-    ctx.moveTo(x, y - head.r * 0.02);
-    ctx.lineTo(x + head.r * 1.05, y + head.r * 0.15);
-    ctx.lineTo(x, y + head.r * 0.25);
-    ctx.fillStyle = "#ff8a2a";
-    ctx.fill();
+  };
+
+  const drawFace = (context: CanvasRenderingContext2D, c: number, r: number) => {
+    const eye = Math.max(1.3, r * 0.11);
+    circle(context, c - r * 0.35, c - r * 0.2, eye, "#111317");
+    circle(context, c + r * 0.3, c - r * 0.2, eye, "#111317");
+    context.beginPath();
+    context.moveTo(c, c - r * 0.02);
+    context.lineTo(c + r * 1.05, c + r * 0.15);
+    context.lineTo(c, c + r * 0.25);
+    context.fillStyle = "#ff8a2a";
+    context.fill();
+  };
+
+  const updateBalls = () => {
+    const heads = balls.filter((ball) => depth(ball) === 2);
+    const bodies = new Set(heads.map((head) => head.support?.kind === "ball" && head.support.ball));
+
+    for (const ball of balls) {
+      let target = ballSprites.get(ball);
+      if (!target) ballSprites.set(ball, (target = sprite()));
+      const c = ball.r * 2 + 2;
+      const face = heads.includes(ball);
+      const arms = bodies.has(ball);
+      const key = `${ball.r.toFixed(1)} ${face} ${arms}`;
+      if (target.key !== key) {
+        target.key = key;
+        const context = paint(target, c * 2, c * 2);
+        const shade = context.createRadialGradient(
+          c - ball.r * 0.35, c - ball.r * 0.35, ball.r * 0.2, c, c, ball.r,
+        );
+        shade.addColorStop(0, "#ffffff");
+        shade.addColorStop(1, "#b9cbe6");
+        context.beginPath();
+        context.arc(c, c, ball.r, 0, Math.PI * 2);
+        context.fillStyle = shade;
+        context.fill();
+        if (arms) drawArms(context, c, ball.r);
+        if (face) drawFace(context, c, ball.r);
+      }
+      target.canvas.style.zIndex = ball === held ? "2" : "1";
+      place(target, ball.x - c, ball.y - c);
+    }
+    for (const [ball, old] of ballSprites) {
+      if (!balls.includes(ball)) {
+        old.canvas.remove();
+        ballSprites.delete(ball);
+      }
+    }
   };
 
   let previous = performance.now();
   let frame = 0;
+  let measured = -Infinity;
 
   const tick = (now: number) => {
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
-    measure();
+    // Blocks only move when the layout changes; the timer catches what the observer misses
+    if (now - measured > 500) {
+      measured = now;
+      measure();
+    }
+    const scrollX = window.scrollX;
+    const scrollY = window.scrollY;
     ctx.clearRect(0, 0, width, height);
 
     for (const flake of flakes) {
@@ -262,10 +361,10 @@ export function startSnow(canvas: HTMLCanvasElement) {
       flake.y += flake.speed * dt;
       flake.x = (flake.x + flake.drift * dt + width) % width;
 
-      const pageX = flake.x + window.scrollX;
+      const pageX = flake.x + scrollX;
       const landed = blocks.find((block) => {
         if (pageX < block.left || pageX > block.left + block.width) return false;
-        const surface = block.top - window.scrollY - snowAt(block, pageX);
+        const surface = block.top - scrollY - snowAt(block, pageX);
         return lastY < surface && flake.y >= surface;
       });
       if (landed) deposit(landed, pageX);
@@ -273,21 +372,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
         Object.assign(flake, newFlake(-flake.r));
         continue;
       }
-      circle(flake.x, flake.y, flake.r, `rgba(255,255,255,${flake.alpha})`);
-    }
-
-    // Let steep bumps slide into their neighbours
-    for (const block of blocks) {
-      const pile = block.pile;
-      for (let i = 1; i < pile.length; i++) {
-        const slope = pile[i] - pile[i - 1];
-        if (Math.abs(slope) > 1.5) {
-          const moved = (Math.abs(slope) - 1.5) * 0.25 * Math.sign(slope);
-          pile[i] -= moved;
-          pile[i - 1] = Math.min(pile[i - 1] + moved, pileCap(i - 1, block.width));
-        }
-      }
-      drawPile(block);
+      circle(ctx, flake.x, flake.y, flake.r, `rgba(255,255,255,${flake.alpha})`);
     }
 
     if (held) {
@@ -301,8 +386,8 @@ export function startSnow(canvas: HTMLCanvasElement) {
       if (ball.support) follow(ball);
       else fall(ball, dt);
     }
-    balls.forEach(drawBall);
-    balls.filter((ball) => depth(ball) === 2).forEach(drawSnowman);
+    blocks.forEach(updatePile);
+    updateBalls();
 
     frame = requestAnimationFrame(tick);
   };
@@ -371,6 +456,10 @@ export function startSnow(canvas: HTMLCanvasElement) {
   };
 
   resize();
+  const observer = new ResizeObserver(() => {
+    measured = -Infinity;
+  });
+  observer.observe(page);
   window.addEventListener("resize", resize);
   window.addEventListener("pointerdown", onPointerDown, true);
   window.addEventListener("pointermove", onPointerMove);
@@ -382,6 +471,8 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
   return () => {
     cancelAnimationFrame(frame);
+    observer.disconnect();
+    layer.remove();
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointerdown", onPointerDown, true);
     window.removeEventListener("pointermove", onPointerMove);

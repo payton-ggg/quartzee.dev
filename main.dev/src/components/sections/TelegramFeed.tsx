@@ -112,7 +112,7 @@ const TelegramFeed = () => {
 
       {first && (
         <div className="grid gap-10 lg:grid-cols-12 items-start">
-          <div data-snow="full" className="lg:col-span-7 rounded-3xl bg-[#12161a]/90 p-6 md:p-11">
+          <div data-snow className="lg:col-span-7 rounded-3xl bg-[#12161a]/90 p-6 md:p-11">
             <Post post={first} featured />
           </div>
           <div className="lg:col-span-5 space-y-6">
