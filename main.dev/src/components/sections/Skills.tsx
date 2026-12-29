@@ -15,7 +15,7 @@ const Skills = () => (
     <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-4">
       {SKILLS.map((group) => (
         <div key={group.name}>
-          <div data-snow className={`h-[3px] ${group.bg}`} />
+          <div className={`h-[3px] ${group.bg}`} />
           <h3 className={`font-display text-4xl lg:text-[2.6rem] mt-4 mb-5 ${group.text}`}>{group.name}</h3>
           <ul className="flex flex-wrap gap-2 lg:block lg:space-y-3">
             {group.items.map((item) => (

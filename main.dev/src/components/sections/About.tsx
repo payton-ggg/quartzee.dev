@@ -54,7 +54,7 @@ const About = () => (
 
       <ol className="lg:col-span-7 grid sm:grid-cols-2 gap-x-6 gap-y-8 content-start">
         {CAPABILITIES.map(([num, title, text, color]) => (
-          <li key={num} data-snow className="border-t border-white/10 pt-5 flex gap-4">
+          <li key={num} className="border-t border-white/10 pt-5 flex gap-4">
             <span className={`font-display text-3xl ${color}`}>{num}</span>
             <div>
               <h3 className="font-semibold text-white md:text-lg">{title}</h3>
