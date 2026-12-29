@@ -1,12 +1,16 @@
 // Falling snow that piles up on [data-snow] blocks and can be rolled into snowballs.
+// When the drift gets too big, a tractor pushes it off together with the snowballs.
 // Flakes live in viewport coordinates, piles and balls in page coordinates.
 // Piles and balls are separate canvases inside a page-sized layer, so the browser
 // scrolls them together with the content instead of us chasing it every frame.
 
+import { createTractor, type Tractor } from "./tractor";
+
 const COLUMN = 4; // px per pile column
-const MAX_PILE = 15; // snow limit on a block, px
+const MAX_PILE = 22; // snow limit on a block, px
 const CORNER = 16; // pile tapers towards the rounded corners of a block
-const DEPOSIT = 2.4;
+const FILL_SECONDS = 30; // empty to full, while the block is on screen
+const FULL = 0.9;
 const START_RADIUS = 7;
 const MAX_RADIUS = 30;
 const MAX_BALLS = 12;
@@ -21,7 +25,20 @@ type Support =
   | { kind: "floor" };
 
 // support === null means the ball is falling (or held)
-type Ball = { x: number; y: number; r: number; vy: number; support: Support | null };
+// vx is set once the tractor has thrown the ball off: it then falls through everything
+type Ball = { x: number; y: number; r: number; vy: number; support: Support | null; vx?: number };
+
+type Chunk = { x: number; y: number; r: number; vx: number; vy: number; life: number };
+
+type Plow = {
+  el: Element;
+  tractor: Tractor;
+  x: number; // cutting edge, relative to the block
+  phase: "push" | "dump" | "back";
+  time: number;
+  collected: number;
+  hit: boolean; // the snowman at the end of the line is already down
+};
 
 type Block = { el: Element; left: number; top: number; width: number; pile: Float32Array };
 
@@ -51,6 +68,9 @@ export function startSnow(canvas: HTMLCanvasElement) {
   let blocks: Block[] = [];
   let flakes: Flake[] = [];
   let held: Ball | null = null;
+  let plow: Plow | null = null;
+  let chunks: Chunk[] = [];
+  let growth = 0;
   const pointer = { x: 0, y: 0 };
   let width = 0;
   let height = 0;
@@ -113,7 +133,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
         // data-snow="full" blocks start with a drift already on them
         const full = el.getAttribute("data-snow") === "full";
         pile = new Float32Array(columns).map((_, i) =>
-          full ? pileCap(i, rect.width) * (0.75 + 0.25 * Math.sin(i / 5) * Math.sin(i / 13)) : 0,
+          full ? pileCap(i, rect.width) * (0.5 + 0.15 * Math.sin(i / 5) * Math.sin(i / 13)) : 0,
         );
         piles.set(el, pile);
         unsettled.add(pile);
@@ -139,15 +159,137 @@ export function startSnow(canvas: HTMLCanvasElement) {
     return column >= 0 && column < block.pile.length ? block.pile[column] : 0;
   };
 
-  const deposit = (block: Block, x: number) => {
-    const center = Math.floor((x - block.left) / COLUMN);
-    for (let k = -3; k <= 3; k++) {
-      const i = center + k;
-      if (i < 0 || i >= block.pile.length) continue;
-      const added = block.pile[i] + DEPOSIT * (1 - Math.abs(k) / 4);
-      block.pile[i] = Math.min(added, pileCap(i, block.width));
+  // Snow builds up at a steady pace, so the tractor shows up on time on any screen width
+  const grow = (block: Block, seconds: number) => {
+    const amount = (MAX_PILE * seconds) / FILL_SECONDS;
+    let bump = 1;
+    for (let i = 0; i < block.pile.length; i++) {
+      if (i % 4 === 0) bump = Math.random() * 2;
+      block.pile[i] = Math.min(block.pile[i] + amount * bump, pileCap(i, block.width));
     }
     unsettled.add(block.pile);
+  };
+
+  const fullness = (block: Block) => {
+    let snow = 0;
+    let room = 0;
+    block.pile.forEach((h, i) => {
+      snow += h;
+      room += pileCap(i, block.width);
+    });
+    return room ? snow / room : 0;
+  };
+
+  const throwOff = (ball: Ball) => {
+    ball.support = null;
+    ball.vx = 60 + Math.random() * 90;
+    ball.vy = -120 - Math.random() * 120;
+  };
+
+  // The ball under a whole stack
+  const base = (ball: Ball): Ball => (ball.support?.kind === "ball" ? base(ball.support.ball) : ball);
+
+  const spill = (x: number, y: number, count: number, spread: number) => {
+    for (let i = 0; i < count; i++) {
+      chunks.push({
+        x: x + Math.random() * spread,
+        y: y - Math.random() * spread,
+        r: Math.random() * 4 + 2,
+        vx: Math.random() * 90 + 10,
+        vy: -Math.random() * 90,
+        life: 1,
+      });
+    }
+  };
+
+  // The drawn snowman on the line tumbles off and is back once the tractor has left
+  const knockOver = (snowman: Element) => {
+    snowman.animate(
+      [
+        { transform: "none", opacity: 1, easing: "ease-in" },
+        { transform: "translate(60%, 90%) rotate(115deg)", opacity: 0, offset: 0.1 },
+        { transform: "none", opacity: 0, offset: 0.9 },
+        { transform: "none", opacity: 1 },
+      ],
+      9000,
+    );
+  };
+
+  const drive = (dt: number) => {
+    const block = blocks[0];
+    if (!block) return;
+    const size = width < 640 ? 118 : 176;
+
+    if (!plow) {
+      if (calm) return;
+      const top = block.top - window.scrollY;
+      if (top < 0 || top > height) return;
+      growth += dt;
+      if (growth >= 0.25) {
+        grow(block, growth);
+        growth = 0;
+      }
+      if (fullness(block) >= FULL) {
+        plow = { el: block.el, tractor: createTractor(layer), x: -24, phase: "push", time: 0, collected: 0, hit: false };
+      }
+      if (!plow) return;
+    }
+
+    const speed = Math.max(90, Math.min(240, block.width / 5));
+    let step = 0;
+    plow.time += dt;
+
+    if (plow.phase === "push") {
+      step = speed * dt;
+      plow.x = Math.min(block.width, plow.x + step);
+      const reached = Math.min(block.pile.length, Math.ceil(plow.x / COLUMN));
+      for (let i = 0; i < reached; i++) {
+        if (!block.pile[i]) continue;
+        plow.collected += block.pile[i] / pileCap(i, block.width) / block.pile.length;
+        block.pile[i] = 0;
+        unsettled.add(block.pile);
+      }
+      const edge = block.left + plow.x;
+      const snowman = document.querySelector("[data-snowman]");
+      if (!plow.hit && snowman && snowman.getBoundingClientRect().left + window.scrollX <= edge) {
+        plow.hit = true;
+        knockOver(snowman);
+        spill(edge, block.top, 14, 20);
+      }
+      for (const ball of balls) {
+        const root = base(ball);
+        if (ball !== held && root.support?.kind === "block" && root.x - root.r <= edge) {
+          const stack = balls.filter((other) => base(other) === root);
+          stack.forEach(throwOff);
+        }
+      }
+      if (Math.random() < dt * 10) spill(edge, block.top, 1, 6);
+      if (plow.x >= block.width) {
+        plow.phase = "dump";
+        plow.time = 0;
+        spill(edge, block.top, 46, 26);
+        plow.collected = 0;
+      }
+    } else if (plow.phase === "dump") {
+      if (plow.time > 0.7) {
+        plow.phase = "back";
+        plow.time = 0;
+      }
+    } else {
+      step = -speed * 1.5 * dt;
+      plow.x += step;
+    }
+
+    // Fades in on arrival and out on the way back
+    const opacity =
+      plow.phase === "back" ? 1 - (plow.time - 1) / 0.8 : plow.phase === "push" ? plow.time / 0.4 : 1;
+    plow.tractor.draw(block.left + plow.x, block.top, size, step, plow.collected * 2.4);
+    plow.tractor.fade(opacity);
+    if (plow.phase === "back" && opacity <= 0) {
+      plow.tractor.remove();
+      plow = null;
+      growth = 0;
+    }
   };
 
   // Removes the snow under the held ball and returns its area
@@ -173,6 +315,11 @@ export function startSnow(canvas: HTMLCanvasElement) {
 
   const fall = (ball: Ball, dt: number) => {
     ball.vy += GRAVITY * dt;
+    if (ball.vx !== undefined) {
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+      return;
+    }
     const nextY = ball.y + ball.vy * dt;
     let surface = page.offsetHeight;
     let support: Support = { kind: "floor" };
@@ -329,7 +476,10 @@ export function startSnow(canvas: HTMLCanvasElement) {
         if (arms) drawArms(context, c, ball.r);
         if (face) drawFace(context, c, ball.r);
       }
-      target.canvas.style.zIndex = ball === held ? "2" : "1";
+      target.canvas.style.zIndex = ball === held ? "4" : "1";
+      // Thrown balls melt away on the way down
+      const gone = ball.vx === undefined ? 0 : (ball.vy - 250) / 450;
+      target.canvas.style.opacity = `${Math.max(0, Math.min(1, 1 - gone))}`;
       place(target, ball.x - c, ball.y - c);
     }
     for (const [ball, old] of ballSprites) {
@@ -367,7 +517,6 @@ export function startSnow(canvas: HTMLCanvasElement) {
         const surface = block.top - scrollY - snowAt(block, pageX);
         return lastY < surface && flake.y >= surface;
       });
-      if (landed) deposit(landed, pageX);
       if (landed || flake.y > height) {
         Object.assign(flake, newFlake(-flake.r));
         continue;
@@ -386,6 +535,20 @@ export function startSnow(canvas: HTMLCanvasElement) {
       if (ball.support) follow(ball);
       else fall(ball, dt);
     }
+    drive(dt);
+    for (let i = balls.length - 1; i >= 0; i--) {
+      if (balls[i].vx !== undefined && balls[i].vy > 700) balls.splice(i, 1);
+    }
+    for (const chunk of chunks) {
+      chunk.vy += GRAVITY * 0.4 * dt;
+      chunk.x += chunk.vx * dt;
+      chunk.y += chunk.vy * dt;
+      chunk.life -= dt * 0.8;
+      if (chunk.life > 0) {
+        circle(ctx, chunk.x - scrollX, chunk.y - scrollY, chunk.r, `rgba(232,241,255,${chunk.life})`);
+      }
+    }
+    chunks = chunks.filter((chunk) => chunk.life > 0);
     blocks.forEach(updatePile);
     updateBalls();
 
@@ -396,7 +559,7 @@ export function startSnow(canvas: HTMLCanvasElement) {
   const grabbable = (x: number, y: number) => {
     const px = x + window.scrollX;
     const py = y + window.scrollY;
-    const ball = [...balls].reverse().find((b) => Math.hypot(px - b.x, py - b.y) <= b.r + 6);
+    const ball = [...balls].reverse().find((b) => b.vx === undefined && Math.hypot(px - b.x, py - b.y) <= b.r + 6);
     if (ball) return { ball };
     const onPile = blocks.some((block) => {
       const snow = snowAt(block, px);

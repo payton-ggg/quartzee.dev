@@ -168,7 +168,7 @@ const ExperienceSection = () => (
     <Heading size="text-[14.4cqw]">experience</Heading>
     {EXPERIENCES.map((exp, idx) => (
       <article key={exp.id} className="pb-10">
-        <div data-snow className={`h-px ${idx === 0 ? "bg-green-400" : "bg-white/10"}`} />
+        <div className={`h-px ${idx === 0 ? "bg-green-400" : "bg-white/10"}`} />
         <div className="grid gap-6 pt-6 lg:grid-cols-2">
           <div>
             <p className={`font-mono text-xs md:text-sm ${idx === 0 ? "text-green-400" : "text-gray-400"}`}>{exp.period}</p>
